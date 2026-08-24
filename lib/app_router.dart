@@ -1,0 +1,49 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'features/billing/presentation/screens/invoice_history_screen.dart';
+import 'features/client/presentation/screens/client_management_screen.dart';
+import 'features/pos/presentation/screens/pos_dashboard_screen.dart';
+import 'features/product/presentation/screens/category_management_screen.dart';
+import 'features/product/presentation/screens/product_management_screen.dart';
+import 'features/settings/presentation/screens/settings_screen.dart';
+import 'shared_navigation/app_shell.dart';
+
+final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>();
+final GlobalKey<NavigatorState> _shellNavigatorKey = GlobalKey<NavigatorState>();
+
+final GoRouter appRouter = GoRouter(
+  navigatorKey: _rootNavigatorKey,
+  initialLocation: '/',
+  routes: [
+    ShellRoute(
+      navigatorKey: _shellNavigatorKey,
+      builder: (context, state, child) => AppShell(child: child),
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, state) => const PosDashboardScreen(),
+        ),
+        GoRoute(
+          path: '/products',
+          builder: (context, state) => const ProductManagementScreen(),
+        ),
+        GoRoute(
+          path: '/categories',
+          builder: (context, state) => const CategoryManagementScreen(),
+        ),
+        GoRoute(
+          path: '/clients',
+          builder: (context, state) => const ClientManagementScreen(),
+        ),
+        GoRoute(
+          path: '/invoices',
+          builder: (context, state) => const InvoiceHistoryScreen(),
+        ),
+        GoRoute(
+          path: '/settings',
+          builder: (context, state) => const SettingsScreen(),
+        ),
+      ],
+    ),
+  ],
+);

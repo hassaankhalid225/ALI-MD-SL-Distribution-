@@ -1,0 +1,36 @@
+import 'package:flutter/material.dart';
+
+/// AppColors defines the Zinc/Slate color palette tokens matching shadcn/ui aesthetic.
+/// Section 10 of PRD.
+class AppColors {
+  AppColors._();
+
+  // --- LIGHT THEME TOKENS ---
+  static const Color lightBackground = Color(0xFFFAFAFA);
+  static const Color lightCard = Color(0xFFFFFFFF);
+  static const Color lightBorder = Color(0xFFE4E4E7);
+  static const Color lightPrimary = Color(0xFF18181B);
+  static const Color lightOnPrimary = Color(0xFFFAFAFA);
+  static const Color lightSecondary = Color(0xFFF4F4F5);
+  static const Color lightOnSecondary = Color(0xFF18181B);
+  static const Color lightTextPrimary = Color(0xFF09090B);
+  static const Color lightTextMuted = Color(0xFF71717A);
+
+  // --- DARK THEME TOKENS ---
+  static const Color darkBackground = Color(0xFF09090B);
+  static const Color darkCard = Color(0xFF18181B);
+  static const Color darkBorder = Color(0xFF27272A);
+  static const Color darkPrimary = Color(0xFFFAFAFA);
+  static const Color darkOnPrimary = Color(0xFF09090B);
+  static const Color darkSecondary = Color(0xFF27272A);
+  static const Color darkOnSecondary = Color(0xFFFAFAFA);
+  static const Color darkTextPrimary = Color(0xFFFAFAFA);
+  static const Color darkTextMuted = Color(0xFFA1A1AA);
+
+  // --- COMMON TOKENS ---
+  static const Color destructive = Color(0xFFEF4444);
+  static const Color destructiveHover = Color(0xFFDC2626);
+  static const Color success = Color(0xFF22C55E);
+  static const Color warning = Color(0xFFF59E0B);
+  static const Color info = Color(0xFF3B82F6);
+}

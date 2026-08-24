@@ -1,0 +1,99 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:ali_pos_app/features/pos/presentation/controllers/pos_controller.dart';
+import 'package:ali_pos_app/features/product/data/models/product_model.dart';
+
+void main() {
+  group('PosController Unit Tests', () {
+    late ProviderContainer container;
+    late DBProduct sampleProduct1;
+    late DBProduct sampleProduct2;
+
+    setUp(() {
+      container = ProviderContainer();
+      sampleProduct1 = DBProduct(id: 1, name: 'Espresso', price: 2.50, sku: 'BEV-1');
+      sampleProduct2 = DBProduct(id: 2, name: 'Chocolate Bar', price: 1.50, sku: 'SNK-1');
+    });
+
+    tearDown(() {
+      container.dispose();
+    });
+
+    test('Initial POS state is empty', () {
+      final state = container.read(posControllerProvider);
+      expect(state.cartItems, isEmpty);
+      expect(state.grossSubtotal, equals(0.0));
+      expect(state.netTotalPayable, equals(0.0));
+    });
+
+    test('addProductToCart appends product or increments quantity', () {
+      final controller = container.read(posControllerProvider.notifier);
+
+      controller.addProductToCart(sampleProduct1);
+      var state = container.read(posControllerProvider);
+      expect(state.cartItems.length, equals(1));
+      expect(state.cartItems.first.quantity, equals(1));
+      expect(state.grossSubtotal, equals(2.50));
+
+      // Adding same product again increments quantity
+      controller.addProductToCart(sampleProduct1);
+      state = container.read(posControllerProvider);
+      expect(state.cartItems.length, equals(1));
+      expect(state.cartItems.first.quantity, equals(2));
+      expect(state.grossSubtotal, equals(5.00));
+
+      // Adding second product appends new row
+      controller.addProductToCart(sampleProduct2);
+      state = container.read(posControllerProvider);
+      expect(state.cartItems.length, equals(2));
+      expect(state.grossSubtotal, equals(6.50));
+    });
+
+    test('updateProductPrice updates override price and subtotal', () {
+      final controller = container.read(posControllerProvider.notifier);
+      controller.addProductToCart(sampleProduct1); // $2.50 x 1
+
+      controller.updateProductPrice(1, 3.00);
+      final state = container.read(posControllerProvider);
+      expect(state.cartItems.first.overridePrice, equals(3.00));
+      expect(state.grossSubtotal, equals(3.00));
+    });
+
+    test('updateProductQuantity updates quantity or removes if <= 0', () {
+      final controller = container.read(posControllerProvider.notifier);
+      controller.addProductToCart(sampleProduct1); // qty 1
+
+      controller.updateProductQuantity(1, 5);
+      var state = container.read(posControllerProvider);
+      expect(state.cartItems.first.quantity, equals(5));
+
+      controller.updateProductQuantity(1, 0);
+      state = container.read(posControllerProvider);
+      expect(state.cartItems, isEmpty);
+    });
+
+    test('setDiscount clamps discount so it never exceeds Gross Subtotal', () {
+      final controller = container.read(posControllerProvider.notifier);
+      controller.addProductToCart(sampleProduct1); // $2.50
+
+      controller.setDiscount(10.0); // Excessive discount
+      final state = container.read(posControllerProvider);
+      expect(state.discount, equals(2.50)); // Clamped to gross subtotal
+    });
+
+    test('Calculations formula: Net = Gross + Tax - Discount', () {
+      final controller = container.read(posControllerProvider.notifier);
+      controller.updateTaxRate(10.0); // 10% tax rate
+      controller.addProductToCart(sampleProduct1); // $2.50 x 2 = $5.00
+      controller.addProductToCart(sampleProduct1);
+
+      controller.setDiscount(1.00);
+
+      final state = container.read(posControllerProvider);
+      expect(state.grossSubtotal, equals(5.00));
+      expect(state.taxAmount, equals(0.50));
+      expect(state.discount, equals(1.00));
+      expect(state.netTotalPayable, equals(4.50)); // 5.00 + 0.50 - 1.00
+    });
+  });
+}

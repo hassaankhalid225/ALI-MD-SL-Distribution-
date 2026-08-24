@@ -1,0 +1,222 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../features/product/data/models/category_model.dart';
+import '../../features/product/data/models/product_model.dart';
+import '../../features/client/data/models/client_model.dart';
+import '../../features/billing/data/models/invoice_model.dart';
+import '../../features/settings/data/models/app_settings_model.dart';
+import 'seed_service.dart';
+
+/// Local Database Service managing categories, products, clients, invoices, and settings.
+/// Fully offline, zero-latency, local-first storage.
+class LocalDatabaseService {
+  final List<DBCategory> _categories = [];
+  final List<DBProduct> _products = [];
+  final List<DBClient> _clients = [];
+  final List<DBInvoice> _invoices = [];
+  AppSettings _settings = AppSettings();
+
+  bool _initialized = false;
+
+  Future<void> init() async {
+    if (_initialized) return;
+    _initialized = true;
+    // Auto-seed initial default data if empty
+    await SeedService.seedIfEmpty(this);
+  }
+
+  // --- CATEGORIES CRUD ---
+  List<DBCategory> getCategories() => List.unmodifiable(_categories);
+
+  DBCategory? getCategoryById(int id) {
+    try {
+      return _categories.firstWhere((c) => c.id == id);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<DBCategory> addCategory(String name, {String? description}) async {
+    final newId = _categories.isEmpty ? 1 : (_categories.map((c) => c.id).reduce((a, b) => a > b ? a : b) + 1);
+    final category = DBCategory(id: newId, name: name.trim(), description: description?.trim());
+    _categories.add(category);
+    return category;
+  }
+
+  Future<DBCategory> updateCategory(int id, String name, {String? description}) async {
+    final cat = getCategoryById(id);
+    if (cat == null) throw Exception('Category with ID $id not found.');
+    cat.name = name.trim();
+    cat.description = description?.trim();
+    return cat;
+  }
+
+  Future<void> deleteCategory(int id) async {
+    _categories.removeWhere((c) => c.id == id);
+  }
+
+  // --- PRODUCTS CRUD ---
+  List<DBProduct> getProducts() => List.unmodifiable(_products);
+
+  List<DBProduct> getProductsByCategory(int? categoryId) {
+    if (categoryId == null) return getProducts();
+    return _products.where((p) => p.category?.id == categoryId).toList();
+  }
+
+  Future<DBProduct> addProduct({
+    required String name,
+    required double price,
+    double purchasePrice = 0.0,
+    String? sku,
+    String? company,
+    DBCategory? category,
+    int quantity = 0,
+  }) async {
+    final newId = _products.isEmpty ? 1 : (_products.map((p) => p.id).reduce((a, b) => a > b ? a : b) + 1);
+    final product = DBProduct(
+      id: newId,
+      name: name.trim(),
+      price: price,
+      purchasePrice: purchasePrice,
+      sku: sku?.trim(),
+      company: company?.trim(),
+      category: category,
+      quantity: quantity,
+      previousQuantity: quantity,
+      newQuantity: quantity,
+    );
+    _products.add(product);
+    return product;
+  }
+
+  Future<DBProduct> updateProduct({
+    required int id,
+    required String name,
+    required double price,
+    double purchasePrice = 0.0,
+    String? sku,
+    String? company,
+    DBCategory? category,
+    int quantity = 0,
+  }) async {
+    final index = _products.indexWhere((p) => p.id == id);
+    if (index == -1) throw Exception('Product with ID $id not found.');
+    final old = _products[index];
+    final updated = DBProduct(
+      id: id,
+      name: name.trim(),
+      price: price,
+      purchasePrice: purchasePrice,
+      sku: sku?.trim(),
+      company: company?.trim(),
+      category: category,
+      quantity: quantity,
+      previousQuantity: old.previousQuantity,
+      newQuantity: quantity,
+    );
+    _products[index] = updated;
+    return updated;
+  }
+
+  Future<void> deleteProduct(int id) async {
+    _products.removeWhere((p) => p.id == id);
+  }
+
+  // --- CLIENTS CRUD & SEARCH ---
+  List<DBClient> getClients() => List.unmodifiable(_clients);
+
+  DBClient? getClientByPhone(String phone) {
+    final formatted = phone.trim();
+    try {
+      return _clients.firstWhere((c) => c.phoneNumber == formatted);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  List<DBClient> searchClients(String query) {
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return getClients();
+    return _clients.where((c) {
+      return c.name.toLowerCase().contains(q) || c.phoneNumber.contains(q);
+    }).toList();
+  }
+
+  Future<DBClient> registerClient({
+    required String name,
+    required String phoneNumber,
+    String? email,
+    String? address,
+    String? cnic,
+    String? shopName,
+    String? city,
+    double balance = 0.0,
+    String? notes,
+  }) async {
+    final cleanPhone = phoneNumber.trim();
+    // Validate phone uniqueness
+    if (getClientByPhone(cleanPhone) != null) {
+      throw Exception('A customer with phone number "$cleanPhone" already exists.');
+    }
+    final newId = _clients.isEmpty ? 1 : (_clients.map((c) => c.id).reduce((a, b) => a > b ? a : b) + 1);
+    final client = DBClient(
+      id: newId,
+      name: name.trim(),
+      phoneNumber: cleanPhone,
+      email: email?.trim(),
+      address: address?.trim(),
+      cnic: cnic?.trim(),
+      shopName: shopName?.trim(),
+      city: city?.trim(),
+      balance: balance,
+      notes: notes?.trim(),
+    );
+    _clients.add(client);
+    return client;
+  }
+
+  // --- INVOICES CRUD ---
+  List<DBInvoice> getInvoices() {
+    final list = List<DBInvoice>.from(_invoices);
+    list.sort((a, b) => b.issueDate.compareTo(a.issueDate));
+    return list;
+  }
+
+  List<DBInvoice> searchInvoices(String query) {
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return getInvoices();
+    return _invoices.where((inv) {
+      final matchNum = inv.invoiceNumber.toLowerCase().contains(q);
+      final matchClient = inv.client?.name.toLowerCase().contains(q) ?? false;
+      final matchPhone = inv.client?.phoneNumber.contains(q) ?? false;
+      return matchNum || matchClient || matchPhone;
+    }).toList();
+  }
+
+  int getNextDailySequence(DateTime date) {
+    final targetDateStr = date.toIso8601String().substring(0, 10);
+    final todayInvoices = _invoices.where((inv) {
+      return inv.issueDate.toIso8601String().substring(0, 10) == targetDateStr;
+    }).toList();
+    return todayInvoices.length + 1;
+  }
+
+  Future<DBInvoice> createInvoice(DBInvoice invoice) async {
+    if (invoice.id == 0) {
+      invoice.id = _invoices.isEmpty ? 1 : (_invoices.map((i) => i.id).reduce((a, b) => a > b ? a : b) + 1);
+    }
+    _invoices.add(invoice);
+    return invoice;
+  }
+
+  // --- SETTINGS CRUD ---
+  AppSettings getSettings() => _settings;
+
+  Future<void> updateSettings(AppSettings newSettings) async {
+    _settings = newSettings;
+  }
+}
+
+/// Provider for LocalDatabaseService singleton
+final dbServiceProvider = Provider<LocalDatabaseService>((ref) {
+  return LocalDatabaseService();
+});

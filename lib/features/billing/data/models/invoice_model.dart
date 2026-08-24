@@ -1,0 +1,54 @@
+import 'package:ali_pos_app/features/client/data/models/client_model.dart';
+import 'invoice_item_model.dart';
+
+class DBInvoice {
+  int id;
+  String invoiceNumber;
+  DateTime issueDate;
+  double subtotal;
+  double discount;
+  double tax;
+  double totalAmount;
+  String templateStyle; // "classic" or "thermal"
+  DBClient? client;
+  List<DBInvoiceItem> items;
+
+  DBInvoice({
+    required this.id,
+    required this.invoiceNumber,
+    DateTime? issueDate,
+    required this.subtotal,
+    this.discount = 0.0,
+    required this.tax,
+    required this.totalAmount,
+    this.templateStyle = 'classic',
+    this.client,
+    required this.items,
+  }) : issueDate = issueDate ?? DateTime.now();
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'invoiceNumber': invoiceNumber,
+        'issueDate': issueDate.toIso8601String(),
+        'subtotal': subtotal,
+        'discount': discount,
+        'tax': tax,
+        'totalAmount': totalAmount,
+        'templateStyle': templateStyle,
+        'client': client?.toJson(),
+        'items': items.map((e) => e.toJson()).toList(),
+      };
+
+  factory DBInvoice.fromJson(Map<String, dynamic> json) => DBInvoice(
+        id: json['id'] as int,
+        invoiceNumber: json['invoiceNumber'] as String,
+        issueDate: DateTime.parse(json['issueDate'] as String),
+        subtotal: (json['subtotal'] as num).toDouble(),
+        discount: (json['discount'] as num).toDouble(),
+        tax: (json['tax'] as num).toDouble(),
+        totalAmount: (json['totalAmount'] as num).toDouble(),
+        templateStyle: json['templateStyle'] as String? ?? 'classic',
+        client: json['client'] != null ? DBClient.fromJson(json['client']) : null,
+        items: (json['items'] as List).map((e) => DBInvoiceItem.fromJson(e as Map<String, dynamic>)).toList(),
+      );
+}
