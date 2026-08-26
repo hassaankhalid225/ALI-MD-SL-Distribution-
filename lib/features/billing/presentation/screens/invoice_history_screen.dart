@@ -96,8 +96,7 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
                   onSelected: (selected) {
                     setState(() => _showPendingOnly = selected);
                   },
-                  selectedColor: AppColors.warning.withOpacity(0.2),
-                  checkColor: AppColors.warning,
+                  selectedColor: AppColors.warning.withValues(alpha: 0.2),
                 ),
                 const SizedBox(width: 8),
                 Text(

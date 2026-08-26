@@ -1,6 +1,7 @@
 {
   "outputDirectory": "build/web",
   "framework": null,
+  "installCommand": "echo 'No build step needed - pre-built files committed'",
   "headers": [
     {
       "source": "/main.dart.js",

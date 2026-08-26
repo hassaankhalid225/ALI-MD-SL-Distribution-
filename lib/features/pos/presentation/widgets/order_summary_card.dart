@@ -91,7 +91,7 @@ class OrderSummaryCard extends ConsumerWidget {
           ),
           const SizedBox(height: 10),
 
-          // Print + Clear in one compact row
+          // Clear + Pendiente + Print in one compact row
           Row(
             children: [
               Expanded(
@@ -123,7 +123,37 @@ class OrderSummaryCard extends ConsumerWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
+              Expanded(
+                child: SizedBox(
+                  height: 36,
+                  child: AppButton.outline(
+                    label: 'Pendiente',
+                    icon: const Icon(Icons.pause_circle_outline, size: 14),
+                    onPressed: isCartEmpty
+                        ? null
+                        : () async {
+                            final confirm = await showModalBottomSheet<bool>(
+                              context: context,
+                              backgroundColor: Colors.transparent,
+                              builder: (context) => AppBottomSheet(
+                                title: 'Guardar como Pendiente?',
+                                content: const Text('El pedido se guardara como pendiente y podra finalizarlo despues.'),
+                                actions: [
+                                  AppButton.ghost(label: 'Cancelar', onPressed: () => Navigator.pop(context, false)),
+                                  const SizedBox(width: 8),
+                                  AppButton.primary(label: 'Pendiente', onPressed: () => Navigator.pop(context, true)),
+                                ],
+                              ),
+                            );
+                            if (confirm == true) {
+                              await posNotifier.commitCheckout(context, markPending: true);
+                            }
+                          },
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
               Expanded(
                 flex: 2,
                 child: SizedBox(

@@ -138,12 +138,21 @@ class PosController extends StateNotifier<PosCheckoutState> {
       clearCart();
 
       if (context.mounted) {
-        await PrinterHelper.showPrintPreview(
-          context,
-          invoice: savedInvoice,
-          settings: settings,
-          preferredTemplate: templateStyle,
-        );
+        if (!markPending) {
+          await PrinterHelper.showPrintPreview(
+            context,
+            invoice: savedInvoice,
+            settings: settings,
+            preferredTemplate: templateStyle,
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Pedido guardado como pendiente: ${savedInvoice.invoiceNumber}'),
+              backgroundColor: Colors.orange,
+            ),
+          );
+        }
       }
 
       return savedInvoice;

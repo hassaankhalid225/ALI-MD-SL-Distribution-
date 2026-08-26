@@ -4,7 +4,7 @@ import '../theme/app_radii_shadows.dart';
 import '../theme/app_typography.dart';
 import '../extensions/build_context_extensions.dart';
 
-enum AppBadgeVariant { defaultVariant, secondary, outline, destructive }
+enum AppBadgeVariant { defaultVariant, secondary, outline, destructive, warning }
 
 class AppBadge extends StatelessWidget {
   final String label;
@@ -41,6 +41,10 @@ class AppBadge extends StatelessWidget {
       case AppBadgeVariant.destructive:
         bg = AppColors.destructive.withValues(alpha: 0.15);
         fg = AppColors.destructive;
+        break;
+      case AppBadgeVariant.warning:
+        bg = AppColors.warning.withValues(alpha: 0.15);
+        fg = AppColors.warning;
         break;
     }
 
