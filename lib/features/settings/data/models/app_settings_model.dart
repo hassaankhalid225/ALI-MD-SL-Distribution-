@@ -16,7 +16,7 @@ class AppSettings {
     this.shopNif,
     this.shopSubtitle,
     this.taxRatePercent = 5.0,
-    this.currencySymbol = '\$',
+    this.currencySymbol = '€',
     this.defaultTemplate = 'classic',
     this.themeMode = 'system',
   });

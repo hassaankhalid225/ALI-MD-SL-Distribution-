@@ -13,6 +13,15 @@ class InvoiceHistoryNotifier extends StateNotifier<List<DBInvoice>> {
     final db = ref.read(dbServiceProvider);
     state = db.getInvoices();
   }
+
+  void loadPendingInvoices() {
+    final db = ref.read(dbServiceProvider);
+    state = db.getPendingInvoices();
+  }
+
+  void loadAll() {
+    loadInvoices();
+  }
 }
 
 final invoiceHistoryProvider = StateNotifierProvider<InvoiceHistoryNotifier, List<DBInvoice>>((ref) {

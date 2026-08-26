@@ -85,7 +85,6 @@ class PosController extends StateNotifier<PosCheckoutState> {
   }
 
   void setDiscount(double amount) {
-    // Clamp so discount never exceeds Gross Subtotal
     final clamped = amount.clamp(0.0, state.grossSubtotal);
     state = state.copyWith(discount: clamped);
   }
@@ -99,7 +98,7 @@ class PosController extends StateNotifier<PosCheckoutState> {
     );
   }
 
-  Future<DBInvoice?> commitCheckout(BuildContext context, {String? templateStyle}) async {
+  Future<DBInvoice?> commitCheckout(BuildContext context, {String? templateStyle, bool markPending = false}) async {
     if (state.cartItems.isEmpty) return null;
 
     try {
@@ -111,7 +110,6 @@ class PosController extends StateNotifier<PosCheckoutState> {
 
       final clientToUse = state.selectedClient ?? db.getClients().firstOrNull;
 
-      // Create snapshot line items
       final invoiceItems = state.cartItems.map((cartItem) {
         return DBInvoiceItem(
           productName: cartItem.product.name,
@@ -130,17 +128,15 @@ class PosController extends StateNotifier<PosCheckoutState> {
         tax: state.taxAmount,
         totalAmount: state.netTotalPayable,
         templateStyle: templateStyle ?? settings.defaultTemplate,
+        status: markPending ? 'pending' : 'completed',
         client: clientToUse,
         items: invoiceItems,
       );
 
-      // Commit to DB
       final savedInvoice = await db.createInvoice(invoice);
 
-      // Reset checkout cart
       clearCart();
 
-      // Trigger Print Preview
       if (context.mounted) {
         await PrinterHelper.showPrintPreview(
           context,
@@ -155,12 +151,53 @@ class PosController extends StateNotifier<PosCheckoutState> {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to complete checkout: $e'),
+            content: Text('Error al completar la compra: $e'),
             backgroundColor: Colors.red,
           ),
         );
       }
       return null;
+    }
+  }
+
+  Future<void> finalizePendingOrder(BuildContext context, DBInvoice pendingInvoice, {List<DBInvoiceItem>? revisedItems}) async {
+    try {
+      final db = ref.read(dbServiceProvider);
+      final settings = ref.read(settingsProvider);
+
+      final itemsToUse = revisedItems ?? pendingInvoice.items;
+      final newSubtotal = itemsToUse.fold(0.0, (sum, item) => sum + item.totalPrice);
+      final newTax = newSubtotal * (pendingInvoice.tax / (pendingInvoice.subtotal > 0 ? pendingInvoice.subtotal : 1));
+      final newTotal = newSubtotal + newTax - pendingInvoice.discount;
+
+      final ticketSeq = db.getNextTicketSequence();
+      final ticketNum = 'T-${ticketSeq.toString().padLeft(4, '0')}';
+
+      pendingInvoice.items = itemsToUse;
+      pendingInvoice.subtotal = newSubtotal;
+      pendingInvoice.tax = newTax;
+      pendingInvoice.totalAmount = newTotal > 0 ? newTotal : 0;
+      pendingInvoice.status = 'completed';
+      pendingInvoice.ticketNumber = ticketNum;
+
+      await db.updateInvoice(pendingInvoice);
+
+      if (context.mounted) {
+        await PrinterHelper.showPrintPreview(
+          context,
+          invoice: pendingInvoice,
+          settings: settings,
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error al finalizar pedido: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     }
   }
 }

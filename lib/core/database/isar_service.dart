@@ -6,8 +6,6 @@ import '../../features/billing/data/models/invoice_model.dart';
 import '../../features/settings/data/models/app_settings_model.dart';
 import 'seed_service.dart';
 
-/// Local Database Service managing categories, products, clients, invoices, and settings.
-/// Fully offline, zero-latency, local-first storage.
 class LocalDatabaseService {
   final List<DBCategory> _categories = [];
   final List<DBProduct> _products = [];
@@ -20,7 +18,6 @@ class LocalDatabaseService {
   Future<void> init() async {
     if (_initialized) return;
     _initialized = true;
-    // Auto-seed initial default data if empty
     await SeedService.seedIfEmpty(this);
   }
 
@@ -144,29 +141,34 @@ class LocalDatabaseService {
   Future<DBClient> registerClient({
     required String name,
     required String phoneNumber,
+    required String streetName,
+    required String streetNumber,
+    required String postalCode,
+    required String city,
+    required String province,
     String? email,
-    String? address,
     String? cnic,
     String? shopName,
-    String? city,
     double balance = 0.0,
     String? notes,
   }) async {
     final cleanPhone = phoneNumber.trim();
-    // Validate phone uniqueness
     if (getClientByPhone(cleanPhone) != null) {
-      throw Exception('A customer with phone number "$cleanPhone" already exists.');
+      throw Exception('Un cliente con el numero "$cleanPhone" ya existe.');
     }
     final newId = _clients.isEmpty ? 1 : (_clients.map((c) => c.id).reduce((a, b) => a > b ? a : b) + 1);
     final client = DBClient(
       id: newId,
       name: name.trim(),
       phoneNumber: cleanPhone,
+      streetName: streetName.trim(),
+      streetNumber: streetNumber.trim(),
+      postalCode: postalCode.trim(),
+      city: city.trim(),
+      province: province.trim(),
       email: email?.trim(),
-      address: address?.trim(),
       cnic: cnic?.trim(),
       shopName: shopName?.trim(),
-      city: city?.trim(),
       balance: balance,
       notes: notes?.trim(),
     );
@@ -181,14 +183,20 @@ class LocalDatabaseService {
     return list;
   }
 
+  List<DBInvoice> getPendingInvoices() {
+    return _invoices.where((inv) => inv.status == 'pending').toList()
+      ..sort((a, b) => b.issueDate.compareTo(a.issueDate));
+  }
+
   List<DBInvoice> searchInvoices(String query) {
     final q = query.trim().toLowerCase();
     if (q.isEmpty) return getInvoices();
     return _invoices.where((inv) {
       final matchNum = inv.invoiceNumber.toLowerCase().contains(q);
+      final matchTicket = inv.ticketNumber?.toLowerCase().contains(q) ?? false;
       final matchClient = inv.client?.name.toLowerCase().contains(q) ?? false;
       final matchPhone = inv.client?.phoneNumber.contains(q) ?? false;
-      return matchNum || matchClient || matchPhone;
+      return matchNum || matchTicket || matchClient || matchPhone;
     }).toList();
   }
 
@@ -200,11 +208,23 @@ class LocalDatabaseService {
     return todayInvoices.length + 1;
   }
 
+  int getNextTicketSequence() {
+    final completed = _invoices.where((inv) => inv.ticketNumber != null).length;
+    return completed + 1;
+  }
+
   Future<DBInvoice> createInvoice(DBInvoice invoice) async {
     if (invoice.id == 0) {
       invoice.id = _invoices.isEmpty ? 1 : (_invoices.map((i) => i.id).reduce((a, b) => a > b ? a : b) + 1);
     }
     _invoices.add(invoice);
+    return invoice;
+  }
+
+  Future<DBInvoice> updateInvoice(DBInvoice invoice) async {
+    final index = _invoices.indexWhere((i) => i.id == invoice.id);
+    if (index == -1) throw Exception('Factura con ID ${invoice.id} no encontrada.');
+    _invoices[index] = invoice;
     return invoice;
   }
 
@@ -216,7 +236,6 @@ class LocalDatabaseService {
   }
 }
 
-/// Provider for LocalDatabaseService singleton
 final dbServiceProvider = Provider<LocalDatabaseService>((ref) {
   return LocalDatabaseService();
 });

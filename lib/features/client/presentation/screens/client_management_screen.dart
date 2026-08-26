@@ -33,14 +33,14 @@ class ClientManagementScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (isMobile) ...[
-              Text('Customer Directory', style: AppTypography.heading(textPrimary).copyWith(fontSize: 20)),
+              Text('Directorio de Clientes', style: AppTypography.heading(textPrimary).copyWith(fontSize: 20)),
               const SizedBox(height: 4),
-              Text('Registered customers and purchase records.', style: AppTypography.caption(textMuted)),
+              Text('Clientes registrados y direcciones de entrega.', style: AppTypography.caption(textMuted)),
               const SizedBox(height: 12),
               SizedBox(
                 width: double.infinity,
                 child: AppButton.primary(
-                  label: 'Register Customer',
+                  label: 'Registrar Cliente',
                   icon: const Icon(Icons.person_add_outlined, size: 16),
                   fullWidth: true,
                   onPressed: () => RegisterClientDialog.show(context),
@@ -53,13 +53,13 @@ class ClientManagementScreen extends ConsumerWidget {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Customer Directory', style: AppTypography.heading(textPrimary).copyWith(fontSize: 22)),
+                      Text('Directorio de Clientes', style: AppTypography.heading(textPrimary).copyWith(fontSize: 22)),
                       const SizedBox(height: 4),
-                      Text('Registered customers and purchase contact records.', style: AppTypography.caption(textMuted)),
+                      Text('Clientes registrados, direcciones de entrega y historial.', style: AppTypography.caption(textMuted)),
                     ],
                   ),
                   AppButton.primary(
-                    label: 'Register Customer',
+                    label: 'Registrar Cliente',
                     icon: const Icon(Icons.person_add_outlined, size: 16),
                     onPressed: () => RegisterClientDialog.show(context),
                   ),
@@ -73,8 +73,8 @@ class ClientManagementScreen extends ConsumerWidget {
             Expanded(
               child: clients.isEmpty
                   ? const EmptyState(
-                      title: 'No registered customers',
-                      message: 'Register customers to link billing invoices and maintain history.',
+                      title: 'No hay clientes registrados',
+                      message: 'Registre clientes para vincular facturas y mantener el historial.',
                     )
                   : isMobile
                       ? ListView.separated(
@@ -89,14 +89,14 @@ class ClientManagementScreen extends ConsumerWidget {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(client.phoneNumber),
-                                    if (client.shopName != null || client.city != null)
+                                    if (client.fullAddress.isNotEmpty)
                                       Text(
-                                        '${client.shopName ?? ""}${client.shopName != null && client.city != null ? " · " : ""}${client.city ?? ""}',
+                                        client.fullAddress,
                                         style: AppTypography.caption(textMuted),
                                       ),
                                     if (client.balance != 0)
                                       Text(
-                                        'Balance: ${CurrencyFormatter.format(client.balance, symbol: settings.currencySymbol)}',
+                                        'Saldo: ${CurrencyFormatter.format(client.balance, symbol: settings.currencySymbol)}',
                                         style: AppTypography.caption(
                                           client.balance < 0 ? AppColors.destructive : AppColors.success,
                                         ),
@@ -117,13 +117,13 @@ class ClientManagementScreen extends ConsumerWidget {
                             columnSpacing: 24,
                             columns: const [
                               DataColumn(label: Text('#')),
-                              DataColumn(label: Text('Name')),
-                              DataColumn(label: Text('Phone')),
-                              DataColumn(label: Text('Shop')),
-                              DataColumn(label: Text('City')),
-                              DataColumn(label: Text('CNIC')),
-                              DataColumn(label: Text('Balance')),
-                              DataColumn(label: Text('Joined')),
+                              DataColumn(label: Text('Nombre')),
+                              DataColumn(label: Text('Telefono')),
+                              DataColumn(label: Text('Direccion')),
+                              DataColumn(label: Text('Ciudad')),
+                              DataColumn(label: Text('Provincia')),
+                              DataColumn(label: Text('Saldo')),
+                              DataColumn(label: Text('Registro')),
                             ],
                             rows: clients.asMap().entries.map((entry) {
                               final idx = entry.key + 1;
@@ -133,9 +133,9 @@ class ClientManagementScreen extends ConsumerWidget {
                                   DataCell(Text('$idx')),
                                   DataCell(Text(client.name, style: const TextStyle(fontWeight: FontWeight.bold))),
                                   DataCell(Text(client.phoneNumber)),
-                                  DataCell(Text(client.shopName ?? 'N/A')),
-                                  DataCell(Text(client.city ?? 'N/A')),
-                                  DataCell(Text(client.cnic ?? 'N/A')),
+                                  DataCell(Text(client.fullAddress.isNotEmpty ? client.fullAddress : 'N/A')),
+                                  DataCell(Text(client.city.isNotEmpty ? client.city : 'N/A')),
+                                  DataCell(Text(client.province.isNotEmpty ? client.province : 'N/A')),
                                   DataCell(Text(CurrencyFormatter.format(client.balance, symbol: settings.currencySymbol))),
                                   DataCell(Text(DateFormatter.formatDateOnly(client.createdAt))),
                                 ],

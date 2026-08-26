@@ -10,6 +10,8 @@ class DBInvoice {
   double tax;
   double totalAmount;
   String templateStyle; // "classic" or "thermal"
+  String status; // "pending" or "completed"
+  String? ticketNumber; // Final ticket number when order is completed
   DBClient? client;
   List<DBInvoiceItem> items;
 
@@ -22,6 +24,8 @@ class DBInvoice {
     required this.tax,
     required this.totalAmount,
     this.templateStyle = 'classic',
+    this.status = 'pending',
+    this.ticketNumber,
     this.client,
     required this.items,
   }) : issueDate = issueDate ?? DateTime.now();
@@ -35,6 +39,8 @@ class DBInvoice {
         'tax': tax,
         'totalAmount': totalAmount,
         'templateStyle': templateStyle,
+        'status': status,
+        'ticketNumber': ticketNumber,
         'client': client?.toJson(),
         'items': items.map((e) => e.toJson()).toList(),
       };
@@ -48,6 +54,8 @@ class DBInvoice {
         tax: (json['tax'] as num).toDouble(),
         totalAmount: (json['totalAmount'] as num).toDouble(),
         templateStyle: json['templateStyle'] as String? ?? 'classic',
+        status: json['status'] as String? ?? 'completed',
+        ticketNumber: json['ticketNumber'] as String?,
         client: json['client'] != null ? DBClient.fromJson(json['client']) : null,
         items: (json['items'] as List).map((e) => DBInvoiceItem.fromJson(e as Map<String, dynamic>)).toList(),
       );

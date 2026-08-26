@@ -2,11 +2,14 @@ class DBClient {
   int id;
   String name;
   String phoneNumber;
+  String streetName;
+  String streetNumber;
+  String postalCode;
+  String city;
+  String province;
   String? email;
-  String? address;
   String? cnic;
   String? shopName;
-  String? city;
   double balance;
   String? notes;
   DateTime createdAt;
@@ -15,25 +18,42 @@ class DBClient {
     required this.id,
     required this.name,
     required this.phoneNumber,
+    this.streetName = '',
+    this.streetNumber = '',
+    this.postalCode = '',
+    this.city = '',
+    this.province = '',
     this.email,
-    this.address,
     this.cnic,
     this.shopName,
-    this.city,
     this.balance = 0.0,
     this.notes,
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
 
+  String get fullAddress {
+    final parts = <String>[];
+    if (streetName.isNotEmpty) {
+      parts.add('$streetName ${streetNumber.isNotEmpty ? streetNumber : ''}'.trim());
+    }
+    if (postalCode.isNotEmpty) parts.add(postalCode);
+    if (city.isNotEmpty) parts.add(city);
+    if (province.isNotEmpty) parts.add(province);
+    return parts.join(', ');
+  }
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'name': name,
         'phoneNumber': phoneNumber,
+        'streetName': streetName,
+        'streetNumber': streetNumber,
+        'postalCode': postalCode,
+        'city': city,
+        'province': province,
         'email': email,
-        'address': address,
         'cnic': cnic,
         'shopName': shopName,
-        'city': city,
         'balance': balance,
         'notes': notes,
         'createdAt': createdAt.toIso8601String(),
@@ -43,11 +63,14 @@ class DBClient {
         id: json['id'] as int,
         name: json['name'] as String,
         phoneNumber: json['phoneNumber'] as String,
+        streetName: json['streetName'] as String? ?? '',
+        streetNumber: json['streetNumber'] as String? ?? '',
+        postalCode: json['postalCode'] as String? ?? '',
+        city: json['city'] as String? ?? '',
+        province: json['province'] as String? ?? '',
         email: json['email'] as String?,
-        address: json['address'] as String?,
         cnic: json['cnic'] as String?,
         shopName: json['shopName'] as String?,
-        city: json['city'] as String?,
         balance: (json['balance'] as num?)?.toDouble() ?? 0.0,
         notes: json['notes'] as String?,
         createdAt: DateTime.parse(json['createdAt'] as String),

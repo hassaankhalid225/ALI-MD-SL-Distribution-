@@ -22,11 +22,14 @@ class ClientNotifier extends StateNotifier<List<DBClient>> {
   Future<DBClient> registerClient({
     required String name,
     required String phoneNumber,
+    required String streetName,
+    required String streetNumber,
+    required String postalCode,
+    required String city,
+    required String province,
     String? email,
-    String? address,
     String? cnic,
     String? shopName,
-    String? city,
     double balance = 0.0,
     String? notes,
   }) async {
@@ -34,11 +37,14 @@ class ClientNotifier extends StateNotifier<List<DBClient>> {
     final client = await db.registerClient(
       name: name,
       phoneNumber: phoneNumber,
+      streetName: streetName,
+      streetNumber: streetNumber,
+      postalCode: postalCode,
+      city: city,
+      province: province,
       email: email,
-      address: address,
       cnic: cnic,
       shopName: shopName,
-      city: city,
       balance: balance,
       notes: notes,
     );

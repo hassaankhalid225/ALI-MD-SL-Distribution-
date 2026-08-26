@@ -11,14 +11,23 @@ import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/extensions/build_context_extensions.dart';
 import '../../../settings/presentation/controllers/settings_controller.dart';
+import '../../../pos/presentation/controllers/pos_controller.dart';
 import '../controllers/invoice_history_controller.dart';
+import '../../data/models/invoice_item_model.dart';
+import '../../data/models/invoice_model.dart';
 
-class InvoiceHistoryScreen extends ConsumerWidget {
+class InvoiceHistoryScreen extends ConsumerStatefulWidget {
   const InvoiceHistoryScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final invoices = ref.watch(filteredInvoiceHistoryProvider);
+  ConsumerState<InvoiceHistoryScreen> createState() => _InvoiceHistoryScreenState();
+}
+
+class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
+  bool _showPendingOnly = false;
+
+  @override
+  Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
     final isDark = context.isDarkMode;
     final screenWidth = context.screenWidth;
@@ -28,6 +37,11 @@ class InvoiceHistoryScreen extends ConsumerWidget {
     final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
     final textMuted = isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted;
 
+    final allInvoices = ref.watch(filteredInvoiceHistoryProvider);
+    final invoices = _showPendingOnly
+        ? allInvoices.where((inv) => inv.status == 'pending').toList()
+        : allInvoices;
+
     return Scaffold(
       body: Padding(
         padding: EdgeInsets.all(isMobile ? 16.0 : 24.0),
@@ -35,12 +49,12 @@ class InvoiceHistoryScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (isMobile) ...[
-              Text('Invoice Archive & Reprint', style: AppTypography.heading(textPrimary).copyWith(fontSize: 20)),
+              Text('Historial de Pedidos', style: AppTypography.heading(textPrimary).copyWith(fontSize: 20)),
               const SizedBox(height: 4),
-              Text('Search past billing transactions and reprint documents.', style: AppTypography.caption(textMuted)),
+              Text('Buscar, revisar y finalizar pedidos pendientes.', style: AppTypography.caption(textMuted)),
               const SizedBox(height: 12),
               AppTextField(
-                hintText: 'Search by invoice #, client, phone...',
+                hintText: 'Buscar por numero, cliente, telefono...',
                 prefixIcon: const Icon(Icons.search, size: 16),
                 onChanged: (val) {
                   ref.read(invoiceSearchQueryProvider.notifier).state = val;
@@ -53,15 +67,15 @@ class InvoiceHistoryScreen extends ConsumerWidget {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Invoice Archive & Reprint', style: AppTypography.heading(textPrimary).copyWith(fontSize: 22)),
+                      Text('Historial de Pedidos', style: AppTypography.heading(textPrimary).copyWith(fontSize: 22)),
                       const SizedBox(height: 4),
-                      Text('Search past billing transactions and reprint PDF documents.', style: AppTypography.caption(textMuted)),
+                      Text('Buscar, revisar y finalizar pedidos pendientes y completados.', style: AppTypography.caption(textMuted)),
                     ],
                   ),
                   SizedBox(
                     width: 320,
                     child: AppTextField(
-                      hintText: 'Search by invoice #, client, phone...',
+                      hintText: 'Buscar por numero, ticket, cliente, telefono...',
                       prefixIcon: const Icon(Icons.search, size: 16),
                       onChanged: (val) {
                         ref.read(invoiceSearchQueryProvider.notifier).state = val;
@@ -71,15 +85,38 @@ class InvoiceHistoryScreen extends ConsumerWidget {
                 ],
               ),
             ],
-            const SizedBox(height: 20),
+            const SizedBox(height: 12),
+
+            // Filter toggle
+            Row(
+              children: [
+                FilterChip(
+                  label: Text(_showPendingOnly ? 'Pendientes' : 'Todos'),
+                  selected: _showPendingOnly,
+                  onSelected: (selected) {
+                    setState(() => _showPendingOnly = selected);
+                  },
+                  selectedColor: AppColors.warning.withOpacity(0.2),
+                  checkColor: AppColors.warning,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '${invoices.length} pedidos',
+                  style: AppTypography.caption(textMuted),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
             Divider(height: 1, color: border),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
 
             Expanded(
               child: invoices.isEmpty
-                  ? const EmptyState(
-                      title: 'No invoices found',
-                      message: 'Completed checkout orders will appear here in the history archive.',
+                  ? EmptyState(
+                      title: _showPendingOnly ? 'No hay pedidos pendientes' : 'No se encontraron pedidos',
+                      message: _showPendingOnly
+                          ? 'Todos los pedidos han sido finalizados.'
+                          : 'Los pedidos completados y pendientes apareceran aqui.',
                       icon: Icons.receipt_long_outlined,
                     )
                   : ListView.separated(
@@ -87,128 +124,14 @@ class InvoiceHistoryScreen extends ConsumerWidget {
                       separatorBuilder: (_, __) => const SizedBox(height: 8),
                       itemBuilder: (context, index) {
                         final invoice = invoices[index];
-                        final clientName = invoice.client?.name ?? 'Walk-in Customer';
+                        final clientName = invoice.client?.name ?? 'Cliente General';
                         final itemCount = invoice.items.fold(0, (sum, i) => sum + i.quantity);
+                        final isPending = invoice.status == 'pending';
 
                         if (isMobile) {
-                          return Card(
-                            child: Padding(
-                              padding: const EdgeInsets.all(12.0),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Icon(Icons.receipt_long_outlined, size: 18, color: isDark ? AppColors.darkPrimary : AppColors.lightPrimary),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: Text(
-                                          invoice.invoiceNumber,
-                                          style: AppTypography.body(textPrimary).copyWith(fontWeight: FontWeight.bold),
-                                        ),
-                                      ),
-                                      AppBadge(
-                                        label: invoice.templateStyle.toUpperCase(),
-                                        variant: AppBadgeVariant.secondary,
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    '$clientName · $itemCount items',
-                                    style: AppTypography.caption(textMuted),
-                                  ),
-                                  Text(
-                                    DateFormatter.formatDateTime(invoice.issueDate),
-                                    style: AppTypography.caption(textMuted),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text(
-                                        CurrencyFormatter.format(invoice.totalAmount, symbol: settings.currencySymbol),
-                                        style: AppTypography.mono(
-                                          isDark ? AppColors.darkPrimary : AppColors.lightPrimary,
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                      AppButton.outline(
-                                        label: 'Reprint',
-                                        icon: const Icon(Icons.print_outlined, size: 16),
-                                        onPressed: () {
-                                          PrinterHelper.showPrintPreview(
-                                            context,
-                                            invoice: invoice,
-                                            settings: settings,
-                                          );
-                                        },
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
+                          return _buildMobileCard(context, ref, invoice, clientName, itemCount, isPending, settings, isDark, textPrimary, textMuted);
                         }
-
-                        return Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(12.0),
-                            child: Row(
-                              children: [
-                                Icon(Icons.receipt_long_outlined, color: isDark ? AppColors.darkPrimary : AppColors.lightPrimary),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Text(
-                                            invoice.invoiceNumber,
-                                            style: AppTypography.body(textPrimary).copyWith(fontWeight: FontWeight.bold),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          AppBadge(
-                                            label: invoice.templateStyle.toUpperCase(),
-                                            variant: AppBadgeVariant.secondary,
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        'Client: $clientName · $itemCount items · Date: ${DateFormatter.formatDateTime(invoice.issueDate)}',
-                                        style: AppTypography.caption(textMuted),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Text(
-                                  CurrencyFormatter.format(invoice.totalAmount, symbol: settings.currencySymbol),
-                                  style: AppTypography.mono(
-                                    isDark ? AppColors.darkPrimary : AppColors.lightPrimary,
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                const SizedBox(width: 16),
-                                AppButton.outline(
-                                  label: 'Preview / Reprint',
-                                  icon: const Icon(Icons.print_outlined, size: 16),
-                                  onPressed: () {
-                                    PrinterHelper.showPrintPreview(
-                                      context,
-                                      invoice: invoice,
-                                      settings: settings,
-                                    );
-                                  },
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
+                        return _buildDesktopCard(context, ref, invoice, clientName, itemCount, isPending, settings, isDark, textPrimary, textMuted);
                       },
                     ),
             ),
@@ -217,4 +140,334 @@ class InvoiceHistoryScreen extends ConsumerWidget {
       ),
     );
   }
+
+  Widget _buildMobileCard(BuildContext context, WidgetRef ref, DBInvoice invoice, String clientName, int itemCount, bool isPending, dynamic settings, bool isDark, Color textPrimary, Color textMuted) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.receipt_long_outlined, size: 18, color: isPending ? AppColors.warning : (isDark ? AppColors.darkPrimary : AppColors.lightPrimary)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    isPending ? invoice.invoiceNumber : (invoice.ticketNumber ?? invoice.invoiceNumber),
+                    style: AppTypography.body(textPrimary).copyWith(fontWeight: FontWeight.bold),
+                  ),
+                ),
+                AppBadge(
+                  label: isPending ? 'PENDIENTE' : 'COMPLETADO',
+                  variant: isPending ? AppBadgeVariant.warning : AppBadgeVariant.secondary,
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text('$clientName \u00b7 $itemCount artculos', style: AppTypography.caption(textMuted)),
+            Text(DateFormatter.formatDateTime(invoice.issueDate), style: AppTypography.caption(textMuted)),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  CurrencyFormatter.format(invoice.totalAmount, symbol: settings.currencySymbol),
+                  style: AppTypography.mono(
+                    isDark ? AppColors.darkPrimary : AppColors.lightPrimary,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Row(
+                  children: [
+                    if (isPending)
+                      AppButton.outline(
+                        label: 'Finalizar',
+                        icon: const Icon(Icons.check_circle_outline, size: 16),
+                        onPressed: () => _finalizeOrder(context, ref, invoice),
+                      ),
+                    if (!isPending) ...[
+                      const SizedBox(width: 8),
+                      AppButton.outline(
+                        label: 'Reimprimir',
+                        icon: const Icon(Icons.print_outlined, size: 16),
+                        onPressed: () {
+                          PrinterHelper.showPrintPreview(
+                            context,
+                            invoice: invoice,
+                            settings: settings,
+                          );
+                        },
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDesktopCard(BuildContext context, WidgetRef ref, DBInvoice invoice, String clientName, int itemCount, bool isPending, dynamic settings, bool isDark, Color textPrimary, Color textMuted) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12.0),
+        child: Row(
+          children: [
+            Icon(Icons.receipt_long_outlined, color: isPending ? AppColors.warning : (isDark ? AppColors.darkPrimary : AppColors.lightPrimary)),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        isPending ? invoice.invoiceNumber : (invoice.ticketNumber ?? invoice.invoiceNumber),
+                        style: AppTypography.body(textPrimary).copyWith(fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(width: 8),
+                      AppBadge(
+                        label: isPending ? 'PENDIENTE' : 'COMPLETADO',
+                        variant: isPending ? AppBadgeVariant.warning : AppBadgeVariant.secondary,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Cliente: $clientName \u00b7 $itemCount artculos \u00b7 ${DateFormatter.formatDateTime(invoice.issueDate)}',
+                    style: AppTypography.caption(textMuted),
+                  ),
+                ],
+              ),
+            ),
+            Text(
+              CurrencyFormatter.format(invoice.totalAmount, symbol: settings.currencySymbol),
+              style: AppTypography.mono(
+                isDark ? AppColors.darkPrimary : AppColors.lightPrimary,
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(width: 16),
+            if (isPending)
+              AppButton.outline(
+                label: 'Finalizar Pedido',
+                icon: const Icon(Icons.check_circle_outline, size: 16),
+                onPressed: () => _finalizeOrder(context, ref, invoice),
+              )
+            else
+              AppButton.outline(
+                label: 'Reimprimir',
+                icon: const Icon(Icons.print_outlined, size: 16),
+                onPressed: () {
+                  PrinterHelper.showPrintPreview(
+                    context,
+                    invoice: invoice,
+                    settings: settings,
+                  );
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _finalizeOrder(BuildContext context, WidgetRef ref, DBInvoice pendingInvoice) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => _FinalizeOrderSheet(invoice: pendingInvoice),
+    );
+  }
+}
+
+class _FinalizeOrderSheet extends ConsumerStatefulWidget {
+  final DBInvoice invoice;
+  const _FinalizeOrderSheet({required this.invoice});
+
+  @override
+  ConsumerState<_FinalizeOrderSheet> createState() => _FinalizeOrderSheetState();
+}
+
+class _FinalizeOrderSheetState extends ConsumerState<_FinalizeOrderSheet> {
+  late List<_EditableItem> _items;
+
+  @override
+  void initState() {
+    super.initState();
+    _items = widget.invoice.items
+        .map((item) => _EditableItem(
+              item: item,
+              keep: true,
+              quantity: item.quantity,
+              price: item.unitPrice,
+            ))
+        .toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = ref.watch(settingsProvider);
+
+    return Container(
+      height: MediaQuery.of(context).size.height * 0.75,
+      margin: const EdgeInsets.only(top: 40),
+      decoration: BoxDecoration(
+        color: Theme.of(context).scaffoldBackgroundColor,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Finalizar Pedido: ${widget.invoice.invoiceNumber}',
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          Expanded(
+            child: ListView.builder(
+              itemCount: _items.length,
+              itemBuilder: (context, index) {
+                final item = _items[index];
+                return CheckboxListTile(
+                  value: item.keep,
+                  onChanged: (val) {
+                    setState(() => item.keep = val ?? false);
+                  },
+                  title: Text(item.item.productName),
+                  subtitle: Row(
+                    children: [
+                      SizedBox(
+                        width: 60,
+                        child: TextField(
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            labelText: 'Cant.',
+                            isDense: true,
+                            contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                          ),
+                          controller: TextEditingController(text: '${item.quantity}'),
+                          onChanged: (val) {
+                            final q = int.tryParse(val);
+                            if (q != null && q > 0) {
+                              setState(() => item.quantity = q);
+                            }
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      SizedBox(
+                        width: 80,
+                        child: TextField(
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            labelText: 'Precio',
+                            isDense: true,
+                            contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                          ),
+                          controller: TextEditingController(text: item.price.toStringAsFixed(2)),
+                          onChanged: (val) {
+                            final p = double.tryParse(val);
+                            if (p != null && p >= 0) {
+                              setState(() => item.price = p);
+                            }
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        CurrencyFormatter.format(item.quantity * item.price, symbol: settings.currencySymbol),
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+          const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: AppButton.ghost(
+                    label: 'Cancelar',
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: AppButton.primary(
+                    label: 'Confirmar y Finalizar',
+                    icon: const Icon(Icons.check, size: 16),
+                    onPressed: () {
+                      final revisedItems = _items
+                          .where((ei) => ei.keep)
+                          .map((ei) => DBInvoiceItem(
+                                productName: ei.item.productName,
+                                unitPrice: ei.price,
+                                quantity: ei.quantity,
+                                discount: ei.item.discount,
+                                totalPrice: ei.price * ei.quantity,
+                              ))
+                          .toList();
+
+                      if (revisedItems.isEmpty) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Debe mantener al menos un articulo'),
+                            backgroundColor: Colors.orange,
+                          ),
+                        );
+                        return;
+                      }
+
+                      ref.read(posControllerProvider.notifier).finalizePendingOrder(
+                            context,
+                            widget.invoice,
+                            revisedItems: revisedItems,
+                          );
+                      Navigator.pop(context);
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EditableItem {
+  final DBInvoiceItem item;
+  bool keep;
+  int quantity;
+  double price;
+
+  _EditableItem({
+    required this.item,
+    required this.keep,
+    required this.quantity,
+    required this.price,
+  });
 }
