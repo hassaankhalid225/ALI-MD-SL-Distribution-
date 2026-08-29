@@ -10,6 +10,7 @@ import '../../../client/presentation/controllers/client_controller.dart';
 import '../../../client/presentation/widgets/register_client_dialog.dart';
 import '../controllers/pos_controller.dart';
 import 'client_history_dialog.dart';
+import 'pending_sales_dialog.dart';
 
 class ClientSelectorHeader extends ConsumerStatefulWidget {
   const ClientSelectorHeader({super.key});
@@ -94,19 +95,63 @@ class _ClientSelectorHeaderState extends ConsumerState<ClientSelectorHeader> {
                     ),
                     itemBuilder: (context, index) {
                       final client = results[index];
+
                       return ListTile(
                         dense: true,
-                        title: Text(
-                          client.name,
-                          style: AppTypography.body(
-                            context.isDarkMode ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
-                          ).copyWith(fontWeight: FontWeight.w600),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        title: Row(
+                          children: [
+                            Text(
+                              client.name,
+                              style: AppTypography.body(
+                                context.isDarkMode ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                              ).copyWith(fontWeight: FontWeight.bold, fontSize: 13),
+                            ),
+                            const Spacer(),
+                            Text(
+                              client.phoneNumber,
+                              style: AppTypography.mono(
+                                context.isDarkMode ? AppColors.darkPrimary : AppColors.lightPrimary,
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
                         ),
-                        subtitle: Text(
-                          client.phoneNumber,
-                          style: AppTypography.caption(
-                            context.isDarkMode ? AppColors.darkTextMuted : AppColors.lightTextMuted,
-                          ),
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (client.fullAddress.isNotEmpty)
+                              Text(
+                                client.fullAddress,
+                                style: AppTypography.caption(
+                                  context.isDarkMode ? AppColors.darkTextMuted : AppColors.lightTextMuted,
+                                ).copyWith(fontSize: 11),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            const SizedBox(height: 2),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  'Historial: 12/03/2026 \u00b7 12/04/2026',
+                                  style: TextStyle(fontSize: 10, color: Colors.grey[600]),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: Colors.blueAccent,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: const Text(
+                                    'Asignar Cliente a Venta',
+                                    style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
                         onTap: () {
                           ref.read(posControllerProvider.notifier).selectClient(client);
@@ -164,8 +209,10 @@ class _ClientSelectorHeaderState extends ConsumerState<ClientSelectorHeader> {
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(
-                    selectedClient.phoneNumber,
+                    '${selectedClient.phoneNumber} \u00b7 ${selectedClient.fullAddress}',
                     style: AppTypography.caption(isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
@@ -176,6 +223,13 @@ class _ClientSelectorHeaderState extends ConsumerState<ClientSelectorHeader> {
                 ClientHistoryDialog.show(context, selectedClient);
               },
               tooltip: 'Historial de Pedidos',
+            ),
+            IconButton(
+              icon: const Icon(Icons.inbox_outlined, size: 18, color: Colors.amber),
+              onPressed: () {
+                PendingSalesDialog.show(context);
+              },
+              tooltip: 'Ventas Pendientes',
             ),
             IconButton(
               icon: const Icon(Icons.close, size: 16),
@@ -196,7 +250,7 @@ class _ClientSelectorHeaderState extends ConsumerState<ClientSelectorHeader> {
         children: [
           Expanded(
             child: AppTextField(
-              hintText: 'Search customer (name/phone)...',
+              hintText: 'Asignar a Cliente (Search phone code / name)...',
               controller: _searchController,
               prefixIcon: const Icon(Icons.search, size: 16),
               onChanged: (val) {
@@ -204,6 +258,11 @@ class _ClientSelectorHeaderState extends ConsumerState<ClientSelectorHeader> {
                 _showOverlay();
               },
             ),
+          ),
+          const SizedBox(width: 8),
+          AppButton.icon(
+            icon: const Icon(Icons.inbox_outlined, size: 18),
+            onPressed: () => PendingSalesDialog.show(context),
           ),
           const SizedBox(width: 8),
           AppButton.icon(

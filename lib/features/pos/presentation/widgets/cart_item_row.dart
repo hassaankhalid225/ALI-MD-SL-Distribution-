@@ -91,7 +91,7 @@ class CartItemRow extends ConsumerWidget {
                 onTap: () async {
                   final newPrice = await CalculatorDialog.show(
                     context,
-                    title: 'Modify Price: ${item.product.name}',
+                    title: 'Nuevo Precio: ${item.product.name}',
                     initialValue: item.overridePrice,
                     isInteger: false,
                   );
@@ -118,7 +118,7 @@ class CartItemRow extends ConsumerWidget {
                 onTap: () async {
                   final newQty = await CalculatorDialog.show(
                     context,
-                    title: 'Adjust Quantity: ${item.product.name}',
+                    title: 'Cantidad: ${item.product.name}',
                     initialValue: item.quantity.toDouble(),
                     isInteger: true,
                   );

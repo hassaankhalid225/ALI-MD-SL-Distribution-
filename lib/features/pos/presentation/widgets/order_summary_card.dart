@@ -98,8 +98,8 @@ class OrderSummaryCard extends ConsumerWidget {
                 child: SizedBox(
                   height: 36,
                   child: AppButton.outline(
-                    label: 'Clear',
-                    icon: const Icon(Icons.refresh, size: 14),
+                    label: 'Cancelar Venta',
+                    icon: const Icon(Icons.cancel_outlined, size: 14),
                     onPressed: isCartEmpty
                         ? null
                         : () async {
@@ -107,12 +107,12 @@ class OrderSummaryCard extends ConsumerWidget {
                               context: context,
                               backgroundColor: Colors.transparent,
                               builder: (context) => AppBottomSheet(
-                                title: 'Clear Cart?',
-                                content: const Text('Remove all items from the active cart?'),
+                                title: '¿Desea cancelar la venta actual?',
+                                content: const Text('Se borraran todos los productos seleccionados del carrito.'),
                                 actions: [
-                                  AppButton.ghost(label: 'Cancel', onPressed: () => Navigator.pop(context, false)),
+                                  AppButton.ghost(label: 'NO', onPressed: () => Navigator.pop(context, false)),
                                   const SizedBox(width: 8),
-                                  AppButton.destructive(label: 'Clear', onPressed: () => Navigator.pop(context, true)),
+                                  AppButton.destructive(label: 'SÍ', onPressed: () => Navigator.pop(context, true)),
                                 ],
                               ),
                             );
@@ -128,7 +128,7 @@ class OrderSummaryCard extends ConsumerWidget {
                 child: SizedBox(
                   height: 36,
                   child: AppButton.outline(
-                    label: 'Pendiente',
+                    label: 'Dejar Pendiente',
                     icon: const Icon(Icons.pause_circle_outline, size: 14),
                     onPressed: isCartEmpty
                         ? null
@@ -137,17 +137,18 @@ class OrderSummaryCard extends ConsumerWidget {
                               context: context,
                               backgroundColor: Colors.transparent,
                               builder: (context) => AppBottomSheet(
-                                title: 'Guardar como Pendiente?',
-                                content: const Text('El pedido se guardara como pendiente y podra finalizarlo despues.'),
+                                title: 'Dejar Pendiente',
+                                content: const Text('El pedido se guardara como pendiente y se despejara la pantalla.'),
                                 actions: [
-                                  AppButton.ghost(label: 'Cancelar', onPressed: () => Navigator.pop(context, false)),
+                                  AppButton.ghost(label: 'NO', onPressed: () => Navigator.pop(context, false)),
                                   const SizedBox(width: 8),
-                                  AppButton.primary(label: 'Pendiente', onPressed: () => Navigator.pop(context, true)),
+                                  AppButton.primary(label: 'SÍ', onPressed: () => Navigator.pop(context, true)),
                                 ],
                               ),
                             );
-                            if (confirm == true) {
+                            if (confirm == true && context.mounted) {
                               await posNotifier.commitCheckout(context, markPending: true);
+                              posNotifier.clearCart();
                             }
                           },
                   ),
@@ -159,7 +160,7 @@ class OrderSummaryCard extends ConsumerWidget {
                 child: SizedBox(
                   height: 36,
                   child: AppButton.primary(
-                    label: 'Print',
+                    label: 'Finalizar Venta',
                     icon: const Icon(Icons.print_outlined, size: 14),
                     fullWidth: true,
                     onPressed: isCartEmpty
