@@ -10,7 +10,7 @@ class AppSettings {
   String themeMode; // "system", "light", "dark"
 
   AppSettings({
-    this.shopName = 'My Store',
+    this.shopName = 'ALI MD SL',
     this.shopContact,
     this.shopAddress,
     this.shopNif,
@@ -58,13 +58,13 @@ class AppSettings {
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) => AppSettings(
-        shopName: json['shopName'] as String? ?? 'My Store',
+        shopName: json['shopName'] as String? ?? 'ALI MD SL',
         shopContact: json['shopContact'] as String?,
         shopAddress: json['shopAddress'] as String?,
         shopNif: json['shopNif'] as String?,
         shopSubtitle: json['shopSubtitle'] as String?,
         taxRatePercent: (json['taxRatePercent'] as num?)?.toDouble() ?? 5.0,
-        currencySymbol: json['currencySymbol'] as String? ?? '\$',
+        currencySymbol: json['currencySymbol'] as String? ?? '€',
         defaultTemplate: json['defaultTemplate'] as String? ?? 'classic',
         themeMode: json['themeMode'] as String? ?? 'system',
       );

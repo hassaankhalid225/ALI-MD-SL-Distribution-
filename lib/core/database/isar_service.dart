@@ -134,7 +134,17 @@ class LocalDatabaseService {
     final q = query.trim().toLowerCase();
     if (q.isEmpty) return getClients();
     return _clients.where((c) {
-      return c.name.toLowerCase().contains(q) || c.phoneNumber.contains(q);
+      final text = [
+        c.name,
+        c.phoneNumber,
+        c.streetName,
+        c.streetNumber,
+        c.postalCode,
+        c.city,
+        c.province,
+        c.fullAddress,
+      ].join(' ').toLowerCase();
+      return text.contains(q);
     }).toList();
   }
 

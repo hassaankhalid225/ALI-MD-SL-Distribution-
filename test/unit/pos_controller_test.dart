@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ali_pos_app/features/pos/presentation/controllers/pos_controller.dart';
 import 'package:ali_pos_app/features/product/data/models/product_model.dart';
+import 'package:ali_pos_app/features/settings/data/models/app_settings_model.dart';
 
 void main() {
   group('PosController Unit Tests', () {
@@ -70,6 +71,16 @@ void main() {
       controller.updateProductQuantity(1, 0);
       state = container.read(posControllerProvider);
       expect(state.cartItems, isEmpty);
+    });
+
+    test('AppSettings defaults use the local store branding and Euro currency', () {
+      final defaultSettings = AppSettings();
+      expect(defaultSettings.shopName, equals('ALI MD SL'));
+      expect(defaultSettings.currencySymbol, equals('€'));
+
+      final jsonDefault = AppSettings.fromJson({});
+      expect(jsonDefault.shopName, equals('ALI MD SL'));
+      expect(jsonDefault.currencySymbol, equals('€'));
     });
 
     test('setDiscount clamps discount so it never exceeds Gross Subtotal', () {

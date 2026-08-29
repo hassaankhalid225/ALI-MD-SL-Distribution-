@@ -61,7 +61,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           shopAddress: _shopAddressController.text.trim().isEmpty ? null : _shopAddressController.text.trim(),
           shopNif: _shopNifController.text.trim().isEmpty ? null : _shopNifController.text.trim(),
           taxRatePercent: taxRate,
-          currencySymbol: _currencyController.text.trim().isEmpty ? '\$' : _currencyController.text.trim(),
+          currencySymbol: _currencyController.text.trim().isEmpty ? '€' : _currencyController.text.trim(),
           defaultTemplate: _defaultTemplate,
           themeMode: _themeMode,
         );

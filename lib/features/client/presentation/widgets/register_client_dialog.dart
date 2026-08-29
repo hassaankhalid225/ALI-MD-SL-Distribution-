@@ -82,8 +82,8 @@ class _RegisterClientDialogState extends ConsumerState<RegisterClientDialog> {
       _phoneError = 'El telefono es obligatorio';
       hasError = true;
     }
-    if (street.isEmpty || city.isEmpty) {
-      _addressError = 'Calle y ciudad son obligatorios para la entrega';
+    if (street.isEmpty || streetNum.isEmpty || postal.isEmpty || city.isEmpty || province.isEmpty) {
+      _addressError = 'Calle, número, código postal, ciudad y provincia son obligatorios para la entrega';
       hasError = true;
     }
 
