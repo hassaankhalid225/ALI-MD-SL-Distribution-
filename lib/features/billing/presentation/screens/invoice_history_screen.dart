@@ -180,14 +180,25 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
                 ),
                 Row(
                   children: [
-                    if (isPending)
+                    if (isPending) ...[
                       AppButton.outline(
+                        label: 'Reimprimir',
+                        icon: const Icon(Icons.print_outlined, size: 16),
+                        onPressed: () {
+                          PrinterHelper.showPrintPreview(
+                            context,
+                            invoice: invoice,
+                            settings: settings,
+                          );
+                        },
+                      ),
+                      const SizedBox(width: 8),
+                      AppButton.primary(
                         label: 'Finalizar',
                         icon: const Icon(Icons.check_circle_outline, size: 16),
                         onPressed: () => _finalizeOrder(context, ref, invoice),
                       ),
-                    if (!isPending) ...[
-                      const SizedBox(width: 8),
+                    ] else ...[
                       AppButton.outline(
                         label: 'Reimprimir',
                         icon: const Icon(Icons.print_outlined, size: 16),
@@ -252,13 +263,7 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
               ),
             ),
             const SizedBox(width: 16),
-            if (isPending)
-              AppButton.outline(
-                label: 'Finalizar Pedido',
-                icon: const Icon(Icons.check_circle_outline, size: 16),
-                onPressed: () => _finalizeOrder(context, ref, invoice),
-              )
-            else
+            if (isPending) ...[
               AppButton.outline(
                 label: 'Reimprimir',
                 icon: const Icon(Icons.print_outlined, size: 16),
@@ -270,6 +275,25 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
                   );
                 },
               ),
+              const SizedBox(width: 8),
+              AppButton.primary(
+                label: 'Finalizar Pedido',
+                icon: const Icon(Icons.check_circle_outline, size: 16),
+                onPressed: () => _finalizeOrder(context, ref, invoice),
+              ),
+            ] else ...[
+              AppButton.outline(
+                label: 'Reimprimir',
+                icon: const Icon(Icons.print_outlined, size: 16),
+                onPressed: () {
+                  PrinterHelper.showPrintPreview(
+                    context,
+                    invoice: invoice,
+                    settings: settings,
+                  );
+                },
+              ),
+            ],
           ],
         ),
       ),
@@ -311,12 +335,25 @@ class _FinalizeOrderSheetState extends ConsumerState<_FinalizeOrderSheet> {
   }
 
   @override
+  void dispose() {
+    for (final item in _items) {
+      item.dispose();
+    }
+    super.dispose();
+  }
+
+  double get _calculateRevisedTotal {
+    return _items.where((i) => i.keep).fold(0.0, (sum, i) => sum + (i.quantity * i.price));
+  }
+
+  @override
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
+    final revisedTotal = _calculateRevisedTotal;
 
     return Container(
-      height: MediaQuery.of(context).size.height * 0.75,
-      margin: const EdgeInsets.only(top: 40),
+      height: MediaQuery.of(context).size.height * 0.8,
+      margin: const EdgeInsets.only(top: 30),
       decoration: BoxDecoration(
         color: Theme.of(context).scaffoldBackgroundColor,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
@@ -328,9 +365,19 @@ class _FinalizeOrderSheetState extends ConsumerState<_FinalizeOrderSheet> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'Finalizar Pedido: ${widget.invoice.invoiceNumber}',
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Finalizar Pedido: ${widget.invoice.invoiceNumber}',
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 2),
+                    const Text(
+                      'Ajuste cantidades o desmarque productos devueltos antes de finalizar.',
+                      style: TextStyle(fontSize: 11, color: Colors.grey),
+                    ),
+                  ],
                 ),
                 IconButton(
                   icon: const Icon(Icons.close),
@@ -350,52 +397,70 @@ class _FinalizeOrderSheetState extends ConsumerState<_FinalizeOrderSheet> {
                   onChanged: (val) {
                     setState(() => item.keep = val ?? false);
                   },
-                  title: Text(item.item.productName),
-                  subtitle: Row(
-                    children: [
-                      SizedBox(
-                        width: 60,
-                        child: TextField(
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: 'Cant.',
-                            isDense: true,
-                            contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                  title: Text(
+                    item.item.productName,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      decoration: item.keep ? null : TextDecoration.lineThrough,
+                      color: item.keep ? null : Colors.grey,
+                    ),
+                  ),
+                  subtitle: Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 70,
+                          child: TextField(
+                            enabled: item.keep,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              labelText: 'Cant.',
+                              isDense: true,
+                              border: OutlineInputBorder(),
+                              contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                            ),
+                            controller: item.quantityController,
+                            onChanged: (val) {
+                              final q = int.tryParse(val);
+                              if (q != null && q > 0) {
+                                setState(() => item.quantity = q);
+                              }
+                            },
                           ),
-                          controller: TextEditingController(text: '${item.quantity}'),
-                          onChanged: (val) {
-                            final q = int.tryParse(val);
-                            if (q != null && q > 0) {
-                              setState(() => item.quantity = q);
-                            }
-                          },
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      SizedBox(
-                        width: 80,
-                        child: TextField(
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: 'Precio',
-                            isDense: true,
-                            contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                        const SizedBox(width: 10),
+                        SizedBox(
+                          width: 90,
+                          child: TextField(
+                            enabled: item.keep,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            decoration: const InputDecoration(
+                              labelText: 'Precio',
+                              isDense: true,
+                              border: OutlineInputBorder(),
+                              contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                            ),
+                            controller: item.priceController,
+                            onChanged: (val) {
+                              final p = double.tryParse(val);
+                              if (p != null && p >= 0) {
+                                setState(() => item.price = p);
+                              }
+                            },
                           ),
-                          controller: TextEditingController(text: item.price.toStringAsFixed(2)),
-                          onChanged: (val) {
-                            final p = double.tryParse(val);
-                            if (p != null && p >= 0) {
-                              setState(() => item.price = p);
-                            }
-                          },
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        CurrencyFormatter.format(item.quantity * item.price, symbol: settings.currencySymbol),
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                    ],
+                        const Spacer(),
+                        Text(
+                          CurrencyFormatter.format(item.keep ? (item.quantity * item.price) : 0.0, symbol: settings.currencySymbol),
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                            color: item.keep ? null : Colors.grey,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 );
               },
@@ -403,7 +468,20 @@ class _FinalizeOrderSheetState extends ConsumerState<_FinalizeOrderSheet> {
           ),
           const Divider(height: 1),
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('Nuevo Total:', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                Text(
+                  CurrencyFormatter.format(revisedTotal, symbol: settings.currencySymbol),
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.green),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(left: 16, right: 16, bottom: 16),
             child: Row(
               children: [
                 Expanded(
@@ -432,7 +510,7 @@ class _FinalizeOrderSheetState extends ConsumerState<_FinalizeOrderSheet> {
                       if (revisedItems.isEmpty) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
-                            content: Text('Debe mantener al menos un articulo'),
+                            content: Text('Debe mantener al menos un articulo en la factura'),
                             backgroundColor: Colors.orange,
                           ),
                         );
@@ -462,11 +540,21 @@ class _EditableItem {
   bool keep;
   int quantity;
   double price;
+  late final TextEditingController quantityController;
+  late final TextEditingController priceController;
 
   _EditableItem({
     required this.item,
     required this.keep,
     required this.quantity,
     required this.price,
-  });
+  }) {
+    quantityController = TextEditingController(text: '$quantity');
+    priceController = TextEditingController(text: price.toStringAsFixed(2));
+  }
+
+  void dispose() {
+    quantityController.dispose();
+    priceController.dispose();
+  }
 }
