@@ -72,14 +72,15 @@ class A4InvoiceTemplate {
                           children: [
                             pw.Text('$documentTitle:', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
                             pw.SizedBox(height: 3),
-                            pw.Text('Núm.: ${invoice.invoiceNumber}', style: const pw.TextStyle(fontSize: 8)),
+                            pw.Text('Núm.: ${invoice.ticketNumber ?? invoice.invoiceNumber}', style: const pw.TextStyle(fontSize: 8)),
                             pw.Text('Fecha: ${DateFormatter.formatDateTime(invoice.issueDate)}', style: const pw.TextStyle(fontSize: 8)),
+                            pw.Text(settings.shopName, style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold)),
                             if (settings.shopNif != null && settings.shopNif!.isNotEmpty)
                               pw.Text('NIF/CIF: ${settings.shopNif}', style: const pw.TextStyle(fontSize: 8)),
                             if (settings.shopAddress != null && settings.shopAddress!.isNotEmpty)
-                              pw.Text('Dirección: ${settings.shopAddress}', style: const pw.TextStyle(fontSize: 8)),
+                              pw.Text(settings.shopAddress!, style: const pw.TextStyle(fontSize: 8)),
                             if (settings.shopContact != null && settings.shopContact!.isNotEmpty)
-                              pw.Text('Teléfono: ${settings.shopContact}', style: const pw.TextStyle(fontSize: 8)),
+                              pw.Text('Tel.: ${settings.shopContact}', style: const pw.TextStyle(fontSize: 8)),
                           ],
                         ),
                       ),

@@ -8,6 +8,7 @@ class AppSettings {
   String currencySymbol;
   String defaultTemplate; // "classic" or "thermal"
   String themeMode; // "system", "light", "dark"
+  String languageCode; // "es", "en"
 
   AppSettings({
     this.shopName = 'ALI MD SL',
@@ -19,6 +20,7 @@ class AppSettings {
     this.currencySymbol = '€',
     this.defaultTemplate = 'classic',
     this.themeMode = 'system',
+    this.languageCode = 'es',
   });
 
   AppSettings copyWith({
@@ -31,6 +33,7 @@ class AppSettings {
     String? currencySymbol,
     String? defaultTemplate,
     String? themeMode,
+    String? languageCode,
   }) {
     return AppSettings(
       shopName: shopName ?? this.shopName,
@@ -42,6 +45,7 @@ class AppSettings {
       currencySymbol: currencySymbol ?? this.currencySymbol,
       defaultTemplate: defaultTemplate ?? this.defaultTemplate,
       themeMode: themeMode ?? this.themeMode,
+      languageCode: languageCode ?? this.languageCode,
     );
   }
 
@@ -55,6 +59,7 @@ class AppSettings {
         'currencySymbol': currencySymbol,
         'defaultTemplate': defaultTemplate,
         'themeMode': themeMode,
+        'languageCode': languageCode,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) => AppSettings(
@@ -67,5 +72,6 @@ class AppSettings {
         currencySymbol: json['currencySymbol'] as String? ?? '€',
         defaultTemplate: json['defaultTemplate'] as String? ?? 'classic',
         themeMode: json['themeMode'] as String? ?? 'system',
+        languageCode: json['languageCode'] as String? ?? 'es',
       );
 }

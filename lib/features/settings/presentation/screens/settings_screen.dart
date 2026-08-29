@@ -24,6 +24,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   late TextEditingController _currencyController;
   late String _defaultTemplate;
   late String _themeMode;
+  late String _languageCode;
 
   @override
   void initState() {
@@ -38,6 +39,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     _currencyController = TextEditingController(text: settings.currencySymbol);
     _defaultTemplate = settings.defaultTemplate;
     _themeMode = settings.themeMode;
+    _languageCode = settings.languageCode;
   }
 
   @override
@@ -64,6 +66,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           currencySymbol: _currencyController.text.trim().isEmpty ? '€' : _currencyController.text.trim(),
           defaultTemplate: _defaultTemplate,
           themeMode: _themeMode,
+          languageCode: _languageCode,
         );
 
     await ref.read(settingsProvider.notifier).updateSettings(newSettings);
@@ -95,7 +98,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               style: AppTypography.heading(textPrimary).copyWith(fontSize: isMobile ? 20 : 22),
             ),
             const SizedBox(height: 4),
-            Text('Configure shop details, tax rate %, invoice template, and appearance theme.', style: AppTypography.caption(textMuted)),
+            Text('Configure shop details, tax rate %, invoice template, language, and theme.', style: AppTypography.caption(textMuted)),
             const SizedBox(height: 20),
             Divider(height: 1, color: border),
             const SizedBox(height: 20),
@@ -141,6 +144,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   Divider(height: 1, color: border),
                   const SizedBox(height: 16),
 
+                  Text('Application Language', style: AppTypography.caption(textMuted).copyWith(fontWeight: FontWeight.w500)),
+                  const SizedBox(height: 6),
+                  SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment(value: 'es', label: Text('Español (Spanish)')),
+                      ButtonSegment(value: 'en', label: Text('English')),
+                    ],
+                    selected: {_languageCode},
+                    onSelectionChanged: (set) => setState(() => _languageCode = set.first),
+                  ),
+                  const SizedBox(height: 16),
+
                   Text('Invoice & Tax', style: AppTypography.caption(textMuted).copyWith(fontWeight: FontWeight.w600, fontSize: 12)),
                   const SizedBox(height: 10),
                   if (isMobile) ...[
@@ -179,9 +194,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   Text('Default Invoice Print Template', style: AppTypography.caption(textMuted).copyWith(fontWeight: FontWeight.w500)),
                   const SizedBox(height: 6),
                   SegmentedButton<String>(
-                    segments: [
-                      const ButtonSegment(value: 'classic', label: Text('Classic A4')),
-                      const ButtonSegment(value: 'thermal', label: Text('Thermal')),
+                    segments: const [
+                      ButtonSegment(value: 'classic', label: Text('Classic A4')),
+                      ButtonSegment(value: 'thermal', label: Text('Thermal')),
                     ],
                     selected: {_defaultTemplate},
                     onSelectionChanged: (set) => setState(() => _defaultTemplate = set.first),

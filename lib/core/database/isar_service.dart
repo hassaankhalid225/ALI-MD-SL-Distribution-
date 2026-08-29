@@ -198,6 +198,11 @@ class LocalDatabaseService {
       ..sort((a, b) => b.issueDate.compareTo(a.issueDate));
   }
 
+  List<DBInvoice> getInvoicesForClient(int clientId) {
+    return _invoices.where((inv) => inv.client?.id == clientId).toList()
+      ..sort((a, b) => b.issueDate.compareTo(a.issueDate));
+  }
+
   List<DBInvoice> searchInvoices(String query) {
     final q = query.trim().toLowerCase();
     if (q.isEmpty) return getInvoices();

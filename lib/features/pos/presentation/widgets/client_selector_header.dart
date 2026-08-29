@@ -9,6 +9,7 @@ import '../../../../core/extensions/build_context_extensions.dart';
 import '../../../client/presentation/controllers/client_controller.dart';
 import '../../../client/presentation/widgets/register_client_dialog.dart';
 import '../controllers/pos_controller.dart';
+import 'client_history_dialog.dart';
 
 class ClientSelectorHeader extends ConsumerStatefulWidget {
   const ClientSelectorHeader({super.key});
@@ -168,6 +169,13 @@ class _ClientSelectorHeaderState extends ConsumerState<ClientSelectorHeader> {
                   ),
                 ],
               ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.history, size: 18),
+              onPressed: () {
+                ClientHistoryDialog.show(context, selectedClient);
+              },
+              tooltip: 'Historial de Pedidos',
             ),
             IconButton(
               icon: const Icon(Icons.close, size: 16),
