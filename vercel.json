@@ -1,18 +1,12 @@
 {
+  "buildCommand": "bash build_for_vercel.sh",
   "outputDirectory": "build/web",
   "framework": null,
-  "installCommand": "echo 'No build step needed - pre-built files committed'",
   "headers": [
     {
-      "source": "/main.dart.js",
+      "source": "/(.*)",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
-      ]
-    },
-    {
-      "source": "/assets/(.*)",
-      "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
       ]
     }
   ],
