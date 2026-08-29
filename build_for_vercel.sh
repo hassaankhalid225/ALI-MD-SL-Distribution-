@@ -15,7 +15,7 @@ flutter --version
 echo "Getting dependencies..."
 flutter pub get
 
-echo "Building for web..."
-flutter build web --release
+echo "Building for web (disabling stale service worker cache)..."
+flutter build web --release --pwa-strategy=none
 
 echo "Build completed successfully!"
