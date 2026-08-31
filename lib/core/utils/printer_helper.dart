@@ -24,7 +24,7 @@ class PrinterHelper {
           final pdfDoc = await ThermalReceiptTemplate.build(invoice, settings);
           return pdfDoc.save();
         } else {
-          final pdfDoc = await A4InvoiceTemplate.build(invoice, settings);
+          final pdfDoc = await A4InvoiceTemplate.build(invoice, settings, format);
           return pdfDoc.save();
         }
       },

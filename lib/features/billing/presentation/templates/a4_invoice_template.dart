@@ -1,4 +1,4 @@
-import 'package:flutter/services.dart';
+﻿import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -10,7 +10,8 @@ import '../../data/models/invoice_model.dart';
 class A4InvoiceTemplate {
   A4InvoiceTemplate._();
 
-  static Future<pw.Document> build(DBInvoice invoice, AppSettings settings) async {
+  static Future<pw.Document> build(DBInvoice invoice, AppSettings settings, [PdfPageFormat? pageFormat]) async {
+    final resolvedPageFormat = pageFormat ?? PdfPageFormat.a4;
     pw.Font? ttfBase;
     pw.Font? ttfBold;
     pw.Font? ttfUrdu;
@@ -46,8 +47,13 @@ class A4InvoiceTemplate {
 
     pdf.addPage(
       pw.Page(
-        pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.only(left: 24, right: 24, top: 14, bottom: 28),
+        pageFormat: resolvedPageFormat,
+        margin: pw.EdgeInsets.only(
+          left: resolvedPageFormat.marginLeft,
+          right: resolvedPageFormat.marginRight,
+          top: resolvedPageFormat.marginTop,
+          bottom: resolvedPageFormat.marginBottom + 6,
+        ),
         build: (pw.Context context) {
           final customer = invoice.client;
           final isPending = invoice.status == 'pending';
@@ -55,11 +61,24 @@ class A4InvoiceTemplate {
           return pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              // ====== 1. TOP HEADER & LOGO (CENTERED) ======
-              if (logo != null)
-                pw.Center(
-                  child: pw.Image(logo, height: 100),
-                ),
+              // ====== 1. TOP HEADER & LOGO ======
+              pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.center,
+                children: [
+                  if (logo != null)
+                    pw.Image(logo, height: 48),
+                  pw.SizedBox(height: 2),
+                  pw.Text(
+                    settings.shopName,
+                    style: pw.TextStyle(fontSize: 13.5, fontWeight: pw.FontWeight.bold),
+                  ),
+                  if ((settings.shopSubtitle ?? '').isNotEmpty)
+                    pw.Text(
+                      settings.shopSubtitle!,
+                      style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
+                    ),
+                ],
+              ),
               pw.SizedBox(height: 5),
 
               // Full-width horizontal dividing line under logo block
@@ -79,7 +98,6 @@ class A4InvoiceTemplate {
                 child: pw.Row(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
-                    // Left Column: Invoice Metadata
                     pw.Expanded(
                       child: pw.Container(
                         padding: const pw.EdgeInsets.all(5),
@@ -112,7 +130,6 @@ class A4InvoiceTemplate {
                         ),
                       ),
                     ),
-                    // Right Column: Customer Info
                     pw.Expanded(
                       child: pw.Container(
                         padding: const pw.EdgeInsets.all(5),
@@ -184,7 +201,6 @@ class A4InvoiceTemplate {
               ),
               pw.SizedBox(height: 4),
 
-              // Total to pay row
               pw.Row(
                 mainAxisAlignment: pw.MainAxisAlignment.end,
                 children: [
@@ -199,7 +215,6 @@ class A4InvoiceTemplate {
                 ],
               ),
 
-              // Pending Amount Box (if applicable)
               if (isPending) ...[
                 pw.SizedBox(height: 4),
                 pw.Container(
@@ -224,14 +239,11 @@ class A4InvoiceTemplate {
                 ),
               ],
 
-              // ====== 4. BOTTOM FOOTER SECTION (SAFE FROM CUTOFF) ======
-              pw.Spacer(),
+              pw.SizedBox(height: 10),
 
-              // Employee line
               pw.Text('Employee: ________________________', style: const pw.TextStyle(fontSize: 8.5)),
               pw.SizedBox(height: 5),
 
-              // Multi-language terms/disclaimer box (Spanish, English, Urdu)
               pw.Container(
                 width: double.infinity,
                 padding: const pw.EdgeInsets.all(5),
@@ -260,7 +272,6 @@ class A4InvoiceTemplate {
               ),
               pw.SizedBox(height: 8),
 
-              // Signature lines (Customer, Delivery, Paid)
               pw.Row(
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                 children: [

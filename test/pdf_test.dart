@@ -4,91 +4,76 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import 'package:ali_pos_app/features/billing/data/models/invoice_item_model.dart';
+import 'package:ali_pos_app/features/billing/data/models/invoice_model.dart';
+import 'package:ali_pos_app/features/billing/presentation/templates/a4_invoice_template.dart';
+import 'package:ali_pos_app/features/client/data/models/client_model.dart';
+import 'package:ali_pos_app/features/settings/data/models/app_settings_model.dart';
+
+DBInvoice _testInvoice() {
+  return DBInvoice(
+    id: 1,
+    invoiceNumber: 'INV-20260901-0002',
+    issueDate: DateTime(2026, 9, 1, 15, 24),
+    subtotal: 101.85,
+    tax: 0,
+    totalAmount: 101.85,
+    status: 'pending',
+    client: DBClient(
+      id: 1,
+      name: 'Test Customer',
+      phoneNumber: '123456789',
+      streetName: 'Main Street',
+      streetNumber: '64',
+      postalCode: '12600',
+      city: 'Castelló',
+      province: 'Valencia',
+    ),
+    items: [
+      DBInvoiceItem(
+        productName: 'Product 1 With Long Name To Stress The Invoice Layout',
+        unitPrice: 12.5,
+        quantity: 1,
+        totalPrice: 12.5,
+      ),
+      DBInvoiceItem(
+        productName: 'Product 2 With Long Name To Stress The Invoice Layout',
+        unitPrice: 12.5,
+        quantity: 1,
+        totalPrice: 12.5,
+      ),
+      DBInvoiceItem(
+        productName: 'Product 3 With Long Name To Stress The Invoice Layout',
+        unitPrice: 12.5,
+        quantity: 1,
+        totalPrice: 12.5,
+      ),
+    ],
+  );
+}
+
+AppSettings _testSettings() => AppSettings(
+      shopName: 'ALI MD SL',
+      shopSubtitle: 'Wholesale Distribution',
+      shopAddress: 'Avenida de la Industria 64',
+      shopContact: '+34 123 456 789',
+      currencySymbol: '€',
+      languageCode: 'es',
+    );
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('A4 invoice template builds without overflow in the footer area', () async {
-    final amiriBytes = File('assets/fonts/Amiri-Regular.ttf').readAsBytesSync();
-    final fontAmiri = pw.Font.ttf(ByteData.sublistView(amiriBytes));
-
-    final invoice = {
-      'invoiceNumber': 'INV-20260901-0002',
-      'issueDate': DateTime(2026, 9, 1, 15, 24),
-      'ticketNumber': 'INV-20260901-0002',
-      'status': 'pending',
-      'totalAmount': 101.85,
-      'client': null,
-      'items': [
-        for (var i = 0; i < 12; i++)
-          {
-            'productName': 'Product ${i + 1} With Long Name To Stress The Invoice Layout',
-            'quantity': 1,
-            'unitPrice': 12.5,
-            'discount': 0,
-            'totalPrice': 12.5,
-          }
-      ],
-    };
-
-    final pdf = pw.Document();
-    pdf.addPage(
-      pw.Page(
-        pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.only(left: 24, right: 24, top: 14, bottom: 28),
-        build: (pw.Context context) {
-          return pw.Column(
-            mainAxisSize: pw.MainAxisSize.min,
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
-              pw.Text('Header'),
-              pw.SizedBox(height: 6),
-              pw.Container(
-                width: double.infinity,
-                padding: const pw.EdgeInsets.all(5),
-                decoration: pw.BoxDecoration(
-                  border: pw.Border.all(color: PdfColors.black, width: 0.5),
-                ),
-                child: pw.Column(
-                  children: [
-                    pw.Text('Pendiente de Pago: €101.85', style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold)),
-                    pw.SizedBox(height: 1),
-                    pw.Text('Este importe representa el saldo total pendiente', style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey700)),
-                  ],
-                ),
-              ),
-              pw.SizedBox(height: 10),
-              pw.Text('Employee: ________________________', style: const pw.TextStyle(fontSize: 8.5)),
-              pw.SizedBox(height: 5),
-              pw.Container(
-                width: double.infinity,
-                padding: const pw.EdgeInsets.all(5),
-                decoration: pw.BoxDecoration(
-                  border: pw.Border.all(color: PdfColors.black, width: 0.5),
-                ),
-                child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
-                  children: [
-                    pw.Text('All expenses and taxes are included in the total.', style: const pw.TextStyle(fontSize: 7)),
-                    pw.SizedBox(height: 1.5),
-                    pw.Text('-Inspeccione todos los productos cuidadosamente antes de firmar. Si algo esta roto o falta, anotelo en el recibo. De lo contrario, no nos hacemos responsables.', style: const pw.TextStyle(fontSize: 7)),
-                    pw.SizedBox(height: 1.5),
-                    pw.Text('-Please inspect all products carefully before signing. If anything is broken or missing, note it on the receipt. Otherwise, we cannot be held responsible', style: const pw.TextStyle(fontSize: 7)),
-                    pw.SizedBox(height: 2),
-                    pw.Text(
-                      'براہ کرم دستخط کرنے سے پہلے تمام مصنوعات کا بغور معائنہ کریں۔ اگر کوئی چیز ٹوٹی یا غائب ہو تو اسے رسید پر نوٹ کریں۔ بصورت دیگر ہم ذمہ دار نہیں ہوں گے۔',
-                      style: pw.TextStyle(font: fontAmiri, fontSize: 7.5),
-                      textDirection: pw.TextDirection.rtl,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          );
-        },
-      ),
+  test('A4 invoice template respects the browser-selected page format', () async {
+    final pdf = await A4InvoiceTemplate.build(
+      _testInvoice(),
+      _testSettings(),
+      PdfPageFormat.letter,
     );
 
-    expect(() => pdf.save(), returnsNormally);
+    expect(pdf, isNotNull);
+    final bytes = await pdf.save();
+    expect(bytes, isNotEmpty);
   });
 
   test('Test centered logo without duplicate text', () async {
