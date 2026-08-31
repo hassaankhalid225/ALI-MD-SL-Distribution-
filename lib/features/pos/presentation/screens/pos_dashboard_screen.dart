@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/extensions/build_context_extensions.dart';
@@ -21,28 +22,93 @@ class PosDashboardScreen extends ConsumerWidget {
       return _MobileLayout(isDark: isDark, border: border);
     }
 
+    // Desktop POS (16:9 touch-terminal layout)
     return Scaffold(
-      body: Column(
-        children: [
-          const SizedBox(height: 12),
-          const CategoryBar(),
-          const SizedBox(height: 8),
-          Divider(height: 1, color: border),
-          Expanded(
-            child: Row(
-              children: [
-                const Expanded(
-                  flex: 6,
-                  child: ProductGrid(),
+      body: CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.f1): () {
+            ref.read(posControllerProvider.notifier).commitCheckout(context, markPending: true);
+          },
+          const SingleActivator(LogicalKeyboardKey.f2): () {
+            ref.read(posControllerProvider.notifier).commitCheckout(context, templateStyle: 'thermal');
+          },
+          const SingleActivator(LogicalKeyboardKey.f9): () {
+            // Assign customer - open client search
+            FocusManager.instance.primaryFocus?.unfocus();
+          },
+        },
+        child: Focus(
+          autofocus: true,
+          child: Column(
+            children: [
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  const SizedBox(width: 12),
+                  _ShortcutHint('F1: Dejar Pendiente'),
+                  const SizedBox(width: 12),
+                  _ShortcutHint('F2: Finalizar Venta'),
+                  const SizedBox(width: 12),
+                  _ShortcutHint('F9: Asignar Cliente'),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Divider(height: 1, color: border),
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // LEFT: Cart panel (cart table + numpad + actions bottom-left)
+                    const Expanded(
+                      flex: 4,
+                      child: CartPanel(),
+                    ),
+                    VerticalDivider(thickness: 1, width: 1, color: border),
+                    // RIGHT: Categories + Products grid (touch terminal)
+                    Expanded(
+                      flex: 6,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SizedBox(height: 6),
+                          const CategoryBar(),
+                          const SizedBox(height: 6),
+                          Divider(height: 1, color: border),
+                          const Expanded(child: ProductGrid()),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                const Expanded(
-                  flex: 4,
-                  child: CartPanel(),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ShortcutHint extends StatelessWidget {
+  final String text;
+  const _ShortcutHint(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkSecondary : AppColors.lightSecondary,
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: isDark ? AppColors.darkBorder : AppColors.lightBorder),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 10,
+          color: isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted,
+        ),
       ),
     );
   }

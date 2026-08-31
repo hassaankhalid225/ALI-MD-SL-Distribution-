@@ -143,6 +143,9 @@ class LocalDatabaseService {
         c.city,
         c.province,
         c.fullAddress,
+        c.shopName ?? '',
+        c.cnic ?? '',
+        c.email ?? '',
       ].join(' ').toLowerCase();
       return text.contains(q);
     }).toList();

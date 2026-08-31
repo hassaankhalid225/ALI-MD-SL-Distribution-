@@ -7,6 +7,7 @@ import '../controllers/pos_controller.dart';
 import 'cart_item_row.dart';
 import 'client_selector_header.dart';
 import 'order_summary_card.dart';
+import 'pos_action_bar.dart';
 
 class CartPanel extends ConsumerWidget {
   final bool showBorder;
@@ -19,30 +20,46 @@ class CartPanel extends ConsumerWidget {
     final isDark = context.isDarkMode;
     final cardBg = isDark ? AppColors.darkCard : AppColors.lightCard;
     final border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+    final screenWidth = context.screenWidth;
+    final isMobile = screenWidth < 800;
 
     return Container(
       decoration: BoxDecoration(
         color: cardBg,
-        border: showBorder ? Border(left: BorderSide(color: border, width: 1.0)) : null,
+        border: showBorder ? Border(right: BorderSide(color: border, width: 1.0)) : null,
       ),
       child: Column(
         children: [
           const Padding(
-            padding: EdgeInsets.all(16.0),
+            padding: EdgeInsets.all(12.0),
             child: ClientSelectorHeader(),
           ),
+          Divider(height: 1, color: border),
+          if (!isMobile)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: Row(
+                children: [
+                  _headerCell('Producto', flex: 3),
+                  _headerCell('Precio', flex: 2, align: TextAlign.right),
+                  _headerCell('Cant.', flex: 1, align: TextAlign.center),
+                  _headerCell('Total', flex: 2, align: TextAlign.right),
+                  _headerCell('', flex: 1),
+                ],
+              ),
+            ),
           Divider(height: 1, color: border),
           Flexible(
             child: posState.cartItems.isEmpty
                 ? EmptyState(
                     title: 'Cart is empty',
                     message: showBorder
-                        ? 'Tap a product card on the left to add items.'
+                        ? 'Tap a product card on the right to add items.'
                         : 'Switch to Products tab and tap a product to add.',
                     icon: Icons.shopping_bag_outlined,
                   )
                 : ListView.separated(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    padding: const EdgeInsets.symmetric(vertical: 4),
                     itemCount: posState.cartItems.length,
                     separatorBuilder: (_, __) => Divider(height: 1, color: border.withValues(alpha: 0.5)),
                     itemBuilder: (context, index) {
@@ -50,11 +67,33 @@ class CartPanel extends ConsumerWidget {
                     },
                   ),
           ),
+          if (!isMobile) ...[
+            Divider(height: 1, color: border),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: SizedBox(height: 210, child: QuickNumpad()),
+            ),
+          ],
+          Divider(height: 1, color: border),
           const Padding(
-            padding: EdgeInsets.all(16.0),
+            padding: EdgeInsets.all(12.0),
             child: OrderSummaryCard(),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _headerCell(String text, {int flex = 1, TextAlign align = TextAlign.left}) {
+    return Expanded(
+      flex: flex,
+      child: Text(
+        text,
+        textAlign: align,
+        style: const TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.bold,
+        ),
       ),
     );
   }

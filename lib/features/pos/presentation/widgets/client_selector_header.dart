@@ -121,6 +121,15 @@ class _ClientSelectorHeaderState extends ConsumerState<ClientSelectorHeader> {
                         subtitle: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            if (client.shopName != null && client.shopName!.isNotEmpty)
+                              Text(
+                                client.shopName!,
+                                style: AppTypography.caption(
+                                  context.isDarkMode ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                                ).copyWith(fontSize: 11, fontWeight: FontWeight.w600),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             if (client.fullAddress.isNotEmpty)
                               Text(
                                 client.fullAddress,
@@ -134,10 +143,16 @@ class _ClientSelectorHeaderState extends ConsumerState<ClientSelectorHeader> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(
-                                  'Historial: 12/03/2026 \u00b7 12/04/2026',
-                                  style: TextStyle(fontSize: 10, color: Colors.grey[600]),
-                                ),
+                                if ((client.cnic ?? '').isNotEmpty)
+                                  Text(
+                                    'NIE/NIF: ${client.cnic}',
+                                    style: TextStyle(fontSize: 10, color: Colors.grey[600]),
+                                  )
+                                else
+                                  Text(
+                                    '{client.city.isEmpty ? "" : client.city}',
+                                    style: TextStyle(fontSize: 10, color: Colors.grey[600]),
+                                  ),
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                   decoration: BoxDecoration(
@@ -249,8 +264,8 @@ class _ClientSelectorHeaderState extends ConsumerState<ClientSelectorHeader> {
       child: Row(
         children: [
           Expanded(
-            child: AppTextField(
-              hintText: 'Asignar a Cliente (Search phone code / name)...',
+            child:             AppTextField(
+              hintText: 'Buscar por NIE/NIF, telefono o nombre...',
               controller: _searchController,
               prefixIcon: const Icon(Icons.search, size: 16),
               onChanged: (val) {

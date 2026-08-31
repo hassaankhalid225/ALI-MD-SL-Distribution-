@@ -161,6 +161,71 @@ class CartItemRow extends ConsumerWidget {
     Color chipBg,
     bool isDark,
   ) {
+    // Yellow highlight background for the cart table rows
+    final rowHighlight = const Color(0xFFFFF4C2);
+
+    // Clickable cell for Price override -> instant numpad popup
+    Widget priceCell = InkWell(
+      onTap: () async {
+        final newPrice = await CalculatorDialog.show(
+          context,
+          title: 'Modificar Precio: ${item.product.name}',
+          initialValue: item.overridePrice,
+          isInteger: false,
+        );
+        if (newPrice != null) {
+          posNotifier.updateProductPrice(item.product.id, newPrice);
+        }
+      },
+      borderRadius: AppRadiiShadows.borderRadiusMd,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: rowHighlight,
+          borderRadius: AppRadiiShadows.borderRadiusMd,
+          border: Border.all(color: const Color(0xFFE6C200), width: 1.0),
+        ),
+        child: Text(
+          CurrencyFormatter.format(item.overridePrice, symbol: settings.currencySymbol),
+          textAlign: TextAlign.center,
+          style: AppTypography.mono(textPrimary, fontSize: 13, fontWeight: FontWeight.w600),
+        ),
+      ),
+    );
+
+    // Clickable cell for Quantity override -> instant numpad popup
+    Widget qtyCell = InkWell(
+      onTap: () async {
+        final newQty = await CalculatorDialog.show(
+          context,
+          title: 'Ajustar Cantidad: ${item.product.name}',
+          initialValue: item.quantity.toDouble(),
+          isInteger: true,
+        );
+        if (newQty != null) {
+          posNotifier.updateProductQuantity(item.product.id, newQty.toInt());
+        }
+      },
+      borderRadius: AppRadiiShadows.borderRadiusMd,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: rowHighlight,
+          borderRadius: AppRadiiShadows.borderRadiusMd,
+          border: Border.all(color: const Color(0xFFE6C200), width: 1.0),
+        ),
+        child: Text(
+          'x${item.quantity}',
+          textAlign: TextAlign.center,
+          style: AppTypography.mono(
+            isDark ? AppColors.darkPrimary : AppColors.lightPrimary,
+            fontSize: 13,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+    );
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
       child: Row(
@@ -184,63 +249,9 @@ class CartItemRow extends ConsumerWidget {
             ),
           ),
           const SizedBox(width: 8),
-          InkWell(
-            onTap: () async {
-              final newPrice = await CalculatorDialog.show(
-                context,
-                title: 'Modify Price: ${item.product.name}',
-                initialValue: item.overridePrice,
-                isInteger: false,
-              );
-              if (newPrice != null) {
-                posNotifier.updateProductPrice(item.product.id, newPrice);
-              }
-            },
-            borderRadius: AppRadiiShadows.borderRadiusMd,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              decoration: BoxDecoration(
-                color: chipBg,
-                borderRadius: AppRadiiShadows.borderRadiusMd,
-                border: Border.all(color: border, width: 1.0),
-              ),
-              child: Text(
-                CurrencyFormatter.format(item.overridePrice, symbol: settings.currencySymbol),
-                style: AppTypography.mono(textPrimary, fontSize: 13, fontWeight: FontWeight.w600),
-              ),
-            ),
-          ),
+          Expanded(flex: 2, child: priceCell),
           const SizedBox(width: 8),
-          InkWell(
-            onTap: () async {
-              final newQty = await CalculatorDialog.show(
-                context,
-                title: 'Adjust Quantity: ${item.product.name}',
-                initialValue: item.quantity.toDouble(),
-                isInteger: true,
-              );
-              if (newQty != null) {
-                posNotifier.updateProductQuantity(item.product.id, newQty.toInt());
-              }
-            },
-            borderRadius: AppRadiiShadows.borderRadiusMd,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: chipBg,
-                borderRadius: AppRadiiShadows.borderRadiusMd,
-                border: Border.all(color: border, width: 1.0),
-              ),
-              child: Text(
-                'x${item.quantity}',
-                style: AppTypography.mono(
-                  isDark ? AppColors.darkPrimary : AppColors.lightPrimary,
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ),
+          Expanded(flex: 1, child: qtyCell),
           const SizedBox(width: 8),
           SizedBox(
             width: 70,
@@ -254,7 +265,7 @@ class CartItemRow extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.delete_outline, size: 18, color: AppColors.destructive),
             onPressed: () => posNotifier.removeProduct(item.product.id),
-            tooltip: 'Remove line item',
+            tooltip: 'Quitar articulo',
           ),
         ],
       ),

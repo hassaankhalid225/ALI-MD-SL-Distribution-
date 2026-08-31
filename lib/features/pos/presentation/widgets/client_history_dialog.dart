@@ -10,6 +10,7 @@ import '../../../../core/widgets/app_text_field.dart';
 import '../../../client/data/models/client_model.dart';
 import '../../../product/data/models/product_model.dart';
 import '../../../settings/presentation/controllers/settings_controller.dart';
+import '../../../billing/data/models/invoice_model.dart';
 import '../controllers/pos_controller.dart';
 
 class ClientHistoryDialog extends ConsumerStatefulWidget {
@@ -32,6 +33,7 @@ class ClientHistoryDialog extends ConsumerStatefulWidget {
 
 class _ClientHistoryDialogState extends ConsumerState<ClientHistoryDialog> {
   String _searchQuery = '';
+  int _tabIndex = 0; // 0 = All, 1 = Facturas, 2 = Tickets
 
   @override
   Widget build(BuildContext context) {
@@ -39,9 +41,18 @@ class _ClientHistoryDialogState extends ConsumerState<ClientHistoryDialog> {
     final settings = ref.watch(settingsProvider);
     final allInvoices = db.getInvoicesForClient(widget.client.id);
 
+    List<DBInvoice> tabInvoices;
+    if (_tabIndex == 1) {
+      tabInvoices = allInvoices.where((inv) => inv.status == 'completed' && (inv.ticketNumber != null)).toList();
+    } else if (_tabIndex == 2) {
+      tabInvoices = allInvoices.where((inv) => inv.status == 'pending' || inv.ticketNumber == null).toList();
+    } else {
+      tabInvoices = allInvoices;
+    }
+
     final filteredInvoices = _searchQuery.trim().isEmpty
-        ? allInvoices
-        : allInvoices.where((inv) {
+        ? tabInvoices
+        : tabInvoices.where((inv) {
             final q = _searchQuery.trim().toLowerCase();
             final matchNum = inv.invoiceNumber.toLowerCase().contains(q);
             final matchTicket = inv.ticketNumber?.toLowerCase().contains(q) ?? false;
@@ -50,7 +61,7 @@ class _ClientHistoryDialogState extends ConsumerState<ClientHistoryDialog> {
           }).toList();
 
     return Container(
-      height: MediaQuery.of(context).size.height * 0.85,
+      height: MediaQuery.of(context).size.height * 0.88,
       margin: const EdgeInsets.only(top: 20),
       decoration: BoxDecoration(
         color: Theme.of(context).scaffoldBackgroundColor,
@@ -89,6 +100,52 @@ class _ClientHistoryDialogState extends ConsumerState<ClientHistoryDialog> {
                   icon: const Icon(Icons.close),
                   onPressed: () => Navigator.pop(context),
                 ),
+              ],
+            ),
+          ),
+
+          // Profile details card
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Card(
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+                side: BorderSide(color: Colors.grey.withValues(alpha: 0.3)),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 16,
+                      runSpacing: 6,
+                      children: [
+                        _profileItem('Población', widget.client.city.isEmpty ? 'N/A' : widget.client.city),
+                        _profileItem('Código Postal', widget.client.postalCode.isEmpty ? 'N/A' : widget.client.postalCode),
+                        _profileItem('Dirección', widget.client.fullAddress.isEmpty ? 'N/A' : widget.client.fullAddress),
+                        _profileItem('Teléfono 1', widget.client.phoneNumber.isEmpty ? 'N/A' : widget.client.phoneNumber),
+                        _profileItem('Documento', (widget.client.cnic ?? '').isEmpty ? 'N/A' : widget.client.cnic!),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const Divider(height: 1),
+
+          // Tabs: Facturas / Tickets
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              children: [
+                _tabButton('Todos', 0),
+                const SizedBox(width: 8),
+                _tabButton('Facturas', 1),
+                const SizedBox(width: 8),
+                _tabButton('Tickets', 2),
               ],
             ),
           ),
@@ -248,6 +305,46 @@ class _ClientHistoryDialogState extends ConsumerState<ClientHistoryDialog> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _tabButton(String label, int index) {
+    final isSelected = _tabIndex == index;
+    return InkWell(
+      onTap: () => setState(() => _tabIndex = index),
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected ? Colors.blueAccent : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: isSelected ? Colors.blueAccent : Colors.grey.shade400),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.bold,
+            color: isSelected ? Colors.white : Colors.grey.shade700,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _profileItem(String label, String value) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(fontSize: 10, color: Colors.grey[500]),
+        ),
+        Text(
+          value,
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+        ),
+      ],
     );
   }
 }

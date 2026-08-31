@@ -10,6 +10,7 @@ import '../../../../core/widgets/app_text_field.dart';
 import '../../../product/data/models/product_model.dart';
 import '../../../settings/presentation/controllers/settings_controller.dart';
 import '../../../billing/data/models/invoice_model.dart';
+import '../../../billing/presentation/screens/invoice_history_screen.dart';
 import '../controllers/pos_controller.dart';
 
 class PendingSalesDialog extends ConsumerStatefulWidget {
@@ -205,6 +206,19 @@ class _PendingSalesDialogState extends ConsumerState<PendingSalesDialog> {
                                         context,
                                         invoice: inv,
                                         settings: settings,
+                                      );
+                                    },
+                                  ),
+                                  const SizedBox(width: 8),
+                                  AppButton.outline(
+                                    label: 'Modificar / Finalizar',
+                                    icon: const Icon(Icons.edit_outlined, size: 14),
+                                    onPressed: () {
+                                      showModalBottomSheet(
+                                        context: context,
+                                        isScrollControlled: true,
+                                        backgroundColor: Colors.transparent,
+                                        builder: (ctx) => FinalizeOrderSheet(invoice: inv),
                                       );
                                     },
                                   ),

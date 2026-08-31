@@ -38,7 +38,7 @@ class A4InvoiceTemplate {
     pdf.addPage(
       pw.Page(
         pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.only(left: 24, right: 24, top: 12, bottom: 20),
+        margin: const pw.EdgeInsets.only(left: 24, right: 24, top: 8, bottom: 12),
         build: (pw.Context context) {
           final customer = invoice.client;
           final isPending = invoice.status == 'pending';
@@ -46,15 +46,28 @@ class A4InvoiceTemplate {
           return pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              // 1. TOP LOGO (Centered at top)
-              if (logo != null)
-                pw.Align(
-                  alignment: pw.Alignment.topCenter,
-                  child: pw.Image(logo, height: 95),
-                ),
-              pw.SizedBox(height: 10),
+              // ====== 1. TOP HEADER & DETAILS (pushed to very top) ======
+              pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.center,
+                children: [
+                  // Logo centered at very top + company name
+                  if (logo != null)
+                    pw.Image(logo, height: 60),
+                  pw.SizedBox(height: 2),
+                  pw.Text(
+                    settings.shopName,
+                    style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
+                  ),
+                  if ((settings.shopSubtitle ?? '').isNotEmpty)
+                    pw.Text(
+                      settings.shopSubtitle!,
+                      style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
+                    ),
+                ],
+              ),
+              pw.SizedBox(height: 6),
 
-              // 2. METADATA & ADDRESS DETAILS BOX
+              // Invoice Number / Date / Customer info block, tight against top
               pw.Container(
                 width: double.infinity,
                 decoration: pw.BoxDecoration(
@@ -63,19 +76,21 @@ class A4InvoiceTemplate {
                 child: pw.Row(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
-                    // Left Column: Invoice & Store Info
+                    // Left: Invoice metadata
                     pw.Expanded(
                       child: pw.Container(
-                        padding: const pw.EdgeInsets.all(7),
+                        padding: const pw.EdgeInsets.all(6),
                         decoration: const pw.BoxDecoration(
                           border: pw.Border(right: pw.BorderSide(color: PdfColors.black, width: 0.5)),
                         ),
                         child: pw.Column(
                           crossAxisAlignment: pw.CrossAxisAlignment.start,
                           children: [
-                            pw.Text('Invoice:', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
-                            pw.SizedBox(height: 3),
-                            pw.Text('Num.: ${invoice.ticketNumber ?? invoice.invoiceNumber}', style: const pw.TextStyle(fontSize: 8)),
+                            pw.Text(
+                              'Invoice: ${invoice.ticketNumber ?? invoice.invoiceNumber}',
+                              style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
+                            ),
+                            pw.SizedBox(height: 2),
                             pw.Text('Date: ${DateFormatter.formatDateTime(invoice.issueDate)}', style: const pw.TextStyle(fontSize: 8)),
                             if (settings.shopNif != null && settings.shopNif!.isNotEmpty)
                               pw.Text(settings.shopNif!, style: const pw.TextStyle(fontSize: 8)),
@@ -87,18 +102,17 @@ class A4InvoiceTemplate {
                         ),
                       ),
                     ),
-
-                    // Right Column: Customer Info
+                    // Right: Customer info
                     pw.Expanded(
                       child: pw.Container(
-                        padding: const pw.EdgeInsets.all(7),
+                        padding: const pw.EdgeInsets.all(6),
                         child: pw.Column(
                           crossAxisAlignment: pw.CrossAxisAlignment.start,
                           children: [
                             pw.Text('Customer:', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
-                            pw.SizedBox(height: 3),
+                            pw.SizedBox(height: 2),
                             if (customer != null) ...[
-                              pw.Text(customer.name, style: const pw.TextStyle(fontSize: 8)),
+                              pw.Text(customer.name, style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
                               if (customer.phoneNumber.isNotEmpty)
                                 pw.Text(customer.phoneNumber, style: const pw.TextStyle(fontSize: 8)),
                               if (customer.streetName.isNotEmpty || customer.streetNumber.isNotEmpty)
@@ -116,10 +130,9 @@ class A4InvoiceTemplate {
                   ],
                 ),
               ),
+              pw.SizedBox(height: 8),
 
-              pw.SizedBox(height: 10),
-
-              // 3. PRODUCTS TABLE
+              // ====== 2. PRODUCTS TABLE (larger fonts = 10/11) ======
               pw.Container(
                 width: double.infinity,
                 decoration: pw.BoxDecoration(
@@ -133,15 +146,16 @@ class A4InvoiceTemplate {
                     3: const pw.FlexColumnWidth(1),
                     4: const pw.FlexColumnWidth(1.2),
                   },
+                  border: pw.TableBorder.all(color: PdfColors.black, width: 0.4),
                   children: [
                     pw.TableRow(
                       decoration: const pw.BoxDecoration(color: PdfColors.grey200),
                       children: [
-                        _buildHeaderCell('Product:'),
-                        _buildHeaderCell('Quantity:', align: pw.Alignment.center),
-                        _buildHeaderCell('Price:', align: pw.Alignment.centerRight),
-                        _buildHeaderCell('Disc.:', align: pw.Alignment.center),
-                        _buildHeaderCell('Total:', align: pw.Alignment.centerRight),
+                        _buildHeaderCell('Product'),
+                        _buildHeaderCell('Qty', align: pw.Alignment.center),
+                        _buildHeaderCell('Price', align: pw.Alignment.centerRight),
+                        _buildHeaderCell('Disc.', align: pw.Alignment.center),
+                        _buildHeaderCell('Total', align: pw.Alignment.centerRight),
                       ],
                     ),
                     ...invoice.items.map((item) {
@@ -160,58 +174,54 @@ class A4InvoiceTemplate {
               ),
               pw.SizedBox(height: 4),
 
-              // Total to pay row
-              pw.Container(
-                alignment: pw.Alignment.centerRight,
-                padding: const pw.EdgeInsets.symmetric(vertical: 2),
-                child: pw.Row(
-                  mainAxisAlignment: pw.MainAxisAlignment.end,
-                  children: [
-                    pw.Text(
-                      'Total to pay:  ',
-                      style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
-                    ),
-                    pw.Text(
-                      CurrencyFormatter.format(invoice.totalAmount, symbol: settings.currencySymbol),
-                      style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
-                    ),
-                  ],
-                ),
+              // Total to pay row (right aligned, larger)
+              pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.end,
+                children: [
+                  pw.Text(
+                    'Total to pay:  ',
+                    style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
+                  ),
+                  pw.Text(
+                    CurrencyFormatter.format(invoice.totalAmount, symbol: settings.currencySymbol),
+                    style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold),
+                  ),
+                ],
               ),
-              pw.SizedBox(height: 6),
 
               // Pending Amount Box (if applicable)
-              if (isPending)
+              if (isPending) ...[
+                pw.SizedBox(height: 6),
                 pw.Container(
                   width: double.infinity,
-                  padding: const pw.EdgeInsets.all(7),
+                  padding: const pw.EdgeInsets.all(6),
                   decoration: pw.BoxDecoration(
                     border: pw.Border.all(color: PdfColors.black, width: 0.5),
                   ),
                   child: pw.Column(
                     children: [
-                      pw.Row(
-                        mainAxisAlignment: pw.MainAxisAlignment.center,
-                        children: [
-                          pw.Text(
-                            '⚠️ Pending Amount: ${CurrencyFormatter.format(invoice.totalAmount, symbol: settings.currencySymbol)}',
-                            style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
-                          ),
-                        ],
+                      pw.Text(
+                        'Pendiente de Pago: ${CurrencyFormatter.format(invoice.totalAmount, symbol: settings.currencySymbol)}',
+                        style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
                       ),
                       pw.SizedBox(height: 2),
                       pw.Text(
-                        'This amount represents the total outstanding balance',
-                        style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey700),
+                        'Este importe representa el saldo total pendiente',
+                        style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey700),
                       ),
                     ],
                   ),
                 ),
-              pw.SizedBox(height: 8),
-              pw.Text('Employee: ________________________', style: const pw.TextStyle(fontSize: 8.5)),
+              ],
 
-              // 4. DISCLAIMER BOX (Exact 4 lines matching media_1788025333799.png, including Urdu)
-              pw.SizedBox(height: 8),
+              pw.SizedBox(height: 7),
+              pw.Text('Employee: ________________________', style: const pw.TextStyle(fontSize: 9)),
+
+              // ====== 3. BOTTOM SECTION (pushed to page bottom) ======
+              pw.Spacer(),
+              pw.SizedBox(height: 6),
+
+              // Multi-language terms/disclaimer box (Spanish, English, Urdu)
               pw.Container(
                 width: double.infinity,
                 padding: const pw.EdgeInsets.all(6),
@@ -223,48 +233,48 @@ class A4InvoiceTemplate {
                   children: [
                     pw.Text(
                       'All expenses and taxes are included in the total.',
-                      style: const pw.TextStyle(fontSize: 6.5),
+                      style: const pw.TextStyle(fontSize: 7),
                     ),
                     pw.SizedBox(height: 2),
                     pw.Text(
                       '-Inspeccione todos los productos cuidadosamente antes de firmar. Si algo esta roto o falta, anotelo en el recibo. De lo contrario, no nos hacemos responsables.',
-                      style: const pw.TextStyle(fontSize: 6.5),
+                      style: const pw.TextStyle(fontSize: 7),
                     ),
                     pw.SizedBox(height: 2),
                     pw.Text(
                       '-Please inspect all products carefully before signing. If anything is broken or missing, note it on the receipt. Otherwise, we cannot be held responsible',
-                      style: const pw.TextStyle(fontSize: 6.5),
+                      style: const pw.TextStyle(fontSize: 7),
                     ),
                     pw.SizedBox(height: 3),
                     pw.Text(
                       'براہ کرم دستخط کرنے سے پہلے تمام مصنوعات کا بغور معائنہ کریں۔ اگر کوئی چیز ٹوٹی یا غائب ہو تو اسے رسید پر نوٹ کریں۔ بصورت دیگر ہم ذمہ دار نہیں ہوں گے۔',
-                      style: const pw.TextStyle(fontSize: 7),
+                      style: const pw.TextStyle(fontSize: 7.5),
                       textDirection: pw.TextDirection.rtl,
                     ),
                   ],
                 ),
               ),
-              pw.SizedBox(height: 14),
+              pw.SizedBox(height: 10),
 
-              // 5. SIGNATURE LINES AT THE BOTTOM
+              // Signature lines (Customer, Delivery, Paid)
               pw.Row(
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                 children: [
                   pw.Row(
                     children: [
-                      pw.Text('Customer ', style: const pw.TextStyle(fontSize: 8.5)),
+                      pw.Text('Customer ', style: const pw.TextStyle(fontSize: 9)),
                       pw.Container(width: 130, height: 0.5, color: PdfColors.black),
                     ],
                   ),
                   pw.Row(
                     children: [
-                      pw.Text('Delivery ', style: const pw.TextStyle(fontSize: 8.5)),
+                      pw.Text('Delivery ', style: const pw.TextStyle(fontSize: 9)),
                       pw.Container(width: 130, height: 0.5, color: PdfColors.black),
                     ],
                   ),
                   pw.Row(
                     children: [
-                      pw.Text('Paid ', style: const pw.TextStyle(fontSize: 8.5)),
+                      pw.Text('Paid ', style: const pw.TextStyle(fontSize: 9)),
                       pw.Container(width: 130, height: 0.5, color: PdfColors.black),
                     ],
                   ),
@@ -281,20 +291,20 @@ class A4InvoiceTemplate {
 
   static pw.Widget _buildHeaderCell(String text, {pw.Alignment align = pw.Alignment.centerLeft}) {
     return pw.Padding(
-      padding: const pw.EdgeInsets.all(5),
+      padding: const pw.EdgeInsets.all(6),
       child: pw.Align(
         alignment: align,
-        child: pw.Text(text, style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold)),
+        child: pw.Text(text, style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold)),
       ),
     );
   }
 
   static pw.Widget _buildCell(String text, {pw.Alignment align = pw.Alignment.centerLeft}) {
     return pw.Padding(
-      padding: const pw.EdgeInsets.all(5),
+      padding: const pw.EdgeInsets.all(6),
       child: pw.Align(
         alignment: align,
-        child: pw.Text(text, style: const pw.TextStyle(fontSize: 8)),
+        child: pw.Text(text, style: const pw.TextStyle(fontSize: 10)),
       ),
     );
   }

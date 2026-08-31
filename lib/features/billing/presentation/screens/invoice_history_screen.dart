@@ -305,27 +305,27 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => _FinalizeOrderSheet(invoice: pendingInvoice),
+      builder: (ctx) => FinalizeOrderSheet(invoice: pendingInvoice),
     );
   }
 }
 
-class _FinalizeOrderSheet extends ConsumerStatefulWidget {
+class FinalizeOrderSheet extends ConsumerStatefulWidget {
   final DBInvoice invoice;
-  const _FinalizeOrderSheet({required this.invoice});
+  const FinalizeOrderSheet({super.key, required this.invoice});
 
   @override
-  ConsumerState<_FinalizeOrderSheet> createState() => _FinalizeOrderSheetState();
+  ConsumerState<FinalizeOrderSheet> createState() => FinalizeOrderSheetState();
 }
 
-class _FinalizeOrderSheetState extends ConsumerState<_FinalizeOrderSheet> {
-  late List<_EditableItem> _items;
+class FinalizeOrderSheetState extends ConsumerState<FinalizeOrderSheet> {
+  late List<FinalizeEditableItem> _items;
 
   @override
   void initState() {
     super.initState();
     _items = widget.invoice.items
-        .map((item) => _EditableItem(
+        .map((item) => FinalizeEditableItem(
               item: item,
               keep: true,
               quantity: item.quantity,
@@ -535,7 +535,7 @@ class _FinalizeOrderSheetState extends ConsumerState<_FinalizeOrderSheet> {
   }
 }
 
-class _EditableItem {
+class FinalizeEditableItem {
   final DBInvoiceItem item;
   bool keep;
   int quantity;
@@ -543,7 +543,7 @@ class _EditableItem {
   late final TextEditingController quantityController;
   late final TextEditingController priceController;
 
-  _EditableItem({
+  FinalizeEditableItem({
     required this.item,
     required this.keep,
     required this.quantity,
