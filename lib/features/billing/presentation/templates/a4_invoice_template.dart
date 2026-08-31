@@ -11,15 +11,9 @@ class A4InvoiceTemplate {
   A4InvoiceTemplate._();
 
   static Future<pw.Document> build(DBInvoice invoice, AppSettings settings) async {
-    pw.Font? ttfBase;
-    pw.Font? ttfBold;
+    final ttfBase = await _loadFont('assets/fonts/Roboto-Regular.ttf', PdfGoogleFonts.robotoRegular);
+    final ttfBold = await _loadFont('assets/fonts/Roboto-Bold.ttf', PdfGoogleFonts.robotoBold);
     pw.Font? ttfUrdu;
-
-    try {
-      ttfBase = await PdfGoogleFonts.robotoRegular();
-      ttfBold = await PdfGoogleFonts.robotoBold();
-    } catch (_) {}
-
     try {
       final fontData = await rootBundle.load('assets/fonts/Amiri-Regular.ttf');
       ttfUrdu = pw.Font.ttf(fontData.buffer.asByteData());
@@ -30,8 +24,8 @@ class A4InvoiceTemplate {
     }
 
     final theme = pw.ThemeData.withFont(
-      base: ttfBase ?? pw.Font.helvetica(),
-      bold: ttfBold ?? pw.Font.helveticaBold(),
+      base: ttfBase,
+      bold: ttfBold,
       fontFallback: [if (ttfUrdu != null) ttfUrdu],
     );
 
@@ -322,5 +316,23 @@ class A4InvoiceTemplate {
         child: pw.Text(text, style: const pw.TextStyle(fontSize: 9)),
       ),
     );
+  }
+
+  /// Tries to load a font from local assets first (consistent across
+  /// mobile/web), then falls back to a network-loaded Google font.
+  static Future<pw.Font> _loadFont(
+    String assetPath,
+    Future<pw.Font> Function() googleLoader,
+  ) async {
+    try {
+      final data = await rootBundle.load(assetPath);
+      return pw.Font.ttf(data.buffer.asByteData());
+    } catch (_) {
+      try {
+        return await googleLoader();
+      } catch (_) {
+        return pw.Font.helvetica();
+      }
+    }
   }
 }
