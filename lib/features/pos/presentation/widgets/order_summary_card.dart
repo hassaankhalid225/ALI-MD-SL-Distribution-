@@ -91,89 +91,101 @@ class OrderSummaryCard extends ConsumerWidget {
           ),
           const SizedBox(height: 10),
 
-          // Action buttons grid
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
+          // Action buttons - 2x2 full-width grid with clear semantics
+          Row(
             children: [
-              SizedBox(
-                width: 140,
-                height: 36,
-                child: AppButton.outline(
-                  label: 'Cancelar Venta',
-                  icon: const Icon(Icons.cancel_outlined, size: 14),
-                  onPressed: isCartEmpty
-                      ? null
-                      : () async {
-                          final confirm = await showModalBottomSheet<bool>(
-                            context: context,
-                            backgroundColor: Colors.transparent,
-                            builder: (context) => AppBottomSheet(
-                              title: '¿Desea cancelar la venta actual?',
-                              content: const Text('Se borraran todos los productos seleccionados del carrito.'),
-                              actions: [
-                                AppButton.ghost(label: 'NO', onPressed: () => Navigator.pop(context, false)),
-                                const SizedBox(width: 8),
-                                AppButton.destructive(label: 'SÍ', onPressed: () => Navigator.pop(context, true)),
-                              ],
-                            ),
-                          );
-                          if (confirm == true) {
-                            posNotifier.clearCart();
-                          }
-                        },
+              Expanded(
+                child: SizedBox(
+                  height: 42,
+                  child: AppButton.outline(
+                    label: 'Cancelar Venta',
+                    icon: const Icon(Icons.cancel_outlined, size: 16),
+                    fullWidth: true,
+                    onPressed: isCartEmpty
+                        ? null
+                        : () async {
+                            final confirm = await showModalBottomSheet<bool>(
+                              context: context,
+                              backgroundColor: Colors.transparent,
+                              builder: (context) => AppBottomSheet(
+                                title: '¿Desea cancelar la venta actual?',
+                                content: const Text('Se borraran todos los productos seleccionados del carrito.'),
+                                actions: [
+                                  AppButton.ghost(label: 'NO', onPressed: () => Navigator.pop(context, false)),
+                                  const SizedBox(width: 8),
+                                  AppButton.destructive(label: 'SÍ', onPressed: () => Navigator.pop(context, true)),
+                                ],
+                              ),
+                            );
+                            if (confirm == true) {
+                              posNotifier.clearCart();
+                            }
+                          },
+                  ),
                 ),
               ),
-              SizedBox(
-                width: 140,
-                height: 36,
-                child: AppButton.outline(
-                  label: 'Dejar Pendiente',
-                  icon: const Icon(Icons.pause_circle_outline, size: 14),
-                  onPressed: isCartEmpty
-                      ? null
-                      : () async {
-                          final confirm = await showModalBottomSheet<bool>(
-                            context: context,
-                            backgroundColor: Colors.transparent,
-                            builder: (context) => AppBottomSheet(
-                              title: 'Dejar Pendiente',
-                              content: const Text('El pedido se guardara como pendiente y se despejara la pantalla.'),
-                              actions: [
-                                AppButton.ghost(label: 'NO', onPressed: () => Navigator.pop(context, false)),
-                                const SizedBox(width: 8),
-                                AppButton.primary(label: 'SÍ', onPressed: () => Navigator.pop(context, true)),
-                              ],
-                            ),
-                          );
-                          if (confirm == true && context.mounted) {
-                            await posNotifier.commitCheckout(context, markPending: true);
-                            posNotifier.clearCart();
-                          }
-                        },
+              const SizedBox(width: 8),
+              Expanded(
+                child: SizedBox(
+                  height: 42,
+                  child: AppButton.warning(
+                    label: 'Dejar Pendiente',
+                    icon: const Icon(Icons.pause_circle_outline, size: 16),
+                    fullWidth: true,
+                    onPressed: isCartEmpty
+                        ? null
+                        : () async {
+                            final confirm = await showModalBottomSheet<bool>(
+                              context: context,
+                              backgroundColor: Colors.transparent,
+                              builder: (context) => AppBottomSheet(
+                                title: 'Dejar Pendiente',
+                                content: const Text('El pedido se guardara como pendiente y se despejara la pantalla.'),
+                                actions: [
+                                  AppButton.ghost(label: 'NO', onPressed: () => Navigator.pop(context, false)),
+                                  const SizedBox(width: 8),
+                                  AppButton.primary(label: 'SÍ', onPressed: () => Navigator.pop(context, true)),
+                                ],
+                              ),
+                            );
+                            if (confirm == true && context.mounted) {
+                              await posNotifier.commitCheckout(context, markPending: true);
+                              posNotifier.clearCart();
+                            }
+                          },
+                  ),
                 ),
               ),
-              SizedBox(
-                width: 150,
-                height: 36,
-                child: AppButton.outline(
-                  label: 'Finalizar con Factura',
-                  icon: const Icon(Icons.receipt_long_outlined, size: 14),
-                  onPressed: isCartEmpty
-                      ? null
-                      : () => posNotifier.commitCheckout(context, templateStyle: 'classic'),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: SizedBox(
+                  height: 42,
+                  child: AppButton.outline(
+                    label: 'Finalizar con Factura',
+                    icon: const Icon(Icons.receipt_long_outlined, size: 16),
+                    fullWidth: true,
+                    onPressed: isCartEmpty
+                        ? null
+                        : () => posNotifier.commitCheckout(context, templateStyle: 'classic'),
+                  ),
                 ),
               ),
-              SizedBox(
-                width: 140,
-                height: 36,
-                child: AppButton.primary(
-                  label: 'Finalizar Venta',
-                  icon: const Icon(Icons.print_outlined, size: 14),
-                  fullWidth: true,
-                  onPressed: isCartEmpty
-                      ? null
-                      : () => posNotifier.commitCheckout(context, templateStyle: 'thermal'),
+              const SizedBox(width: 8),
+              Expanded(
+                child: SizedBox(
+                  height: 42,
+                  child: AppButton.primary(
+                    label: 'Finalizar Venta',
+                    icon: const Icon(Icons.print_outlined, size: 16),
+                    fullWidth: true,
+                    onPressed: isCartEmpty
+                        ? null
+                        : () => posNotifier.commitCheckout(context, templateStyle: 'thermal'),
+                  ),
                 ),
               ),
             ],

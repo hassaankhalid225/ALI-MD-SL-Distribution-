@@ -4,7 +4,7 @@ import '../theme/app_radii_shadows.dart';
 import '../theme/app_typography.dart';
 import '../extensions/build_context_extensions.dart';
 
-enum AppButtonVariant { primary, outline, ghost, destructive, icon }
+enum AppButtonVariant { primary, outline, ghost, destructive, warning, icon }
 
 class AppButton extends StatelessWidget {
   final String? label;
@@ -60,6 +60,15 @@ class AppButton extends StatelessWidget {
     this.fullWidth = false,
   }) : variant = AppButtonVariant.destructive;
 
+  const AppButton.warning({
+    super.key,
+    required String this.label,
+    this.icon,
+    this.onPressed,
+    this.isLoading = false,
+    this.fullWidth = false,
+  }) : variant = AppButtonVariant.warning;
+
   const AppButton.icon({
     super.key,
     required Widget this.icon,
@@ -96,6 +105,10 @@ class AppButton extends StatelessWidget {
         break;
       case AppButtonVariant.destructive:
         bg = AppColors.destructive;
+        fg = Colors.white;
+        break;
+      case AppButtonVariant.warning:
+        bg = const Color(0xFFF59E0B);
         fg = Colors.white;
         break;
       case AppButtonVariant.icon:

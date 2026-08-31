@@ -17,6 +17,7 @@ class QuickNumpad extends ConsumerStatefulWidget {
 class _QuickNumpadState extends ConsumerState<QuickNumpad> {
   String _mode = 'qty'; // 'qty' or 'price'
   String _display = '0';
+  bool _expanded = true;
 
   void _append(String digit) {
     setState(() {
