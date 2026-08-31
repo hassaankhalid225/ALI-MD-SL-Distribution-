@@ -55,24 +55,11 @@ class A4InvoiceTemplate {
           return pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              // ====== 1. TOP HEADER & LOGO ======
-              pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.center,
-                children: [
-                  if (logo != null)
-                    pw.Image(logo, height: 48),
-                  pw.SizedBox(height: 2),
-                  pw.Text(
-                    settings.shopName,
-                    style: pw.TextStyle(fontSize: 13.5, fontWeight: pw.FontWeight.bold),
-                  ),
-                  if ((settings.shopSubtitle ?? '').isNotEmpty)
-                    pw.Text(
-                      settings.shopSubtitle!,
-                      style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
-                    ),
-                ],
-              ),
+              // ====== 1. TOP HEADER & LOGO (CENTERED) ======
+              if (logo != null)
+                pw.Center(
+                  child: pw.Image(logo, height: 60),
+                ),
               pw.SizedBox(height: 5),
 
               // Full-width horizontal dividing line under logo block

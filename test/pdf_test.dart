@@ -7,9 +7,12 @@ import 'package:pdf/widgets.dart' as pw;
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('Test compact A4 and Letter invoice to prevent web print bottom cutoff', () async {
+  test('Test centered logo without duplicate text', () async {
     final amiriBytes = File('assets/fonts/Amiri-Regular.ttf').readAsBytesSync();
     final fontAmiri = pw.Font.ttf(ByteData.sublistView(amiriBytes));
+
+    final logoBytes = File('assets/logo/image.png').readAsBytesSync();
+    final logo = pw.MemoryImage(logoBytes);
 
     final theme = pw.ThemeData.withFont(
       base: pw.Font.helvetica(),
@@ -17,30 +20,24 @@ void main() {
       fontFallback: [fontAmiri],
     );
 
-    // Build PDF for Letter format (shorter height = 279.4mm / 792pt) to test worst-case cutoff
-    final pdfLetter = pw.Document(theme: theme);
-    pdfLetter.addPage(
+    final pdf = pw.Document(theme: theme);
+    pdf.addPage(
       pw.Page(
-        pageFormat: PdfPageFormat.letter, // 792pt height vs 842pt A4 height
-        margin: const pw.EdgeInsets.only(left: 24, right: 24, top: 16, bottom: 28),
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.only(left: 24, right: 24, top: 14, bottom: 28),
         build: (pw.Context context) {
           return pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              // Header
+              // 1. Centered Logo without text
               pw.Center(
-                child: pw.Column(
-                  children: [
-                    pw.Text('ALI MD SL', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
-                    pw.Text('DISTRIBUCIÓN', style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700)),
-                  ],
-                ),
+                child: pw.Image(logo, height: 52),
               ),
-              pw.SizedBox(height: 4),
+              pw.SizedBox(height: 5),
               pw.Container(width: double.infinity, height: 0.8, color: PdfColors.black),
               pw.SizedBox(height: 6),
 
-              // Invoice & Customer Meta
+              // 2. Invoice Meta Box
               pw.Container(
                 width: double.infinity,
                 decoration: pw.BoxDecoration(
@@ -60,8 +57,8 @@ void main() {
                           children: [
                             pw.Text('Invoice:', style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold)),
                             pw.SizedBox(height: 1),
-                            pw.Text('Num.: INV-20260901-0001', style: const pw.TextStyle(fontSize: 8)),
-                            pw.Text('Date: 01-09-2026 00:33', style: const pw.TextStyle(fontSize: 8)),
+                            pw.Text('Num.: INV-20260901-0002', style: const pw.TextStyle(fontSize: 8)),
+                            pw.Text('Date: 01-09-2026 03:24', style: const pw.TextStyle(fontSize: 8)),
                           ],
                         ),
                       ),
@@ -116,38 +113,38 @@ void main() {
                     ),
                     pw.TableRow(
                       children: [
-                        _cell('Servilleta 30x30 AMO'),
+                        _cell('Mayonesa Amd 10L'),
                         _cell('1', align: pw.Alignment.center),
-                        _cell('€22.00', align: pw.Alignment.centerRight),
+                        _cell('€14.00', align: pw.Alignment.centerRight),
                         _cell('-', align: pw.Alignment.center),
-                        _cell('€22.00', align: pw.Alignment.centerRight),
+                        _cell('€14.00', align: pw.Alignment.centerRight),
                       ],
                     ),
                     pw.TableRow(
                       children: [
-                        _cell('100ud Tenedores'),
+                        _cell('Ketchup Mad 5L'),
                         _cell('1', align: pw.Alignment.center),
-                        _cell('€26.00', align: pw.Alignment.centerRight),
+                        _cell('€14.00', align: pw.Alignment.centerRight),
                         _cell('-', align: pw.Alignment.center),
-                        _cell('€26.00', align: pw.Alignment.centerRight),
+                        _cell('€14.00', align: pw.Alignment.centerRight),
                       ],
                     ),
                     pw.TableRow(
                       children: [
                         _cell('10L picante'),
                         _cell('1', align: pw.Alignment.center),
-                        _cell('€555.00', align: pw.Alignment.centerRight),
+                        _cell('€31.00', align: pw.Alignment.centerRight),
                         _cell('-', align: pw.Alignment.center),
-                        _cell('€555.00', align: pw.Alignment.centerRight),
+                        _cell('€31.00', align: pw.Alignment.centerRight),
                       ],
                     ),
                     pw.TableRow(
                       children: [
-                        _cell('Duram tortillas 30cc'),
+                        _cell('Aceite amd freir 25L'),
                         _cell('1', align: pw.Alignment.center),
-                        _cell('€16.50', align: pw.Alignment.centerRight),
+                        _cell('€38.00', align: pw.Alignment.centerRight),
                         _cell('-', align: pw.Alignment.center),
-                        _cell('€16.50', align: pw.Alignment.centerRight),
+                        _cell('€38.00', align: pw.Alignment.centerRight),
                       ],
                     ),
                   ],
@@ -155,17 +152,17 @@ void main() {
               ),
               pw.SizedBox(height: 4),
 
-              // Total to pay row
+              // Total
               pw.Row(
                 mainAxisAlignment: pw.MainAxisAlignment.end,
                 children: [
                   pw.Text('Total to pay:  ', style: pw.TextStyle(fontSize: 10.5, fontWeight: pw.FontWeight.bold)),
-                  pw.Text('€650.48', style: pw.TextStyle(fontSize: 12.5, fontWeight: pw.FontWeight.bold)),
+                  pw.Text('€101.85', style: pw.TextStyle(fontSize: 12.5, fontWeight: pw.FontWeight.bold)),
                 ],
               ),
               pw.SizedBox(height: 4),
 
-              // Pendiente Box
+              // Pendiente
               pw.Container(
                 width: double.infinity,
                 padding: const pw.EdgeInsets.all(5),
@@ -174,20 +171,19 @@ void main() {
                 ),
                 child: pw.Column(
                   children: [
-                    pw.Text('Pendiente de Pago: €650.48', style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold)),
+                    pw.Text('Pendiente de Pago: €101.85', style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold)),
                     pw.SizedBox(height: 1),
                     pw.Text('Este importe representa el saldo total pendiente', style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey700)),
                   ],
                 ),
               ),
 
-              // Footer pushed to bottom
               pw.Spacer(),
 
               pw.Text('Employee: ________________________', style: const pw.TextStyle(fontSize: 8.5)),
               pw.SizedBox(height: 5),
 
-              // Multi-language terms box
+              // Disclaimer
               pw.Container(
                 width: double.infinity,
                 padding: const pw.EdgeInsets.all(5),
@@ -202,12 +198,18 @@ void main() {
                     pw.Text('-Inspeccione todos los productos cuidadosamente antes de firmar. Si algo esta roto o falta, anotelo en el recibo. De lo contrario, no nos hacemos responsables.', style: const pw.TextStyle(fontSize: 7)),
                     pw.SizedBox(height: 1.5),
                     pw.Text('-Please inspect all products carefully before signing. If anything is broken or missing, note it on the receipt. Otherwise, we cannot be held responsible', style: const pw.TextStyle(fontSize: 7)),
+                    pw.SizedBox(height: 2),
+                    pw.Text(
+                      'براہ کرم دستخط کرنے سے پہلے تمام مصنوعات کا بغور معائنہ کریں۔ اگر کوئی چیز ٹوٹی یا غائب ہو تو اسے رسید پر نوٹ کریں۔ بصورت دیگر ہم ذمہ دار نہیں ہوں گے۔',
+                      style: pw.TextStyle(font: fontAmiri, fontSize: 7.5),
+                      textDirection: pw.TextDirection.rtl,
+                    ),
                   ],
                 ),
               ),
               pw.SizedBox(height: 8),
 
-              // Signatures row
+              // Signatures
               pw.Row(
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                 children: [
@@ -238,8 +240,8 @@ void main() {
     );
 
     final file = File('test_output.pdf');
-    await file.writeAsBytes(await pdfLetter.save());
-    print('Saved Letter format test to test_output.pdf');
+    await file.writeAsBytes(await pdf.save());
+    print('Generated test_output.pdf with centered logo');
   });
 }
 
@@ -248,10 +250,7 @@ pw.Widget _cell(String text, {pw.Alignment align = pw.Alignment.centerLeft}) {
     padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 3.5),
     child: pw.Align(
       alignment: align,
-      child: pw.Text(
-        text,
-        style: const pw.TextStyle(fontSize: 8.5),
-      ),
+      child: pw.Text(text, style: const pw.TextStyle(fontSize: 8.5)),
     ),
   );
 }
