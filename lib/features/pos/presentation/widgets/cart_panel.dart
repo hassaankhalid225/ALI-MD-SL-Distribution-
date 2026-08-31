@@ -41,11 +41,11 @@ class CartPanel extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               child: Row(
                 children: [
-                  _headerCell('Producto', flex: 3),
-                  _headerCell('Precio', flex: 2, align: TextAlign.right),
-                  _headerCell('Cant.', flex: 1, align: TextAlign.center),
-                  _headerCell('Total', flex: 2, align: TextAlign.right),
-                  _headerCell('', flex: 1),
+                  _headerCell('Producto', flex: 3, isDark: isDark),
+                  _headerCell('Precio', flex: 2, align: TextAlign.right, isDark: isDark),
+                  _headerCell('Cant.', flex: 1, align: TextAlign.center, isDark: isDark),
+                  _headerCell('Total', flex: 2, align: TextAlign.right, isDark: isDark),
+                  _headerCell('', flex: 1, isDark: isDark),
                 ],
               ),
             ),
@@ -85,8 +85,7 @@ class CartPanel extends ConsumerWidget {
     );
   }
 
-  Widget _headerCell(String text, {int flex = 1, TextAlign align = TextAlign.left}) {
-    final isDark = context.isDarkMode;
+  Widget _headerCell(String text, {int flex = 1, TextAlign align = TextAlign.left, required bool isDark}) {
     return Expanded(
       flex: flex,
       child: Text(

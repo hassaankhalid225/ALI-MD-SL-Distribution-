@@ -29,7 +29,6 @@ class _ProductCardState extends ConsumerState<ProductCard> {
     final cardBg = isDark ? AppColors.darkCard : AppColors.lightCard;
     final border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
     final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
-    final textMuted = isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted;
 
     final formattedPrice = CurrencyFormatter.format(
       widget.product.price,
