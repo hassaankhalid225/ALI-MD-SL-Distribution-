@@ -58,7 +58,7 @@ class A4InvoiceTemplate {
               // ====== 1. TOP HEADER & LOGO (CENTERED) ======
               if (logo != null)
                 pw.Center(
-                  child: pw.Image(logo, height: 60),
+                  child: pw.Image(logo, height: 100),
                 ),
               pw.SizedBox(height: 5),
 

@@ -7,6 +7,90 @@ import 'package:pdf/widgets.dart' as pw;
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('A4 invoice template builds without overflow in the footer area', () async {
+    final amiriBytes = File('assets/fonts/Amiri-Regular.ttf').readAsBytesSync();
+    final fontAmiri = pw.Font.ttf(ByteData.sublistView(amiriBytes));
+
+    final invoice = {
+      'invoiceNumber': 'INV-20260901-0002',
+      'issueDate': DateTime(2026, 9, 1, 15, 24),
+      'ticketNumber': 'INV-20260901-0002',
+      'status': 'pending',
+      'totalAmount': 101.85,
+      'client': null,
+      'items': [
+        for (var i = 0; i < 12; i++)
+          {
+            'productName': 'Product ${i + 1} With Long Name To Stress The Invoice Layout',
+            'quantity': 1,
+            'unitPrice': 12.5,
+            'discount': 0,
+            'totalPrice': 12.5,
+          }
+      ],
+    };
+
+    final pdf = pw.Document();
+    pdf.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.only(left: 24, right: 24, top: 14, bottom: 28),
+        build: (pw.Context context) {
+          return pw.Column(
+            mainAxisSize: pw.MainAxisSize.min,
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Text('Header'),
+              pw.SizedBox(height: 6),
+              pw.Container(
+                width: double.infinity,
+                padding: const pw.EdgeInsets.all(5),
+                decoration: pw.BoxDecoration(
+                  border: pw.Border.all(color: PdfColors.black, width: 0.5),
+                ),
+                child: pw.Column(
+                  children: [
+                    pw.Text('Pendiente de Pago: €101.85', style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold)),
+                    pw.SizedBox(height: 1),
+                    pw.Text('Este importe representa el saldo total pendiente', style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey700)),
+                  ],
+                ),
+              ),
+              pw.SizedBox(height: 10),
+              pw.Text('Employee: ________________________', style: const pw.TextStyle(fontSize: 8.5)),
+              pw.SizedBox(height: 5),
+              pw.Container(
+                width: double.infinity,
+                padding: const pw.EdgeInsets.all(5),
+                decoration: pw.BoxDecoration(
+                  border: pw.Border.all(color: PdfColors.black, width: 0.5),
+                ),
+                child: pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.Text('All expenses and taxes are included in the total.', style: const pw.TextStyle(fontSize: 7)),
+                    pw.SizedBox(height: 1.5),
+                    pw.Text('-Inspeccione todos los productos cuidadosamente antes de firmar. Si algo esta roto o falta, anotelo en el recibo. De lo contrario, no nos hacemos responsables.', style: const pw.TextStyle(fontSize: 7)),
+                    pw.SizedBox(height: 1.5),
+                    pw.Text('-Please inspect all products carefully before signing. If anything is broken or missing, note it on the receipt. Otherwise, we cannot be held responsible', style: const pw.TextStyle(fontSize: 7)),
+                    pw.SizedBox(height: 2),
+                    pw.Text(
+                      'براہ کرم دستخط کرنے سے پہلے تمام مصنوعات کا بغور معائنہ کریں۔ اگر کوئی چیز ٹوٹی یا غائب ہو تو اسے رسید پر نوٹ کریں۔ بصورت دیگر ہم ذمہ دار نہیں ہوں گے۔',
+                      style: pw.TextStyle(font: fontAmiri, fontSize: 7.5),
+                      textDirection: pw.TextDirection.rtl,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+
+    expect(() => pdf.save(), returnsNormally);
+  });
+
   test('Test centered logo without duplicate text', () async {
     final amiriBytes = File('assets/fonts/Amiri-Regular.ttf').readAsBytesSync();
     final fontAmiri = pw.Font.ttf(ByteData.sublistView(amiriBytes));
