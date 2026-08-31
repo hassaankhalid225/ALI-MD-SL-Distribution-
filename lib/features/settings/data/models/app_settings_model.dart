@@ -19,7 +19,7 @@ class AppSettings {
     this.taxRatePercent = 5.0,
     this.currencySymbol = '€',
     this.defaultTemplate = 'classic',
-    this.themeMode = 'system',
+    this.themeMode = 'light',
     this.languageCode = 'es',
   });
 
@@ -71,7 +71,7 @@ class AppSettings {
         taxRatePercent: (json['taxRatePercent'] as num?)?.toDouble() ?? 5.0,
         currencySymbol: json['currencySymbol'] as String? ?? '€',
         defaultTemplate: json['defaultTemplate'] as String? ?? 'classic',
-        themeMode: json['themeMode'] as String? ?? 'system',
+        themeMode: json['themeMode'] as String? ?? 'light',
         languageCode: json['languageCode'] as String? ?? 'es',
       );
 }
