@@ -268,12 +268,6 @@ class A4InvoiceTemplate {
                       '-Please inspect all products carefully before signing. If anything is broken or missing, note it on the receipt. Otherwise, we cannot be held responsible',
                       style: const pw.TextStyle(fontSize: 7),
                     ),
-                    pw.SizedBox(height: 2),
-                    pw.Text(
-                      'براہ کرم دستخط کرنے سے پہلے تمام مصنوعات کا بغور معائنہ کریں۔ اگر کوئی چیز ٹوٹی یا غائب ہو تو اسے رسید پر نوٹ کریں۔ بصورت دیگر ہم ذمہ دار نہیں ہوں گے۔',
-                      style: pw.TextStyle(font: ttfUrdu, fontSize: 7.5),
-                      textDirection: pw.TextDirection.rtl,
-                    ),
                   ],
                 ),
               ),
