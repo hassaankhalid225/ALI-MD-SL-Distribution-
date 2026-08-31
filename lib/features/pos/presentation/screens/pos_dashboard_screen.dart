@@ -32,9 +32,11 @@ class PosDashboardScreen extends ConsumerWidget {
           const SingleActivator(LogicalKeyboardKey.f2): () {
             ref.read(posControllerProvider.notifier).commitCheckout(context, templateStyle: 'thermal');
           },
-          const SingleActivator(LogicalKeyboardKey.f9): () {
-            // Assign customer - open client search
-            FocusManager.instance.primaryFocus?.unfocus();
+          const SingleActivator(LogicalKeyboardKey.f3): () {
+            ref.read(posControllerProvider.notifier).commitCheckout(context, templateStyle: 'classic');
+          },
+          const SingleActivator(LogicalKeyboardKey.f5): () {
+            ref.read(posControllerProvider.notifier).clearCart();
           },
         },
         child: Focus(
@@ -42,15 +44,19 @@ class PosDashboardScreen extends ConsumerWidget {
           child: Column(
             children: [
               const SizedBox(height: 8),
-              Row(
-                children: [
-                  const SizedBox(width: 12),
-                  _ShortcutHint('F1: Dejar Pendiente'),
-                  const SizedBox(width: 12),
-                  _ShortcutHint('F2: Finalizar Venta'),
-                  const SizedBox(width: 12),
-                  _ShortcutHint('F9: Asignar Cliente'),
-                ],
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  children: [
+                    const _ShortcutHint('F1', 'Dejar Pendiente'),
+                    const SizedBox(width: 10),
+                    const _ShortcutHint('F2', 'Finalizar Venta'),
+                    const SizedBox(width: 10),
+                    const _ShortcutHint('F3', 'Finalizar con Factura'),
+                    const SizedBox(width: 10),
+                    const _ShortcutHint('F5', 'Cancelar Venta'),
+                  ],
+                ),
               ),
               const SizedBox(height: 6),
               Divider(height: 1, color: border),
@@ -90,25 +96,51 @@ class PosDashboardScreen extends ConsumerWidget {
 }
 
 class _ShortcutHint extends StatelessWidget {
-  final String text;
-  const _ShortcutHint(this.text);
+  final String keyLabel;
+  final String label;
+  const _ShortcutHint(this.keyLabel, this.label);
 
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDarkMode;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: isDark ? AppColors.darkSecondary : AppColors.lightSecondary,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(6),
         border: Border.all(color: isDark ? AppColors.darkBorder : AppColors.lightBorder),
       ),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 10,
-          color: isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+            decoration: BoxDecoration(
+              color: (isDark ? AppColors.darkPrimary : AppColors.lightPrimary).withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(4),
+              border: Border.all(
+                color: isDark ? AppColors.darkPrimary : AppColors.lightPrimary,
+                width: 1.0,
+              ),
+            ),
+            child: Text(
+              keyLabel,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+                color: isDark ? AppColors.darkPrimary : AppColors.lightPrimary,
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 10,
+              color: isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted,
+            ),
+          ),
+        ],
       ),
     );
   }

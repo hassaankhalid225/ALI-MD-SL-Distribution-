@@ -65,29 +65,40 @@ class OrderSummaryCard extends ConsumerWidget {
           Divider(height: 1, color: border.withValues(alpha: 0.5)),
           const SizedBox(height: 6),
 
-          // Net Total - compact
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'TOTAL',
-                style: AppTypography.body(textPrimary).copyWith(fontWeight: FontWeight.bold, fontSize: 13),
+          // Net Total - highlighted box
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: (isDark ? AppColors.darkPrimary : AppColors.lightPrimary).withValues(alpha: 0.12),
+              borderRadius: AppRadiiShadows.borderRadiusMd,
+              border: Border.all(
+                color: (isDark ? AppColors.darkPrimary : AppColors.lightPrimary).withValues(alpha: 0.4),
+                width: 1.0,
               ),
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: Text(
-                    CurrencyFormatter.format(posState.netTotalPayable, symbol: settings.currencySymbol),
-                    style: AppTypography.mono(
-                      isDark ? AppColors.darkPrimary : AppColors.lightPrimary,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'TOTAL',
+                  style: AppTypography.body(textPrimary).copyWith(fontWeight: FontWeight.bold, fontSize: 14),
+                ),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      CurrencyFormatter.format(posState.netTotalPayable, symbol: settings.currencySymbol),
+                      style: AppTypography.mono(
+                        isDark ? AppColors.darkPrimary : AppColors.lightPrimary,
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 10),
 

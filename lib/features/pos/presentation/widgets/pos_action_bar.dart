@@ -17,7 +17,7 @@ class QuickNumpad extends ConsumerStatefulWidget {
 class _QuickNumpadState extends ConsumerState<QuickNumpad> {
   String _mode = 'qty'; // 'qty' or 'price'
   String _display = '0';
-  bool _expanded = true;
+  bool _expanded = false;
 
   void _append(String digit) {
     setState(() {
@@ -69,69 +69,81 @@ class _QuickNumpadState extends ConsumerState<QuickNumpad> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              _chip('Qty', _mode == 'qty', () => setState(() => _mode = 'qty')),
-              const SizedBox(width: 6),
-              _chip('Price', _mode == 'price', () => setState(() => _mode = 'price')),
-              const Spacer(),
-              Text(
-                'Numpad rapido',
-                style: TextStyle(fontSize: 11, color: isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted),
+          InkWell(
+            onTap: () => setState(() => _expanded = !_expanded),
+            borderRadius: AppRadiiShadows.borderRadiusMd,
+            child: Row(
+              children: [
+                _chip('Qty', _mode == 'qty', () => setState(() => _mode = 'qty')),
+                const SizedBox(width: 6),
+                _chip('Price', _mode == 'price', () => setState(() => _mode = 'price')),
+                const Spacer(),
+                Text(
+                  'Numpad rapido',
+                  style: TextStyle(fontSize: 11, color: isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted),
+                ),
+                const SizedBox(width: 4),
+                Icon(
+                  _expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+                  size: 16,
+                  color: isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted,
+                ),
+              ],
+            ),
+          ),
+          if (_expanded) ...[
+            const SizedBox(height: 6),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: isDark ? AppColors.darkCard : AppColors.lightCard,
+                borderRadius: AppRadiiShadows.borderRadiusMd,
+                border: Border.all(color: border, width: 1.0),
               ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: isDark ? AppColors.darkCard : AppColors.lightCard,
-              borderRadius: AppRadiiShadows.borderRadiusMd,
-              border: Border.all(color: border, width: 1.0),
-            ),
-            child: Text(
-              _display,
-              textAlign: TextAlign.right,
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: textPrimary),
-            ),
-          ),
-          const SizedBox(height: 6),
-          for (final row in [
-            ['1', '2', '3'],
-            ['4', '5', '6'],
-            ['7', '8', '9'],
-            ['.', '0', 'C'],
-          ])
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: Row(
-                children: row.map((k) {
-                  return Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 2),
-                      child: _key(k, () {
-                        if (k == 'C') {
-                          _clear();
-                        } else {
-                          _append(k);
-                        }
-                      }),
-                    ),
-                  );
-                }).toList(),
+              child: Text(
+                _display,
+                textAlign: TextAlign.right,
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: textPrimary),
               ),
             ),
-          const SizedBox(height: 4),
-          SizedBox(
-            width: double.infinity,
-            child: AppButton.primary(
-              label: 'Aplicar',
-              icon: const Icon(Icons.check, size: 16),
-              fullWidth: true,
-              onPressed: _apply,
+            const SizedBox(height: 6),
+            for (final row in [
+              ['1', '2', '3'],
+              ['4', '5', '6'],
+              ['7', '8', '9'],
+              ['.', '0', 'C'],
+            ])
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Row(
+                  children: row.map((k) {
+                    return Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        child: _key(k, () {
+                          if (k == 'C') {
+                            _clear();
+                          } else {
+                            _append(k);
+                          }
+                        }),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+            const SizedBox(height: 4),
+            SizedBox(
+              width: double.infinity,
+              child: AppButton.primary(
+                label: 'Aplicar',
+                icon: const Icon(Icons.check, size: 16),
+                fullWidth: true,
+                onPressed: _apply,
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );

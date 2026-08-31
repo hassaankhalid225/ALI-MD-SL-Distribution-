@@ -97,11 +97,15 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 2),
-                      Icon(
-                        Icons.add_shopping_cart,
-                        size: 14,
-                        color: textMuted,
+                      const SizedBox(width: 4),
+                      Container(
+                        width: 24,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          color: (isDark ? AppColors.darkPrimary : AppColors.lightPrimary),
+                          borderRadius: AppRadiiShadows.borderRadiusFull,
+                        ),
+                        child: const Icon(Icons.add, size: 15, color: Colors.white),
                       ),
                     ],
                   ),

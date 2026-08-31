@@ -148,9 +148,9 @@ class _ClientSelectorHeaderState extends ConsumerState<ClientSelectorHeader> {
                                     'NIE/NIF: ${client.cnic}',
                                     style: TextStyle(fontSize: 10, color: Colors.grey[600]),
                                   )
-                                else
+                                else if (client.city.isNotEmpty)
                                   Text(
-                                    '{client.city.isEmpty ? "" : client.city}',
+                                    client.city,
                                     style: TextStyle(fontSize: 10, color: Colors.grey[600]),
                                   ),
                                 Container(

@@ -36,7 +36,8 @@ class CartPanel extends ConsumerWidget {
           ),
           Divider(height: 1, color: border),
           if (!isMobile)
-            Padding(
+            Container(
+              color: (isDark ? AppColors.darkPrimary : AppColors.lightPrimary).withValues(alpha: 0.08),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               child: Row(
                 children: [
@@ -69,9 +70,9 @@ class CartPanel extends ConsumerWidget {
           ),
           if (!isMobile) ...[
             Divider(height: 1, color: border),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: SizedBox(height: 210, child: QuickNumpad()),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: QuickNumpad(),
             ),
           ],
           Divider(height: 1, color: border),
@@ -85,14 +86,17 @@ class CartPanel extends ConsumerWidget {
   }
 
   Widget _headerCell(String text, {int flex = 1, TextAlign align = TextAlign.left}) {
+    final isDark = context.isDarkMode;
     return Expanded(
       flex: flex,
       child: Text(
         text,
         textAlign: align,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.bold,
+          letterSpacing: 0.3,
+          color: (isDark ? AppColors.darkPrimary : AppColors.lightPrimary),
         ),
       ),
     );
