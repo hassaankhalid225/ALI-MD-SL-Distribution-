@@ -49,9 +49,9 @@ class A4InvoiceTemplate {
       pw.Page(
         pageFormat: resolvedPageFormat,
         margin: pw.EdgeInsets.only(
-          left: resolvedPageFormat.marginLeft,
-          right: resolvedPageFormat.marginRight,
-          top: resolvedPageFormat.marginTop,
+          left: 24,
+          right: 24,
+          top: 12,
           bottom: resolvedPageFormat.marginBottom + 6,
         ),
         build: (pw.Context context) {
@@ -64,7 +64,7 @@ class A4InvoiceTemplate {
               // ====== 1. TOP HEADER & LOGO ======
               if (logo != null)
                 pw.Center(
-                  child: pw.Image(logo, height: 60),
+                  child: pw.Image(logo, height: 100),
                 )
               else ...[
                 pw.Center(
@@ -81,7 +81,7 @@ class A4InvoiceTemplate {
                     ),
                   ),
               ],
-              pw.SizedBox(height: 5),
+              pw.SizedBox(height: 2),
 
               // Full-width horizontal dividing line under logo block
               pw.Container(
@@ -89,7 +89,7 @@ class A4InvoiceTemplate {
                 height: 0.8,
                 color: PdfColors.black,
               ),
-              pw.SizedBox(height: 6),
+              pw.SizedBox(height: 4),
 
               // ====== 2. INVOICE META & CUSTOMER DETAILS BOX ======
               pw.Container(
