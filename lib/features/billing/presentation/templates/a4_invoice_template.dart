@@ -1,4 +1,4 @@
-﻿import 'package:flutter/services.dart';
+import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -62,23 +62,25 @@ class A4InvoiceTemplate {
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
               // ====== 1. TOP HEADER & LOGO ======
-              pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.center,
-                children: [
-                  if (logo != null)
-                    pw.Image(logo, height: 48),
-                  pw.SizedBox(height: 2),
-                  pw.Text(
+              if (logo != null)
+                pw.Center(
+                  child: pw.Image(logo, height: 60),
+                )
+              else ...[
+                pw.Center(
+                  child: pw.Text(
                     settings.shopName,
-                    style: pw.TextStyle(fontSize: 13.5, fontWeight: pw.FontWeight.bold),
+                    style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
                   ),
-                  if ((settings.shopSubtitle ?? '').isNotEmpty)
-                    pw.Text(
+                ),
+                if ((settings.shopSubtitle ?? '').isNotEmpty)
+                  pw.Center(
+                    child: pw.Text(
                       settings.shopSubtitle!,
                       style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
                     ),
-                ],
-              ),
+                  ),
+              ],
               pw.SizedBox(height: 5),
 
               // Full-width horizontal dividing line under logo block
@@ -239,7 +241,7 @@ class A4InvoiceTemplate {
                 ),
               ],
 
-              pw.SizedBox(height: 10),
+              pw.Spacer(),
 
               pw.Text('Employee: ________________________', style: const pw.TextStyle(fontSize: 8.5)),
               pw.SizedBox(height: 5),
