@@ -5,6 +5,7 @@ import 'features/client/presentation/screens/client_management_screen.dart';
 import 'features/pos/presentation/screens/pos_dashboard_screen.dart';
 import 'features/product/presentation/screens/category_management_screen.dart';
 import 'features/product/presentation/screens/product_management_screen.dart';
+import 'features/client/presentation/screens/payment_management_screen.dart';
 import 'features/settings/presentation/screens/settings_screen.dart';
 import 'shared_navigation/app_shell.dart';
 
@@ -34,6 +35,10 @@ final GoRouter appRouter = GoRouter(
         GoRoute(
           path: '/clients',
           builder: (context, state) => const ClientManagementScreen(),
+        ),
+        GoRoute(
+          path: '/payments',
+          builder: (context, state) => const PaymentManagementScreen(),
         ),
         GoRoute(
           path: '/invoices',

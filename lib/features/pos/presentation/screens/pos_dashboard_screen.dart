@@ -22,22 +22,20 @@ class PosDashboardScreen extends ConsumerWidget {
       return _MobileLayout(isDark: isDark, border: border);
     }
 
+    // Actions
+    void onF1() => ref.read(posControllerProvider.notifier).commitCheckout(context, markPending: true);
+    void onF2() => ref.read(posControllerProvider.notifier).commitCheckout(context, templateStyle: 'thermal');
+    void onF3() => ref.read(posControllerProvider.notifier).commitCheckout(context, templateStyle: 'classic');
+    void onF5() => ref.read(posControllerProvider.notifier).clearCart();
+
     // Desktop POS (16:9 touch-terminal layout)
     return Scaffold(
       body: CallbackShortcuts(
         bindings: {
-          const SingleActivator(LogicalKeyboardKey.f1): () {
-            ref.read(posControllerProvider.notifier).commitCheckout(context, markPending: true);
-          },
-          const SingleActivator(LogicalKeyboardKey.f2): () {
-            ref.read(posControllerProvider.notifier).commitCheckout(context, templateStyle: 'thermal');
-          },
-          const SingleActivator(LogicalKeyboardKey.f3): () {
-            ref.read(posControllerProvider.notifier).commitCheckout(context, templateStyle: 'classic');
-          },
-          const SingleActivator(LogicalKeyboardKey.f5): () {
-            ref.read(posControllerProvider.notifier).clearCart();
-          },
+          const SingleActivator(LogicalKeyboardKey.f1): onF1,
+          const SingleActivator(LogicalKeyboardKey.f2): onF2,
+          const SingleActivator(LogicalKeyboardKey.f3): onF3,
+          const SingleActivator(LogicalKeyboardKey.f5): onF5,
         },
         child: Focus(
           autofocus: true,
@@ -48,13 +46,13 @@ class PosDashboardScreen extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Row(
                   children: [
-                    const _ShortcutHint('F1', 'Dejar Pendiente'),
+                    _ShortcutHint('F1', 'Dejar Pendiente', onTap: onF1),
                     const SizedBox(width: 10),
-                    const _ShortcutHint('F2', 'Finalizar Venta'),
+                    _ShortcutHint('F2', 'Finalizar Venta', onTap: onF2),
                     const SizedBox(width: 10),
-                    const _ShortcutHint('F3', 'Finalizar con Factura'),
+                    _ShortcutHint('F3', 'Finalizar con Factura', onTap: onF3),
                     const SizedBox(width: 10),
-                    const _ShortcutHint('F5', 'Cancelar Venta'),
+                    _ShortcutHint('F5', 'Cancelar Venta', onTap: onF5),
                   ],
                 ),
               ),
@@ -98,49 +96,54 @@ class PosDashboardScreen extends ConsumerWidget {
 class _ShortcutHint extends StatelessWidget {
   final String keyLabel;
   final String label;
-  const _ShortcutHint(this.keyLabel, this.label);
+  final VoidCallback? onTap;
+  const _ShortcutHint(this.keyLabel, this.label, {this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDarkMode;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.darkSecondary : AppColors.lightSecondary,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: isDark ? AppColors.darkBorder : AppColors.lightBorder),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-            decoration: BoxDecoration(
-              color: (isDark ? AppColors.darkPrimary : AppColors.lightPrimary).withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(4),
-              border: Border.all(
-                color: isDark ? AppColors.darkPrimary : AppColors.lightPrimary,
-                width: 1.0,
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(6),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: isDark ? AppColors.darkSecondary : AppColors.lightSecondary,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: isDark ? AppColors.darkBorder : AppColors.lightBorder),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+              decoration: BoxDecoration(
+                color: (isDark ? AppColors.darkPrimary : AppColors.lightPrimary).withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(4),
+                border: Border.all(
+                  color: isDark ? AppColors.darkPrimary : AppColors.lightPrimary,
+                  width: 1.0,
+                ),
+              ),
+              child: Text(
+                keyLabel,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? AppColors.darkPrimary : AppColors.lightPrimary,
+                ),
               ),
             ),
-            child: Text(
-              keyLabel,
+            const SizedBox(width: 6),
+            Text(
+              label,
               style: TextStyle(
                 fontSize: 10,
-                fontWeight: FontWeight.bold,
-                color: isDark ? AppColors.darkPrimary : AppColors.lightPrimary,
+                color: isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted,
               ),
             ),
-          ),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 10,
-              color: isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

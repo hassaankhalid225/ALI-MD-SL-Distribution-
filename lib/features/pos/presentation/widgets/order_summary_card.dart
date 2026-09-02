@@ -40,7 +40,8 @@ class OrderSummaryCard extends ConsumerWidget {
         children: [
           // Subtotal + Tax + Discount in compact rows
           _buildCompactRow('Subtotal', CurrencyFormatter.format(posState.grossSubtotal, symbol: settings.currencySymbol), textPrimary, textMuted),
-          _buildCompactRow('Tax ${settings.taxRatePercent}%', CurrencyFormatter.format(posState.taxAmount, symbol: settings.currencySymbol), textPrimary, textMuted),
+          if (settings.taxRatePercent > 0)
+            _buildCompactRow('Tax ${settings.taxRatePercent}%', CurrencyFormatter.format(posState.taxAmount, symbol: settings.currencySymbol), textPrimary, textMuted),
           _buildCompactRow(
             'Discount',
             '- ${CurrencyFormatter.format(posState.discount, symbol: settings.currencySymbol)}',

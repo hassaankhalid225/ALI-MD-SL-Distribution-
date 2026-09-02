@@ -189,6 +189,22 @@ class LocalDatabaseService {
     return client;
   }
 
+  Future<DBClient> updateClientBalance(int clientId, double newBalance) async {
+    final index = _clients.indexWhere((c) => c.id == clientId);
+    if (index == -1) throw Exception('Client not found');
+    _clients[index].balance = newBalance;
+    return _clients[index];
+  }
+
+  Future<DBClient> recordClientPayment(int clientId, double amount) async {
+    final index = _clients.indexWhere((c) => c.id == clientId);
+    if (index == -1) throw Exception('Client not found');
+    final current = _clients[index].balance;
+    final updated = (current - amount).clamp(0.0, double.infinity);
+    _clients[index].balance = updated;
+    return _clients[index];
+  }
+
   // --- INVOICES CRUD ---
   List<DBInvoice> getInvoices() {
     final list = List<DBInvoice>.from(_invoices);

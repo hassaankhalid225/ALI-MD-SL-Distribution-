@@ -10,6 +10,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/extensions/build_context_extensions.dart';
+import '../../../../core/database/isar_service.dart';
 import '../../../settings/presentation/controllers/settings_controller.dart';
 import '../../../pos/presentation/controllers/pos_controller.dart';
 import '../controllers/invoice_history_controller.dart';
@@ -346,13 +347,97 @@ class FinalizeOrderSheetState extends ConsumerState<FinalizeOrderSheet> {
     return _items.where((i) => i.keep).fold(0.0, (sum, i) => sum + (i.quantity * i.price));
   }
 
+  void _showAddProductDialog() {
+    final db = ref.read(dbServiceProvider);
+    final allProducts = db.getProducts();
+    String searchQuery = '';
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            final filteredProducts = searchQuery.trim().isEmpty
+                ? allProducts
+                : allProducts.where((p) => p.name.toLowerCase().contains(searchQuery.trim().toLowerCase()) || (p.sku?.toLowerCase().contains(searchQuery.trim().toLowerCase()) ?? false)).toList();
+
+            return AlertDialog(
+              title: const Text('Añadir Producto al Pedido', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              content: SizedBox(
+                width: 400,
+                height: 380,
+                child: Column(
+                  children: [
+                    TextField(
+                      autofocus: true,
+                      decoration: const InputDecoration(
+                        hintText: 'Buscar producto por nombre o SKU...',
+                        prefixIcon: Icon(Icons.search, size: 18),
+                        isDense: true,
+                        border: OutlineInputBorder(),
+                      ),
+                      onChanged: (val) {
+                        setModalState(() => searchQuery = val);
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    Expanded(
+                      child: filteredProducts.isEmpty
+                          ? const Center(child: Text('No se encontraron productos', style: TextStyle(fontSize: 12, color: Colors.grey)))
+                          : ListView.separated(
+                              itemCount: filteredProducts.length,
+                              separatorBuilder: (_, __) => const Divider(height: 1),
+                              itemBuilder: (context, index) {
+                                final p = filteredProducts[index];
+                                return ListTile(
+                                  dense: true,
+                                  title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                                  subtitle: Text(p.sku != null && p.sku!.isNotEmpty ? 'SKU: ${p.sku}' : 'Precio: €${p.price.toStringAsFixed(2)}'),
+                                  trailing: Text('€${p.price.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green)),
+                                  onTap: () {
+                                    final newItem = DBInvoiceItem(
+                                      productName: p.name,
+                                      unitPrice: p.price,
+                                      quantity: 1,
+                                      totalPrice: p.price,
+                                    );
+                                    setState(() {
+                                      _items.add(FinalizeEditableItem(
+                                        item: newItem,
+                                        keep: true,
+                                        quantity: 1,
+                                        price: p.price,
+                                      ));
+                                    });
+                                    Navigator.pop(context);
+                                  },
+                                );
+                              },
+                            ),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Cancelar'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
     final revisedTotal = _calculateRevisedTotal;
 
     return Container(
-      height: MediaQuery.of(context).size.height * 0.8,
+      height: MediaQuery.of(context).size.height * 0.85,
       margin: const EdgeInsets.only(top: 30),
       decoration: BoxDecoration(
         color: Theme.of(context).scaffoldBackgroundColor,
@@ -363,22 +448,34 @@ class FinalizeOrderSheetState extends ConsumerState<FinalizeOrderSheet> {
           Padding(
             padding: const EdgeInsets.all(16),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Finalizar Pedido: ${widget.invoice.invoiceNumber}',
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 2),
-                    const Text(
-                      'Ajuste cantidades o desmarque productos devueltos antes de finalizar.',
-                      style: TextStyle(fontSize: 11, color: Colors.grey),
-                    ),
-                  ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Finalizar Pedido: ${widget.invoice.invoiceNumber}',
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 2),
+                      const Text(
+                        'Ajuste cantidades, añada productos o desmarque devueltos antes de finalizar.',
+                        style: TextStyle(fontSize: 11, color: Colors.grey),
+                      ),
+                    ],
+                  ),
                 ),
+                ElevatedButton.icon(
+                  onPressed: _showAddProductDialog,
+                  icon: const Icon(Icons.add, size: 16),
+                  label: const Text('Añadir Producto', style: TextStyle(fontSize: 12)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.amber[700],
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  ),
+                ),
+                const SizedBox(width: 8),
                 IconButton(
                   icon: const Icon(Icons.close),
                   onPressed: () => Navigator.pop(context),

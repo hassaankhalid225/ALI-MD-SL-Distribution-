@@ -16,7 +16,8 @@ class AppShell extends ConsumerWidget {
     if (location.startsWith('/products')) return 1;
     if (location.startsWith('/categories')) return 2;
     if (location.startsWith('/clients')) return 3;
-    if (location.startsWith('/invoices')) return 4;
+    if (location.startsWith('/payments')) return 4;
+    if (location.startsWith('/invoices')) return 5;
     return 0;
   }
 
@@ -35,6 +36,9 @@ class AppShell extends ConsumerWidget {
         context.go('/clients');
         break;
       case 4:
+        context.go('/payments');
+        break;
+      case 5:
         context.go('/invoices');
         break;
     }
@@ -99,6 +103,10 @@ class AppShell extends ConsumerWidget {
             NavigationDestination(
               icon: Icon(Icons.people_outline),
               label: 'Customers',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.payments_outlined),
+              label: 'Payments',
             ),
             NavigationDestination(
               icon: Icon(Icons.receipt_long_outlined),
@@ -176,6 +184,10 @@ class AppShell extends ConsumerWidget {
               NavigationRailDestination(
                 icon: Icon(Icons.people_outline),
                 label: Text('Customers'),
+              ),
+              NavigationRailDestination(
+                icon: Icon(Icons.payments_outlined),
+                label: Text('Payments'),
               ),
               NavigationRailDestination(
                 icon: Icon(Icons.receipt_long_outlined),

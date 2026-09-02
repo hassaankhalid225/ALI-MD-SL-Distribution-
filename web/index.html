@@ -49,6 +49,13 @@
         }
       });
     }
+
+    // Intercept F-keys to prevent browser default actions (e.g. F5 page refresh, F1 help, F3 search)
+    window.addEventListener('keydown', function(e) {
+      if (['F1', 'F2', 'F3', 'F5'].includes(e.key)) {
+        e.preventDefault();
+      }
+    }, true);
   </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>

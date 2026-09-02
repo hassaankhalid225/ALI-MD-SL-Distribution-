@@ -4,6 +4,12 @@
 *.pyc
 *.swp
 .DS_Store
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite
+*.sqlite3
 .atom/
 .build/
 .buildlog/
@@ -30,10 +36,23 @@ migrate_working_dir/
 .flutter-plugins-dependencies
 .pub-cache/
 .pub/
-/build/*
-!/build/web/
+/build/
 /coverage/
 
+# Generated reports and local test output
+**/build/reports/
+test_output.pdf
+
+# Python backend local environment
+**/.venv/
+**/venv/
+__pycache__/
+*.pyo
+
+# Local tooling and OS files
+.vscode/
+.fleet/
+*.code-workspace
 # Symbolication related
 app.*.symbols
 
