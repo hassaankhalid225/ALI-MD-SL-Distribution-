@@ -9,6 +9,8 @@ class AppSettings {
   String defaultTemplate; // "classic" or "thermal"
   String themeMode; // "system", "light", "dark"
   String languageCode; // "es", "en"
+  String invoiceSection; // "A" to "Z", yearly series
+  int sectionBaseYear; // Starting year for Section A, default 2026
 
   AppSettings({
     this.shopName = 'ALI MD SL',
@@ -21,7 +23,29 @@ class AppSettings {
     this.defaultTemplate = 'classic',
     this.themeMode = 'light',
     this.languageCode = 'en',
+    this.invoiceSection = 'A',
+    this.sectionBaseYear = 2026,
   });
+
+  /// Computes the active section letter ('A' - 'Z') based on the current year.
+  /// Rollover happens automatically each year on Jan 1.
+  String getEffectiveSection({DateTime? date}) {
+    final year = (date ?? DateTime.now()).year;
+    int offset = year - sectionBaseYear;
+    if (offset < 0) offset = 0;
+    if (offset > 25) offset = 25;
+    return String.fromCharCode('A'.codeUnitAt(0) + offset);
+  }
+
+  /// Returns the calendar year corresponding to a section letter.
+  int getYearForSection(String section) {
+    final clean = section.trim().toUpperCase();
+    if (clean.isEmpty) return sectionBaseYear;
+    final code = clean.codeUnitAt(0);
+    final aCode = 'A'.codeUnitAt(0);
+    final offset = (code - aCode).clamp(0, 25);
+    return sectionBaseYear + offset;
+  }
 
   AppSettings copyWith({
     String? shopName,
@@ -34,6 +58,8 @@ class AppSettings {
     String? defaultTemplate,
     String? themeMode,
     String? languageCode,
+    String? invoiceSection,
+    int? sectionBaseYear,
   }) {
     return AppSettings(
       shopName: shopName ?? this.shopName,
@@ -46,6 +72,8 @@ class AppSettings {
       defaultTemplate: defaultTemplate ?? this.defaultTemplate,
       themeMode: themeMode ?? this.themeMode,
       languageCode: languageCode ?? this.languageCode,
+      invoiceSection: invoiceSection ?? this.invoiceSection,
+      sectionBaseYear: sectionBaseYear ?? this.sectionBaseYear,
     );
   }
 
@@ -60,6 +88,8 @@ class AppSettings {
         'defaultTemplate': defaultTemplate,
         'themeMode': themeMode,
         'languageCode': languageCode,
+        'invoiceSection': invoiceSection,
+        'sectionBaseYear': sectionBaseYear,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) => AppSettings(
@@ -73,5 +103,7 @@ class AppSettings {
         defaultTemplate: json['defaultTemplate'] as String? ?? 'classic',
         themeMode: json['themeMode'] as String? ?? 'light',
         languageCode: json['languageCode'] as String? ?? 'en',
+        invoiceSection: json['invoiceSection'] as String? ?? 'A',
+        sectionBaseYear: json['sectionBaseYear'] as int? ?? 2026,
       );
 }

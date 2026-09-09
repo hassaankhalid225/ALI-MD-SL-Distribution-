@@ -141,8 +141,9 @@ class PosController extends StateNotifier<PosCheckoutState> {
       final db = ref.read(dbServiceProvider);
       final settings = ref.read(settingsProvider);
       final now = DateTime.now();
-      final seq = db.getNextDailySequence(now);
-      final invNumber = InvoiceNumberGenerator.generate(dailySequence: seq, date: now);
+      final currentSection = settings.getEffectiveSection(date: now);
+      final seq = db.getNextSectionSequence(currentSection);
+      final invNumber = InvoiceNumberGenerator.generate(section: currentSection, sequence: seq);
 
       final clientToUse = state.selectedClient;
 
@@ -163,6 +164,8 @@ class PosController extends StateNotifier<PosCheckoutState> {
 
       final invoice = DBInvoice(
         id: 0,
+        section: currentSection,
+        sectionSequence: seq,
         invoiceNumber: invNumber,
         ticketNumber: ticketNum,
         issueDate: now,

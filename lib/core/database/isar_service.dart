@@ -242,6 +242,56 @@ class LocalDatabaseService {
     return todayInvoices.length + 1;
   }
 
+  /// Calculates the next sequence for the given section letter (A to Z).
+  /// Starts from 0 when section is empty or new.
+  int getNextSectionSequence(String section) {
+    final cleanSection = section.trim().toUpperCase().isEmpty ? 'A' : section.trim().toUpperCase();
+    final matching = _invoices.where((inv) {
+      if (inv.section.toUpperCase() == cleanSection) return true;
+      if (inv.invoiceNumber.toUpperCase().startsWith('$cleanSection-')) return true;
+      return false;
+    }).toList();
+
+    if (matching.isEmpty) {
+      return 0; // Starts from 0!
+    }
+
+    int maxSeq = -1;
+    for (final inv in matching) {
+      if (inv.sectionSequence > maxSeq) {
+        maxSeq = inv.sectionSequence;
+      }
+      final parts = inv.invoiceNumber.split('-');
+      if (parts.length >= 2) {
+        final parsed = int.tryParse(parts.last);
+        if (parsed != null && parsed > maxSeq) {
+          maxSeq = parsed;
+        }
+      }
+    }
+
+    return maxSeq + 1;
+  }
+
+  /// Total invoices created under this specific section
+  int getInvoiceCountForSection(String section) {
+    final cleanSection = section.trim().toUpperCase().isEmpty ? 'A' : section.trim().toUpperCase();
+    return _invoices.where((inv) {
+      return inv.section.toUpperCase() == cleanSection ||
+          inv.invoiceNumber.toUpperCase().startsWith('$cleanSection-');
+    }).length;
+  }
+
+  /// Returns all invoices belonging to a specific section, sorted by newest first
+  List<DBInvoice> getInvoicesForSection(String section) {
+    final cleanSection = section.trim().toUpperCase().isEmpty ? 'A' : section.trim().toUpperCase();
+    return _invoices.where((inv) {
+      return inv.section.toUpperCase() == cleanSection ||
+          inv.invoiceNumber.toUpperCase().startsWith('$cleanSection-');
+    }).toList()
+      ..sort((a, b) => b.issueDate.compareTo(a.issueDate));
+  }
+
   int getNextTicketSequence() {
     final completed = _invoices.where((inv) => inv.ticketNumber != null).length;
     return completed + 1;

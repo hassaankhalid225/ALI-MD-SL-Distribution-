@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ali_pos_app/features/pos/presentation/controllers/pos_controller.dart';
 import 'package:ali_pos_app/features/product/data/models/product_model.dart';
 import 'package:ali_pos_app/features/settings/data/models/app_settings_model.dart';
+import 'package:ali_pos_app/features/billing/data/models/invoice_model.dart';
+import 'package:ali_pos_app/core/database/isar_service.dart';
+import 'package:ali_pos_app/core/utils/invoice_number_generator.dart';
 
 void main() {
   group('PosController Unit Tests', () {
@@ -105,6 +108,40 @@ void main() {
       expect(state.taxAmount, equals(0.50));
       expect(state.discount, equals(1.00));
       expect(state.netTotalPayable, equals(4.50)); // 5.00 + 0.50 - 1.00
+    });
+
+    test('Section-based invoice numbering starts from 0 and increments correctly', () async {
+      final db = container.read(dbServiceProvider);
+
+      // Section A starts at 0
+      final seqA0 = db.getNextSectionSequence('A');
+      expect(seqA0, equals(0));
+
+      final invA0Number = InvoiceNumberGenerator.generate(section: 'A', sequence: seqA0);
+      expect(invA0Number, equals('A-0'));
+
+      // Create invoice A-0
+      final invA0 = DBInvoice(
+        id: 0,
+        section: 'A',
+        sectionSequence: 0,
+        invoiceNumber: invA0Number,
+        subtotal: 10.0,
+        tax: 0.0,
+        totalAmount: 10.0,
+        items: [],
+      );
+      await db.createInvoice(invA0);
+
+      // Next invoice in Section A must be 1 (A-1)
+      final seqA1 = db.getNextSectionSequence('A');
+      expect(seqA1, equals(1));
+      expect(InvoiceNumberGenerator.generate(section: 'A', sequence: seqA1), equals('A-1'));
+
+      // New Section B starts from 0 independently
+      final seqB0 = db.getNextSectionSequence('B');
+      expect(seqB0, equals(0));
+      expect(InvoiceNumberGenerator.generate(section: 'B', sequence: seqB0), equals('B-0'));
     });
   });
 }

@@ -8,6 +8,7 @@ import '../../../../core/extensions/build_context_extensions.dart';
 import '../../../settings/presentation/controllers/settings_controller.dart';
 import '../controllers/pos_controller.dart';
 import 'select_customer_dialog.dart';
+import 'select_section_dialog.dart';
 
 class PosHeaderStrip extends ConsumerWidget {
   const PosHeaderStrip({super.key});
@@ -28,19 +29,23 @@ class PosHeaderStrip extends ConsumerWidget {
     final primary = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
 
     final now = DateTime.now();
-    final dailySeq = db.getNextDailySequence(now);
-    final nextInvoiceNo = InvoiceNumberGenerator.generate(dailySequence: dailySeq, date: now);
+    final currentSection = settings.getEffectiveSection();
+    final currentYear = settings.getYearForSection(currentSection);
+    final nextSeq = db.getNextSectionSequence(currentSection);
+    final nextInvoiceNo = InvoiceNumberGenerator.generate(section: currentSection, sequence: nextSeq);
     final totalInvoicesCount = db.getInvoices().length;
+    final sectionInvoicesCount = db.getInvoiceCountForSection(currentSection);
 
     final ticketSeq = db.getNextTicketSequence();
     final nextTicketNo = 'T-${ticketSeq.toString().padLeft(4, '0')}';
+    final totalTicketsCount = db.getInvoices().where((i) => i.ticketNumber != null).length;
 
     final selectedClient = posState.selectedClient;
     final formattedDate = DateFormat('dd/MM/yyyy').format(now);
 
     if (isMobile) {
       return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: bg,
           border: Border(bottom: BorderSide(color: border, width: 1.0)),
@@ -48,6 +53,16 @@ class PosHeaderStrip extends ConsumerWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
+            InkWell(
+              onTap: () => SelectSectionDialog.show(context),
+              borderRadius: BorderRadius.circular(4),
+              child: _buildBadge(
+                label: 'Sec: $currentSection',
+                icon: Icons.layers_outlined,
+                color: Colors.deepPurpleAccent,
+                isDark: isDark,
+              ),
+            ),
             _buildBadge(
               label: 'Inv: $nextInvoiceNo',
               icon: Icons.receipt_outlined,
@@ -77,34 +92,84 @@ class PosHeaderStrip extends ConsumerWidget {
       ),
       child: Row(
         children: [
+          // Section / Serie Selector (A to Z)
+          InkWell(
+            onTap: () => SelectSectionDialog.show(context),
+            borderRadius: BorderRadius.circular(6),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: Colors.deepPurpleAccent.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: Colors.deepPurpleAccent.withValues(alpha: 0.35)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.layers_outlined, size: 15, color: Colors.deepPurpleAccent),
+                  const SizedBox(width: 5),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Section ($currentYear)',
+                        style: TextStyle(fontSize: 9, color: textMuted, fontWeight: FontWeight.w500),
+                      ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Section $currentSection',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.deepPurpleAccent,
+                            ),
+                          ),
+                          const SizedBox(width: 2),
+                          const Icon(Icons.arrow_drop_down, size: 14, color: Colors.deepPurpleAccent),
+                        ],
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 16),
+          SizedBox(height: 24, child: VerticalDivider(width: 1, color: border)),
+          const SizedBox(width: 16),
+
           // Invoice / Venta Info
           _buildInfoItem(
             icon: Icons.receipt_long_outlined,
             title: 'Next Invoice',
             value: nextInvoiceNo,
-            extraBadge: 'Total: $totalInvoicesCount',
+            extraBadge: 'Sec $currentSection: $sectionInvoicesCount · Total: $totalInvoicesCount',
             primaryColor: primary,
             isDark: isDark,
             textPrimary: textPrimary,
             textMuted: textMuted,
           ),
-          const SizedBox(width: 20),
+          const SizedBox(width: 16),
           SizedBox(height: 24, child: VerticalDivider(width: 1, color: border)),
-          const SizedBox(width: 20),
+          const SizedBox(width: 16),
 
           // Ticket Info
           _buildInfoItem(
             icon: Icons.confirmation_number_outlined,
             title: 'Next Ticket',
             value: nextTicketNo,
+            extraBadge: 'Total: $totalTicketsCount',
             primaryColor: Colors.amber,
             isDark: isDark,
             textPrimary: textPrimary,
             textMuted: textMuted,
           ),
-          const SizedBox(width: 20),
+          const SizedBox(width: 16),
           SizedBox(height: 24, child: VerticalDivider(width: 1, color: border)),
-          const SizedBox(width: 20),
+          const SizedBox(width: 16),
 
           // Date Info
           _buildInfoItem(
@@ -115,9 +180,9 @@ class PosHeaderStrip extends ConsumerWidget {
             textPrimary: textPrimary,
             textMuted: textMuted,
           ),
-          const SizedBox(width: 20),
+          const SizedBox(width: 16),
           SizedBox(height: 24, child: VerticalDivider(width: 1, color: border)),
-          const SizedBox(width: 20),
+          const SizedBox(width: 16),
 
           // Terminal & Cashier
           _buildInfoItem(

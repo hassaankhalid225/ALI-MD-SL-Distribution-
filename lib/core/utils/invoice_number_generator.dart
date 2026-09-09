@@ -1,13 +1,13 @@
-import 'date_formatter.dart';
-
 class InvoiceNumberGenerator {
   InvoiceNumberGenerator._();
 
-  /// Generates invoice string in format: INV-YYYYMMDD-XXXX
-  static String generate({required int dailySequence, DateTime? date}) {
-    final now = date ?? DateTime.now();
-    final dateStr = DateFormatter.formatForInvoice(now);
-    final sequenceStr = dailySequence.toString().padLeft(4, '0');
-    return 'INV-$dateStr-$sequenceStr';
+  /// Generates invoice string in format: <SECTION>-<SEQUENCE> (e.g. A-0, A-1, B-0...)
+  /// Each section changes yearly and numbering starts from 0.
+  static String generate({
+    String section = 'A',
+    required int sequence,
+  }) {
+    final cleanSection = section.trim().toUpperCase().isEmpty ? 'A' : section.trim().toUpperCase();
+    return '$cleanSection-$sequence';
   }
 }

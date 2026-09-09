@@ -4,6 +4,8 @@ import 'invoice_item_model.dart';
 class DBInvoice {
   int id;
   String invoiceNumber;
+  String section; // e.g. "A" - "Z"
+  int sectionSequence; // sequence within section, starts from 0
   DateTime issueDate;
   double subtotal;
   double discount;
@@ -18,6 +20,8 @@ class DBInvoice {
   DBInvoice({
     required this.id,
     required this.invoiceNumber,
+    this.section = 'A',
+    this.sectionSequence = 0,
     DateTime? issueDate,
     required this.subtotal,
     this.discount = 0.0,
@@ -33,6 +37,8 @@ class DBInvoice {
   Map<String, dynamic> toJson() => {
         'id': id,
         'invoiceNumber': invoiceNumber,
+        'section': section,
+        'sectionSequence': sectionSequence,
         'issueDate': issueDate.toIso8601String(),
         'subtotal': subtotal,
         'discount': discount,
@@ -48,6 +54,8 @@ class DBInvoice {
   factory DBInvoice.fromJson(Map<String, dynamic> json) => DBInvoice(
         id: json['id'] as int,
         invoiceNumber: json['invoiceNumber'] as String,
+        section: json['section'] as String? ?? 'A',
+        sectionSequence: json['sectionSequence'] as int? ?? 0,
         issueDate: DateTime.parse(json['issueDate'] as String),
         subtotal: (json['subtotal'] as num).toDouble(),
         discount: (json['discount'] as num).toDouble(),

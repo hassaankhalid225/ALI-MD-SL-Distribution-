@@ -26,6 +26,7 @@ class InvoiceHistoryScreen extends ConsumerStatefulWidget {
 
 class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
   bool _showPendingOnly = false;
+  String? _selectedSection; // null = all sections
 
   @override
   Widget build(BuildContext context) {
@@ -39,9 +40,33 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
     final textMuted = isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted;
 
     final allInvoices = ref.watch(filteredInvoiceHistoryProvider);
+
+    // Extract available sections from invoices
+    final availableSections = <String>{};
+    for (final inv in allInvoices) {
+      if (inv.section.isNotEmpty) {
+        availableSections.add(inv.section.toUpperCase());
+      } else {
+        final parts = inv.invoiceNumber.split('-');
+        if (parts.length >= 2 && parts.first.length == 1) {
+          availableSections.add(parts.first.toUpperCase());
+        }
+      }
+    }
+    final sortedSections = availableSections.toList()..sort();
+
+    final sectionFiltered = _selectedSection == null
+        ? allInvoices
+        : allInvoices.where((inv) {
+            final invSec = inv.section.toUpperCase();
+            final matchesField = invSec == _selectedSection!.toUpperCase();
+            final matchesPrefix = inv.invoiceNumber.toUpperCase().startsWith('${_selectedSection!.toUpperCase()}-');
+            return matchesField || matchesPrefix;
+          }).toList();
+
     final invoices = _showPendingOnly
-        ? allInvoices.where((inv) => inv.status == 'pending').toList()
-        : allInvoices;
+        ? sectionFiltered.where((inv) => inv.status == 'pending').toList()
+        : sectionFiltered;
 
     return Scaffold(
       body: Padding(
@@ -88,23 +113,50 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
             ],
             const SizedBox(height: 12),
 
-            // Filter toggle
-            Row(
-              children: [
-                FilterChip(
-                  label: Text(_showPendingOnly ? 'Pending' : 'All'),
-                  selected: _showPendingOnly,
-                  onSelected: (selected) {
-                    setState(() => _showPendingOnly = selected);
-                  },
-                  selectedColor: AppColors.warning.withValues(alpha: 0.2),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  '${invoices.length} orders',
-                  style: AppTypography.caption(textMuted),
-                ),
-              ],
+            // Filter toggles: Status + Sections
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  FilterChip(
+                    label: Text(_showPendingOnly ? 'Pending Orders' : 'All Statuses'),
+                    selected: _showPendingOnly,
+                    onSelected: (selected) {
+                      setState(() => _showPendingOnly = selected);
+                    },
+                    selectedColor: AppColors.warning.withValues(alpha: 0.2),
+                  ),
+                  if (sortedSections.isNotEmpty) ...[
+                    const SizedBox(width: 8),
+                    Container(height: 20, width: 1, color: border),
+                    const SizedBox(width: 8),
+                    ChoiceChip(
+                      label: const Text('All Sections'),
+                      selected: _selectedSection == null,
+                      onSelected: (selected) {
+                        if (selected) setState(() => _selectedSection = null);
+                      },
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
+                    ),
+                    for (final sec in sortedSections) ...[
+                      const SizedBox(width: 6),
+                      ChoiceChip(
+                        label: Text('Section $sec'),
+                        selected: _selectedSection == sec,
+                        onSelected: (selected) {
+                          setState(() => _selectedSection = selected ? sec : null);
+                        },
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
+                      ),
+                    ],
+                  ],
+                  const SizedBox(width: 12),
+                  Text(
+                    '${invoices.length} orders',
+                    style: AppTypography.caption(textMuted),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 8),
             Divider(height: 1, color: border),

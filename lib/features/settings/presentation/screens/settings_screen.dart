@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/database/isar_service.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/extensions/build_context_extensions.dart';
@@ -25,6 +26,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   late String _defaultTemplate;
   late String _themeMode;
   late String _languageCode;
+  late String _invoiceSection;
+  late TextEditingController _sectionBaseYearController;
 
   @override
   void initState() {
@@ -37,9 +40,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     _shopNifController = TextEditingController(text: settings.shopNif ?? '');
     _taxRateController = TextEditingController(text: settings.taxRatePercent.toString());
     _currencyController = TextEditingController(text: settings.currencySymbol);
+    _sectionBaseYearController = TextEditingController(text: settings.sectionBaseYear.toString());
     _defaultTemplate = settings.defaultTemplate;
     _themeMode = settings.themeMode;
     _languageCode = settings.languageCode;
+    _invoiceSection = settings.invoiceSection;
   }
 
   @override
@@ -51,11 +56,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     _shopNifController.dispose();
     _taxRateController.dispose();
     _currencyController.dispose();
+    _sectionBaseYearController.dispose();
     super.dispose();
   }
 
   Future<void> _saveSettings() async {
     final taxRate = double.tryParse(_taxRateController.text.trim()) ?? 5.0;
+    final baseYear = int.tryParse(_sectionBaseYearController.text.trim()) ?? 2026;
     final newSettings = ref.read(settingsProvider).copyWith(
           shopName: _shopNameController.text.trim(),
           shopSubtitle: _shopSubtitleController.text.trim().isEmpty ? null : _shopSubtitleController.text.trim(),
@@ -67,6 +74,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           defaultTemplate: _defaultTemplate,
           themeMode: _themeMode,
           languageCode: _languageCode,
+          invoiceSection: _invoiceSection,
+          sectionBaseYear: baseYear,
         );
 
     await ref.read(settingsProvider.notifier).updateSettings(newSettings);
@@ -200,6 +209,75 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ],
                     selected: {_defaultTemplate},
                     onSelectionChanged: (set) => setState(() => _defaultTemplate = set.first),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Billing Section / Serie (A to Z)
+                  Text('Billing Section / Serie (A - Z)', style: AppTypography.caption(textMuted).copyWith(fontWeight: FontWeight.w500)),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Sections change automatically each year (A to Z). Sales always stay in the current year section. Past years are read-only archives, and future years are locked.',
+                    style: TextStyle(fontSize: 11, color: textMuted),
+                  ),
+                  const SizedBox(height: 10),
+                  Consumer(
+                    builder: (context, ref, _) {
+                      final db = ref.watch(dbServiceProvider);
+                      final count = db.getInvoiceCountForSection(_invoiceSection);
+                      final nextSeq = db.getNextSectionSequence(_invoiceSection);
+                      final currentYear = DateTime.now().year;
+
+                      return Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: isDark ? AppColors.darkBackground : AppColors.lightBackground,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: border),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.deepPurpleAccent.withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    'Active Section: $_invoiceSection ($currentYear)',
+                                    style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.deepPurpleAccent, fontSize: 13),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Text(
+                                  'Next: $_invoiceSection-$nextSeq',
+                                  style: TextStyle(fontWeight: FontWeight.bold, color: textPrimary, fontSize: 13),
+                                ),
+                                const Spacer(),
+                                Text(
+                                  '$count issued',
+                                  style: TextStyle(fontSize: 12, color: textMuted),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            AppTextField(
+                              label: 'Starting Year for Section A',
+                              hintText: 'e.g. 2026',
+                              controller: _sectionBaseYearController,
+                              keyboardType: TextInputType.number,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Automatic Rollover: Year ${int.tryParse(_sectionBaseYearController.text) ?? 2026} = Section A, ${(int.tryParse(_sectionBaseYearController.text) ?? 2026) + 1} = Section B, etc.',
+                              style: TextStyle(fontSize: 11, color: textMuted),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
                   ),
                   const SizedBox(height: 16),
 
