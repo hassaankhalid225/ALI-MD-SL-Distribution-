@@ -9,6 +9,7 @@ import '../../../../core/widgets/app_badge.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/empty_state.dart';
+import '../../../pos/presentation/widgets/client_history_dialog.dart';
 import '../../../settings/presentation/controllers/settings_controller.dart';
 import '../../data/models/client_model.dart';
 
@@ -21,7 +22,7 @@ class PaymentManagementScreen extends ConsumerStatefulWidget {
 
 class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScreen> {
   String _searchQuery = '';
-  bool _showOnlyPending = false;
+  int _selectedTab = 0; // 0 = All Customers, 1 = Consolidated Pending Payments
 
   @override
   Widget build(BuildContext context) {
@@ -35,12 +36,17 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
     final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
     final textMuted = isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted;
 
-    final clients = db.searchClients(_searchQuery);
-    final filteredClients = _showOnlyPending
-        ? clients.where((c) => c.balance > 0).toList()
-        : clients;
+    final primary = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
+    final allClients = db.getClients();
+    final debtClients = allClients.where((c) => c.balance > 0).toList();
+    final searchedClients = db.searchClients(_searchQuery);
 
-    final totalOutstanding = db.getClients().fold(0.0, (sum, c) => sum + c.balance);
+    final filteredClients = _selectedTab == 1
+        ? searchedClients.where((c) => c.balance > 0).toList()
+        : searchedClients;
+
+    final totalOutstanding = allClients.fold(0.0, (sum, c) => sum + c.balance);
+    final totalDebtorsCount = debtClients.length;
 
     return Scaffold(
       body: Padding(
@@ -87,20 +93,54 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
             ],
             const SizedBox(height: 16),
 
+            // Navigation Tabs (All Accounts vs All Pending Payments)
+            Row(
+              children: [
+                _buildTabButton(
+                  title: 'All Customer Accounts',
+                  icon: Icons.people_outline,
+                  badgeCount: allClients.length,
+                  isSelected: _selectedTab == 0,
+                  onTap: () => setState(() => _selectedTab = 0),
+                  isDark: isDark,
+                  primary: primary,
+                  border: border,
+                ),
+                const SizedBox(width: 8),
+                _buildTabButton(
+                  title: 'All Pending Payments',
+                  icon: Icons.pending_actions_outlined,
+                  badgeCount: totalDebtorsCount,
+                  isSelected: _selectedTab == 1,
+                  onTap: () => setState(() => _selectedTab = 1),
+                  isDark: isDark,
+                  primary: primary,
+                  border: border,
+                  isWarning: true,
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+
             // Summary Card
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: (isDark ? AppColors.darkPrimary : AppColors.lightPrimary).withValues(alpha: 0.1),
+                color: (totalOutstanding > 0 ? Colors.redAccent : Colors.green).withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: (isDark ? AppColors.darkPrimary : AppColors.lightPrimary).withValues(alpha: 0.3)),
+                border: Border.all(
+                  color: (totalOutstanding > 0 ? Colors.redAccent : Colors.green).withValues(alpha: 0.3),
+                ),
               ),
               child: Row(
                 children: [
                   CircleAvatar(
-                    backgroundColor: Colors.amber[700],
+                    backgroundColor: totalOutstanding > 0 ? Colors.redAccent : Colors.green,
                     radius: 22,
-                    child: const Icon(Icons.account_balance_wallet_outlined, color: Colors.white),
+                    child: Icon(
+                      totalOutstanding > 0 ? Icons.account_balance_wallet_outlined : Icons.check_circle_outline,
+                      color: Colors.white,
+                    ),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -108,7 +148,7 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'TOTAL CUSTOMER OUTSTANDING BALANCE',
+                          _selectedTab == 1 ? 'TOTAL PENDING RECEIVABLES / DEBT' : 'TOTAL CUSTOMER OUTSTANDING BALANCE',
                           style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: textMuted),
                         ),
                         const SizedBox(height: 2),
@@ -123,13 +163,17 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
                       ],
                     ),
                   ),
-                  FilterChip(
-                    label: Text(_showOnlyPending ? 'With Debt Only' : 'All Customers'),
-                    selected: _showOnlyPending,
-                    onSelected: (selected) {
-                      setState(() => _showOnlyPending = selected);
-                    },
-                    selectedColor: Colors.amber.withValues(alpha: 0.2),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: isDark ? AppColors.darkCard : AppColors.lightCard,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: border),
+                    ),
+                    child: Text(
+                      '$totalDebtorsCount Customers with Debt',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: textPrimary),
+                    ),
                   ),
                 ],
               ),
@@ -231,8 +275,14 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
                                     ),
                                     Row(
                                       children: [
+                                        AppButton.ghost(
+                                          label: 'History',
+                                          icon: const Icon(Icons.history, size: 14),
+                                          onPressed: () => ClientHistoryDialog.show(context, client),
+                                        ),
+                                        const SizedBox(width: 8),
                                         AppButton.outline(
-                                          label: 'Adjust Balance',
+                                          label: 'Adjust',
                                           icon: const Icon(Icons.edit_note, size: 14),
                                           onPressed: () => _showAdjustBalanceDialog(context, client),
                                         ),
@@ -253,6 +303,79 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
                       },
                     ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTabButton({
+    required String title,
+    required IconData icon,
+    int? badgeCount,
+    required bool isSelected,
+    required VoidCallback onTap,
+    required bool isDark,
+    required Color primary,
+    required Color border,
+    bool isWarning = false,
+  }) {
+    final activeColor = isWarning ? Colors.amber[800] ?? Colors.amber : primary;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? (isWarning ? Colors.amber.withValues(alpha: 0.15) : primary.withValues(alpha: 0.12))
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: isSelected ? activeColor : border,
+            width: isSelected ? 1.4 : 1.0,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 16,
+              color: isSelected
+                  ? activeColor
+                  : (isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                color: isSelected
+                    ? activeColor
+                    : (isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary),
+              ),
+            ),
+            if (badgeCount != null && badgeCount > 0) ...[
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: isWarning ? Colors.amber : primary,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '$badgeCount',
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black,
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -429,8 +552,8 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
               child: const Text('Save Balance'),
             ),
           ],
-        );
+        ); 
       },
     );
   }
-}
+} 

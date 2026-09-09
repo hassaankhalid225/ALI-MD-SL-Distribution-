@@ -19,6 +19,7 @@ class AppShell extends ConsumerWidget {
     if (location.startsWith('/clients')) return 3;
     if (location.startsWith('/payments')) return 4;
     if (location.startsWith('/invoices')) return 5;
+    if (location.startsWith('/tickets')) return 6;
     return 0;
   }
 
@@ -41,6 +42,9 @@ class AppShell extends ConsumerWidget {
         break;
       case 5:
         context.go('/invoices');
+        break;
+      case 6:
+        context.go('/tickets');
         break;
     }
   }
@@ -112,6 +116,10 @@ class AppShell extends ConsumerWidget {
             NavigationDestination(
               icon: Icon(Icons.receipt_long_outlined),
               label: 'Invoices',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.confirmation_number_outlined),
+              label: 'Tickets',
             ),
           ],
         ),
@@ -218,6 +226,14 @@ class AppShell extends ConsumerWidget {
                           badgeCount: ref.watch(dbServiceProvider).getPendingInvoices().length,
                           isSelected: selectedIndex == 5,
                           onTap: () => _onDestinationSelected(context, 5),
+                          isDark: isDark,
+                        ),
+                        const SizedBox(width: 6),
+                        _buildDesktopNavItem(
+                          icon: Icons.confirmation_number_outlined,
+                          label: 'Tickets',
+                          isSelected: selectedIndex == 6,
+                          onTap: () => _onDestinationSelected(context, 6),
                           isDark: isDark,
                         ),
                       ],

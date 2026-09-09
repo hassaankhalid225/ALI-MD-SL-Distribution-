@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/extensions/build_context_extensions.dart';
 import '../../../product/presentation/controllers/product_controller.dart';
 import '../widgets/category_bar.dart';
+import '../widgets/pos_header_strip.dart';
 import '../widgets/product_grid.dart';
 import '../widgets/cart_panel.dart';
 import '../controllers/pos_controller.dart';
@@ -40,45 +41,53 @@ class PosDashboardScreen extends ConsumerWidget {
         },
         child: Focus(
           autofocus: true,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: Column(
             children: [
-              // LEFT HALF: Calculation & Cart (50% split)
-              const Expanded(
-                flex: 1,
-                child: CartPanel(),
-              ),
-              VerticalDivider(thickness: 1, width: 1, color: border),
-
-              // RIGHT HALF: Top Shortcuts Bar + CategoryBar + ProductGrid (50% split)
+              // System Info Header Strip (Invoice #, Ticket #, Date, Cashier, Customer)
+              const PosHeaderStrip(),
               Expanded(
-                flex: 1,
-                child: Column(
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Top Shortcut Action Strip (moved above catalog as indicated in Image 1 arrow)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      child: Row(
+                    // LEFT HALF: Calculation & Cart (50% split)
+                    const Expanded(
+                      flex: 1,
+                      child: CartPanel(),
+                    ),
+                    VerticalDivider(thickness: 1, width: 1, color: border),
+
+                    // RIGHT HALF: Top Shortcuts Bar + CategoryBar + ProductGrid (50% split)
+                    Expanded(
+                      flex: 1,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          _ShortcutHint('F1', 'Hold Sale', onTap: onF1),
-                          const SizedBox(width: 8),
-                          _ShortcutHint('F2', 'Finalize Sale', onTap: onF2),
-                          const SizedBox(width: 8),
-                          _ShortcutHint('F3', 'Finalize w/ Invoice', onTap: onF3),
-                          const SizedBox(width: 8),
-                          _ShortcutHint('F5', 'Cancel Sale', onTap: onF5),
+                          // Top Shortcut Action Strip (moved above catalog as indicated in Image 1 arrow)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            child: Row(
+                              children: [
+                                _ShortcutHint('F1', 'Hold Sale', onTap: onF1),
+                                const SizedBox(width: 8),
+                                _ShortcutHint('F2', 'Finalize Sale', onTap: onF2),
+                                const SizedBox(width: 8),
+                                _ShortcutHint('F3', 'Finalize w/ Invoice', onTap: onF3),
+                                const SizedBox(width: 8),
+                                _ShortcutHint('F5', 'Cancel Sale', onTap: onF5),
+                              ],
+                            ),
+                          ),
+                          Divider(height: 1, color: border),
+                          const SizedBox(height: 6),
+                          const ProductSearchBar(),
+                          const SizedBox(height: 6),
+                          const CategoryBar(),
+                          const SizedBox(height: 6),
+                          Divider(height: 1, color: border),
+                          const Expanded(child: ProductGrid()),
                         ],
                       ),
                     ),
-                    Divider(height: 1, color: border),
-                    const SizedBox(height: 6),
-                    const ProductSearchBar(),
-                    const SizedBox(height: 6),
-                    const CategoryBar(),
-                    const SizedBox(height: 6),
-                    Divider(height: 1, color: border),
-                    const Expanded(child: ProductGrid()),
                   ],
                 ),
               ),
@@ -164,6 +173,7 @@ class _MobileLayout extends ConsumerWidget {
       child: Scaffold(
         body: Column(
           children: [
+            const PosHeaderStrip(),
             const SizedBox(height: 8),
             const ProductSearchBar(),
             const SizedBox(height: 6),

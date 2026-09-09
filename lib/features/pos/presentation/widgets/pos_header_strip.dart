@@ -1,0 +1,265 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import '../../../../core/database/isar_service.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/invoice_number_generator.dart';
+import '../../../../core/extensions/build_context_extensions.dart';
+import '../../../settings/presentation/controllers/settings_controller.dart';
+import '../controllers/pos_controller.dart';
+import 'select_customer_dialog.dart';
+
+class PosHeaderStrip extends ConsumerWidget {
+  const PosHeaderStrip({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final db = ref.watch(dbServiceProvider);
+    final settings = ref.watch(settingsProvider);
+    final posState = ref.watch(posControllerProvider);
+    final isDark = context.isDarkMode;
+    final screenWidth = context.screenWidth;
+    final isMobile = screenWidth < 800;
+
+    final border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+    final bg = isDark ? AppColors.darkSecondary : AppColors.lightSecondary;
+    final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
+    final textMuted = isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted;
+    final primary = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
+
+    final now = DateTime.now();
+    final dailySeq = db.getNextDailySequence(now);
+    final nextInvoiceNo = InvoiceNumberGenerator.generate(dailySequence: dailySeq, date: now);
+    final totalInvoicesCount = db.getInvoices().length;
+
+    final ticketSeq = db.getNextTicketSequence();
+    final nextTicketNo = 'T-${ticketSeq.toString().padLeft(4, '0')}';
+
+    final selectedClient = posState.selectedClient;
+    final formattedDate = DateFormat('dd/MM/yyyy').format(now);
+
+    if (isMobile) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: bg,
+          border: Border(bottom: BorderSide(color: border, width: 1.0)),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            _buildBadge(
+              label: 'Inv: $nextInvoiceNo',
+              icon: Icons.receipt_outlined,
+              color: primary,
+              isDark: isDark,
+            ),
+            _buildBadge(
+              label: 'Ticket: $nextTicketNo',
+              icon: Icons.confirmation_number_outlined,
+              color: Colors.amber,
+              isDark: isDark,
+            ),
+            Text(
+              formattedDate,
+              style: TextStyle(fontSize: 11, color: textMuted, fontWeight: FontWeight.w500),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      decoration: BoxDecoration(
+        color: bg,
+        border: Border(bottom: BorderSide(color: border, width: 1.0)),
+      ),
+      child: Row(
+        children: [
+          // Invoice / Venta Info
+          _buildInfoItem(
+            icon: Icons.receipt_long_outlined,
+            title: 'Next Invoice',
+            value: nextInvoiceNo,
+            extraBadge: 'Total: $totalInvoicesCount',
+            primaryColor: primary,
+            isDark: isDark,
+            textPrimary: textPrimary,
+            textMuted: textMuted,
+          ),
+          const SizedBox(width: 20),
+          SizedBox(height: 24, child: VerticalDivider(width: 1, color: border)),
+          const SizedBox(width: 20),
+
+          // Ticket Info
+          _buildInfoItem(
+            icon: Icons.confirmation_number_outlined,
+            title: 'Next Ticket',
+            value: nextTicketNo,
+            primaryColor: Colors.amber,
+            isDark: isDark,
+            textPrimary: textPrimary,
+            textMuted: textMuted,
+          ),
+          const SizedBox(width: 20),
+          SizedBox(height: 24, child: VerticalDivider(width: 1, color: border)),
+          const SizedBox(width: 20),
+
+          // Date Info
+          _buildInfoItem(
+            icon: Icons.calendar_today_outlined,
+            title: 'Date',
+            value: formattedDate,
+            isDark: isDark,
+            textPrimary: textPrimary,
+            textMuted: textMuted,
+          ),
+          const SizedBox(width: 20),
+          SizedBox(height: 24, child: VerticalDivider(width: 1, color: border)),
+          const SizedBox(width: 20),
+
+          // Terminal & Cashier
+          _buildInfoItem(
+            icon: Icons.point_of_sale_outlined,
+            title: 'Terminal / Cashier',
+            value: 'POS 1 · ${settings.shopName}',
+            isDark: isDark,
+            textPrimary: textPrimary,
+            textMuted: textMuted,
+          ),
+          const Spacer(),
+
+          // Active Customer Display
+          InkWell(
+            onTap: () => SelectCustomerDialog.show(context),
+            borderRadius: BorderRadius.circular(6),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: selectedClient != null
+                    ? primary.withValues(alpha: 0.12)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(
+                  color: selectedClient != null
+                      ? primary.withValues(alpha: 0.4)
+                      : border,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    selectedClient != null ? Icons.person : Icons.person_outline,
+                    size: 16,
+                    color: selectedClient != null ? primary : textMuted,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    selectedClient != null
+                        ? 'Customer: ${selectedClient.name}'
+                        : 'No Customer Assigned',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: selectedClient != null ? FontWeight.bold : FontWeight.w500,
+                      color: selectedClient != null ? primary : textMuted,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(Icons.arrow_drop_down, size: 16, color: selectedClient != null ? primary : textMuted),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static Widget _buildInfoItem({
+    required IconData icon,
+    required String title,
+    required String value,
+    String? extraBadge,
+    Color? primaryColor,
+    required bool isDark,
+    required Color textPrimary,
+    required Color textMuted,
+  }) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 16, color: primaryColor ?? textMuted),
+        const SizedBox(width: 6),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              title,
+              style: TextStyle(fontSize: 10, color: textMuted, fontWeight: FontWeight.w500),
+            ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  value,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: primaryColor ?? textPrimary,
+                  ),
+                ),
+                if (extraBadge != null) ...[
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                    decoration: BoxDecoration(
+                      color: (primaryColor ?? textPrimary).withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      extraBadge,
+                      style: TextStyle(
+                        fontSize: 9,
+                        fontWeight: FontWeight.bold,
+                        color: primaryColor ?? textPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  static Widget _buildBadge({
+    required String label,
+    required IconData icon,
+    required Color color,
+    required bool isDark,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: color),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: color),
+          ),
+        ],
+      ),
+    );
+  }
+}

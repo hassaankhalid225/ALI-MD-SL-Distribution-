@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'features/billing/presentation/screens/invoice_history_screen.dart';
+import 'features/billing/presentation/screens/tickets_screen.dart';
 import 'features/client/presentation/screens/client_management_screen.dart';
 import 'features/pos/presentation/screens/pos_dashboard_screen.dart';
 import 'features/product/presentation/screens/category_management_screen.dart';
@@ -43,6 +44,10 @@ final GoRouter appRouter = GoRouter(
         GoRoute(
           path: '/invoices',
           builder: (context, state) => const InvoiceHistoryScreen(),
+        ),
+        GoRoute(
+          path: '/tickets',
+          builder: (context, state) => const TicketsScreen(),
         ),
         GoRoute(
           path: '/settings',

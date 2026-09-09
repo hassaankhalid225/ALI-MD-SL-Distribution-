@@ -155,9 +155,16 @@ class PosController extends StateNotifier<PosCheckoutState> {
         );
       }).toList();
 
+      String? ticketNum;
+      if (!markPending) {
+        final ticketSeq = db.getNextTicketSequence();
+        ticketNum = 'T-${ticketSeq.toString().padLeft(4, '0')}';
+      }
+
       final invoice = DBInvoice(
         id: 0,
         invoiceNumber: invNumber,
+        ticketNumber: ticketNum,
         issueDate: now,
         subtotal: state.grossSubtotal,
         discount: state.discount,

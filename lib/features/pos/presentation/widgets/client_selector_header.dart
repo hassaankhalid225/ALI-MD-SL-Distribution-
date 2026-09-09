@@ -14,6 +14,7 @@ import '../../../settings/presentation/controllers/settings_controller.dart';
 import '../controllers/pos_controller.dart';
 import 'client_history_dialog.dart';
 import 'pending_sales_dialog.dart';
+import 'select_customer_dialog.dart';
 
 class ClientSelectorHeader extends ConsumerStatefulWidget {
   const ClientSelectorHeader({super.key});
@@ -24,259 +25,13 @@ class ClientSelectorHeader extends ConsumerStatefulWidget {
 
 class _ClientSelectorHeaderState extends ConsumerState<ClientSelectorHeader> {
   final _searchController = TextEditingController();
-  final LayerLink _layerLink = LayerLink();
-  OverlayEntry? _overlayEntry;
   final FocusNode _focusNode = FocusNode();
 
   @override
-  void initState() {
-    super.initState();
-    _focusNode.addListener(() {
-      if (_focusNode.hasFocus) {
-        _showOverlay();
-      } else {
-        // Small delay to allow tap on dropdown item
-        Future.delayed(const Duration(milliseconds: 150), () {
-          if (mounted && !_focusNode.hasFocus) {
-            _hideOverlay();
-          }
-        });
-      }
-    });
-  }
-
-  @override
-  void deactivate() {
-    _hideOverlay();
-    super.deactivate();
-  }
-
-  @override
   void dispose() {
-    _hideOverlay();
     _searchController.dispose();
     _focusNode.dispose();
     super.dispose();
-  }
-
-  void _hideOverlay() {
-    if (_overlayEntry != null) {
-      _overlayEntry?.remove();
-      _overlayEntry = null;
-    }
-  }
-
-  void _showOverlay() {
-    _hideOverlay();
-    if (!mounted) return;
-
-    final renderBox = context.findRenderObject() as RenderBox?;
-    if (renderBox == null) return;
-
-    _overlayEntry = OverlayEntry(
-      builder: (context) => Positioned(
-        width: renderBox.size.width,
-        child: CompositedTransformFollower(
-          link: _layerLink,
-          showWhenUnlinked: false,
-          offset: const Offset(0, 48),
-          child: TapRegion(
-            groupId: 'client_search_group',
-            onTapOutside: (_) {
-              _hideOverlay();
-              _focusNode.unfocus();
-            },
-            child: Material(
-              elevation: 8,
-              borderRadius: AppRadiiShadows.borderRadiusMd,
-              shadowColor: Colors.black.withValues(alpha: 0.2),
-              color: context.isDarkMode ? AppColors.darkCard : AppColors.lightCard,
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: AppRadiiShadows.borderRadiusMd,
-                  border: Border.all(
-                    color: context.isDarkMode ? AppColors.darkBorder : AppColors.lightBorder,
-                    width: 1.0,
-                  ),
-                ),
-                constraints: const BoxConstraints(maxHeight: 280),
-                child: Consumer(
-                  builder: (context, ref, child) {
-                    final results = ref.watch(clientSearchResultsProvider);
-                    final isDark = context.isDarkMode;
-                    final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
-                    final textMuted = isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted;
-                    final primary = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
-                    final settings = ref.watch(settingsProvider);
-
-                    if (results.isEmpty) {
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'No matching customers found',
-                              style: AppTypography.caption(textMuted).copyWith(fontSize: 12),
-                            ),
-                            const SizedBox(height: 8),
-                            InkWell(
-                              onTap: () {
-                                _hideOverlay();
-                                _focusNode.unfocus();
-                                RegisterClientDialog.show(context);
-                              },
-                              borderRadius: BorderRadius.circular(6),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 4),
-                                child: Row(
-                                  children: [
-                                    Icon(Icons.person_add_alt_1, size: 16, color: primary),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      'Register "${_searchController.text.trim()}" as new customer',
-                                      style: TextStyle(color: primary, fontSize: 12, fontWeight: FontWeight.bold),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }
-
-                    return Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Results List
-                        Flexible(
-                          child: ListView.separated(
-                            shrinkWrap: true,
-                            padding: const EdgeInsets.symmetric(vertical: 4),
-                            itemCount: results.length,
-                            separatorBuilder: (_, __) => Divider(
-                              height: 1,
-                              color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-                            ),
-                            itemBuilder: (context, index) {
-                              final client = results[index];
-                              final hasDebt = client.balance > 0;
-
-                              return InkWell(
-                                onTap: () {
-                                  ref.read(posControllerProvider.notifier).selectClient(client);
-                                  _searchController.clear();
-                                  ref.read(clientSearchQueryProvider.notifier).state = '';
-                                  _hideOverlay();
-                                  _focusNode.unfocus();
-                                },
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                  child: Row(
-                                    children: [
-                                      CircleAvatar(
-                                        radius: 16,
-                                        backgroundColor: primary.withValues(alpha: 0.12),
-                                        child: Text(
-                                          client.name.isNotEmpty ? client.name[0].toUpperCase() : 'C',
-                                          style: TextStyle(color: primary, fontWeight: FontWeight.bold, fontSize: 13),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Row(
-                                              children: [
-                                                Flexible(
-                                                  child: Text(
-                                                    client.name,
-                                                    style: AppTypography.body(textPrimary).copyWith(
-                                                      fontWeight: FontWeight.bold,
-                                                      fontSize: 13,
-                                                    ),
-                                                    maxLines: 1,
-                                                    overflow: TextOverflow.ellipsis,
-                                                  ),
-                                                ),
-                                                if (client.shopName != null && client.shopName!.isNotEmpty) ...[
-                                                  const SizedBox(width: 6),
-                                                  Container(
-                                                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                                                    decoration: BoxDecoration(
-                                                      color: primary.withValues(alpha: 0.08),
-                                                      borderRadius: BorderRadius.circular(4),
-                                                    ),
-                                                    child: Text(
-                                                      client.shopName!,
-                                                      style: TextStyle(color: primary, fontSize: 10, fontWeight: FontWeight.w600),
-                                                    ),
-                                                  ),
-                                                ],
-                                              ],
-                                            ),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              '${client.phoneNumber}${client.fullAddress.isNotEmpty ? " \u00b7 ${client.fullAddress}" : ""}',
-                                              style: AppTypography.caption(textMuted).copyWith(fontSize: 11),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      if (hasDebt)
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                          margin: const EdgeInsets.only(right: 6),
-                                          decoration: BoxDecoration(
-                                            color: Colors.redAccent.withValues(alpha: 0.12),
-                                            borderRadius: BorderRadius.circular(4),
-                                            border: Border.all(color: Colors.redAccent.withValues(alpha: 0.4)),
-                                          ),
-                                          child: Text(
-                                            CurrencyFormatter.format(client.balance, symbol: settings.currencySymbol),
-                                            style: const TextStyle(
-                                              color: Colors.redAccent,
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                          ),
-                                        ),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                        decoration: BoxDecoration(
-                                          color: primary,
-                                          borderRadius: BorderRadius.circular(4),
-                                        ),
-                                        child: const Text(
-                                          'Assign',
-                                          style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-
-    Overlay.of(context).insert(_overlayEntry!);
   }
 
   @override
@@ -391,7 +146,6 @@ class _ClientSelectorHeaderState extends ConsumerState<ClientSelectorHeader> {
             IconButton(
               icon: const Icon(Icons.history_outlined, size: 18),
               onPressed: () {
-                _hideOverlay();
                 _focusNode.unfocus();
                 ClientHistoryDialog.show(context, selectedClient);
               },
@@ -405,7 +159,6 @@ class _ClientSelectorHeaderState extends ConsumerState<ClientSelectorHeader> {
                 IconButton(
                   icon: const Icon(Icons.pause_circle_outline, size: 18, color: Colors.amber),
                   onPressed: () {
-                    _hideOverlay();
                     _focusNode.unfocus();
                     PendingSalesDialog.show(context);
                   },
@@ -434,7 +187,6 @@ class _ClientSelectorHeaderState extends ConsumerState<ClientSelectorHeader> {
             IconButton(
               icon: const Icon(Icons.close, size: 16, color: Colors.grey),
               onPressed: () {
-                _hideOverlay();
                 _focusNode.unfocus();
                 ref.read(posControllerProvider.notifier).removeSelectedClient();
               },
@@ -446,22 +198,23 @@ class _ClientSelectorHeaderState extends ConsumerState<ClientSelectorHeader> {
     }
 
     // Search & Register Input Header (when no customer is selected)
-    return TapRegion(
-      groupId: 'client_search_group',
-      onTapOutside: (_) {
-        _hideOverlay();
-        _focusNode.unfocus();
-      },
-      child: CompositedTransformTarget(
-        link: _layerLink,
-        child: Row(
+    final results = ref.watch(clientSearchResultsProvider);
+    final isSearching = _searchController.text.trim().isNotEmpty;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
           children: [
             Expanded(
               child: CallbackShortcuts(
                 bindings: {
                   const SingleActivator(LogicalKeyboardKey.escape): () {
-                    _hideOverlay();
+                    _searchController.clear();
+                    ref.read(clientSearchQueryProvider.notifier).state = '';
                     _focusNode.unfocus();
+                    setState(() {});
                   },
                 },
                 child: AppTextField(
@@ -475,17 +228,34 @@ class _ClientSelectorHeaderState extends ConsumerState<ClientSelectorHeader> {
                           onPressed: () {
                             _searchController.clear();
                             ref.read(clientSearchQueryProvider.notifier).state = '';
-                            _hideOverlay();
+                            _focusNode.unfocus();
                             setState(() {});
                           },
                         )
                       : null,
                   onChanged: (val) {
                     ref.read(clientSearchQueryProvider.notifier).state = val;
-                    _showOverlay();
                     setState(() {});
                   },
                 ),
+              ),
+            ),
+            const SizedBox(width: 8),
+
+            // Select Customer from Directory Dialog Button
+            Container(
+              decoration: BoxDecoration(
+                color: isDark ? AppColors.darkSecondary : AppColors.lightSecondary,
+                borderRadius: AppRadiiShadows.borderRadiusMd,
+                border: Border.all(color: border),
+              ),
+              child: IconButton(
+                icon: Icon(Icons.people_outline, size: 20, color: primary),
+                onPressed: () async {
+                  _focusNode.unfocus();
+                  await SelectCustomerDialog.show(context);
+                },
+                tooltip: 'Select Customer from Directory',
               ),
             ),
             const SizedBox(width: 8),
@@ -503,7 +273,6 @@ class _ClientSelectorHeaderState extends ConsumerState<ClientSelectorHeader> {
                   child: IconButton(
                     icon: const Icon(Icons.pause_circle_outline, size: 20, color: Colors.amber),
                     onPressed: () {
-                      _hideOverlay();
                       _focusNode.unfocus();
                       PendingSalesDialog.show(context);
                     },
@@ -540,7 +309,6 @@ class _ClientSelectorHeaderState extends ConsumerState<ClientSelectorHeader> {
               child: IconButton(
                 icon: Icon(Icons.person_add_alt_1_outlined, size: 20, color: primary),
                 onPressed: () {
-                  _hideOverlay();
                   _focusNode.unfocus();
                   RegisterClientDialog.show(context);
                 },
@@ -549,7 +317,151 @@ class _ClientSelectorHeaderState extends ConsumerState<ClientSelectorHeader> {
             ),
           ],
         ),
-      ),
+
+        // Inline Search Results Panel (Directly in CartPanel, zero overlay bugs)
+        if (isSearching) ...[
+          const SizedBox(height: 6),
+          Container(
+            decoration: BoxDecoration(
+              color: isDark ? AppColors.darkCard : AppColors.lightCard,
+              borderRadius: AppRadiiShadows.borderRadiusMd,
+              border: Border.all(color: primary.withValues(alpha: 0.35), width: 1.2),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.08),
+                  blurRadius: 8,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            constraints: const BoxConstraints(maxHeight: 220),
+            child: results.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    child: Row(
+                      children: [
+                        Text('No customer found.', style: TextStyle(fontSize: 12, color: textMuted)),
+                        const Spacer(),
+                        TextButton.icon(
+                          onPressed: () {
+                            _focusNode.unfocus();
+                            RegisterClientDialog.show(context);
+                          },
+                          icon: const Icon(Icons.person_add, size: 14),
+                          label: const Text('Register New', style: TextStyle(fontSize: 12)),
+                        ),
+                      ],
+                    ),
+                  )
+                : ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: results.length,
+                    separatorBuilder: (_, __) => Divider(height: 1, color: border),
+                    itemBuilder: (context, index) {
+                      final client = results[index];
+                      final hasDebt = client.balance > 0;
+                      return InkWell(
+                        onTap: () {
+                          ref.read(posControllerProvider.notifier).selectClient(client);
+                          _searchController.clear();
+                          ref.read(clientSearchQueryProvider.notifier).state = '';
+                          _focusNode.unfocus();
+                          setState(() {});
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          child: Row(
+                            children: [
+                              CircleAvatar(
+                                radius: 15,
+                                backgroundColor: primary.withValues(alpha: 0.12),
+                                child: Text(
+                                  client.name.isNotEmpty ? client.name[0].toUpperCase() : 'C',
+                                  style: TextStyle(color: primary, fontWeight: FontWeight.bold, fontSize: 13),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            client.name,
+                                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: textPrimary),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        if (client.shopName != null && client.shopName!.isNotEmpty) ...[
+                                          const SizedBox(width: 6),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                            decoration: BoxDecoration(
+                                              color: primary.withValues(alpha: 0.08),
+                                              borderRadius: BorderRadius.circular(4),
+                                            ),
+                                            child: Text(
+                                              client.shopName!,
+                                              style: TextStyle(color: primary, fontSize: 10, fontWeight: FontWeight.w600),
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      '${client.phoneNumber}${client.fullAddress.isNotEmpty ? " · ${client.fullAddress}" : ""}',
+                                      style: TextStyle(fontSize: 11, color: textMuted),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              if (hasDebt)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  margin: const EdgeInsets.only(right: 6),
+                                  decoration: BoxDecoration(
+                                    color: Colors.redAccent.withValues(alpha: 0.12),
+                                    borderRadius: BorderRadius.circular(4),
+                                    border: Border.all(color: Colors.redAccent.withValues(alpha: 0.4)),
+                                  ),
+                                  child: Text(
+                                    CurrencyFormatter.format(client.balance, symbol: settings.currencySymbol),
+                                    style: const TextStyle(color: Colors.redAccent, fontSize: 10, fontWeight: FontWeight.bold),
+                                  ),
+                                ),
+                              ElevatedButton(
+                                onPressed: () {
+                                  ref.read(posControllerProvider.notifier).selectClient(client);
+                                  _searchController.clear();
+                                  ref.read(clientSearchQueryProvider.notifier).state = '';
+                                  _focusNode.unfocus();
+                                  setState(() {});
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: primary,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                  minimumSize: const Size(60, 26),
+                                  elevation: 0,
+                                ),
+                                child: const Text('Assign', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ],
     );
   }
 }
