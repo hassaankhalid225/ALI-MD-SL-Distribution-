@@ -71,9 +71,25 @@ class PosController extends StateNotifier<PosCheckoutState> {
     state = state.copyWith(cartItems: newItems);
   }
 
+  void selectCartItem(int? productId) {
+    state = state.copyWith(selectedCartItemId: () => productId);
+  }
+
+  void setTableNumber(String table) {
+    state = state.copyWith(tableNumber: table);
+  }
+
+  void setOrderNotes(String notes) {
+    state = state.copyWith(orderNotes: notes);
+  }
+
   void removeProduct(int productId) {
     final newItems = state.cartItems.where((item) => item.product.id != productId).toList();
-    state = state.copyWith(cartItems: newItems);
+    final newSelectedId = state.selectedCartItemId == productId ? (newItems.isNotEmpty ? newItems.last.product.id : null) : state.selectedCartItemId;
+    state = state.copyWith(
+      cartItems: newItems,
+      selectedCartItemId: () => newSelectedId,
+    );
   }
 
   void selectClient(DBClient client) {
@@ -95,6 +111,9 @@ class PosController extends StateNotifier<PosCheckoutState> {
       cartItems: [],
       selectedClient: () => defaultClient,
       discount: 0.0,
+      selectedCartItemId: () => null,
+      tableNumber: '---',
+      orderNotes: '',
     );
   }
 
@@ -148,7 +167,7 @@ class PosController extends StateNotifier<PosCheckoutState> {
         if (context.mounted && markPending) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Pedido guardado como pendiente: ${savedInvoice.invoiceNumber}'),
+              content: Text('Order saved as pending: ${savedInvoice.invoiceNumber}'),
               backgroundColor: Colors.orange,
             ),
           );
@@ -160,7 +179,7 @@ class PosController extends StateNotifier<PosCheckoutState> {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error al completar la compra: $e'),
+            content: Text('Error completing sale: $e'),
             backgroundColor: Colors.red,
           ),
         );

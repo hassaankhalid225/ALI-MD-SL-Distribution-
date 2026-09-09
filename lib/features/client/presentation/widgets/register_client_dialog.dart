@@ -75,15 +75,15 @@ class _RegisterClientDialogState extends ConsumerState<RegisterClientDialog> {
 
     bool hasError = false;
     if (name.isEmpty) {
-      _nameError = 'El nombre del cliente es obligatorio';
+      _nameError = 'Customer name is required';
       hasError = true;
     }
     if (phone.isEmpty) {
-      _phoneError = 'El telefono es obligatorio';
+      _phoneError = 'Phone number is required';
       hasError = true;
     }
     if (street.isEmpty || streetNum.isEmpty || postal.isEmpty || city.isEmpty || province.isEmpty) {
-      _addressError = 'Calle, número, código postal, ciudad y provincia son obligatorios para la entrega';
+      _addressError = 'Street, number, postal code, city, and province are required for delivery';
       hasError = true;
     }
 
@@ -116,7 +116,7 @@ class _RegisterClientDialogState extends ConsumerState<RegisterClientDialog> {
       if (mounted) {
         Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Cliente registrado: ${newClient.name}')),
+          SnackBar(content: Text('Customer registered: ${newClient.name}')),
         );
       }
     } catch (e) {
@@ -130,28 +130,28 @@ class _RegisterClientDialogState extends ConsumerState<RegisterClientDialog> {
   @override
   Widget build(BuildContext context) {
     return AppBottomSheet(
-      title: 'Registrar Nuevo Cliente',
+      title: 'Register New Customer',
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             AppTextField(
-              label: 'Nombre Completo *',
-              hintText: 'e.g. Juan Perez',
+              label: 'Full Name *',
+              hintText: 'e.g. John Doe',
               controller: _nameController,
               errorText: _nameError,
               autofocus: true,
             ),
             const SizedBox(height: 12),
             AppTextField(
-              label: 'Telefono *',
+              label: 'Phone Number *',
               hintText: 'e.g. 632192245',
               controller: _phoneController,
               errorText: _phoneError,
               keyboardType: TextInputType.phone,
             ),
             const SizedBox(height: 12),
-            Text('Direccion de Entrega *', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Colors.grey[600])),
+            Text('Delivery Address *', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Colors.grey[600])),
             if (_addressError != null)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
@@ -163,16 +163,16 @@ class _RegisterClientDialogState extends ConsumerState<RegisterClientDialog> {
                 Expanded(
                   flex: 2,
                   child: AppTextField(
-                    label: 'Calle *',
-                    hintText: 'Calle rio tajuna',
+                    label: 'Street Name *',
+                    hintText: 'e.g. Main Street',
                     controller: _streetNameController,
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: AppTextField(
-                    label: 'Numero',
-                    hintText: 'n2',
+                    label: 'Street No.',
+                    hintText: 'e.g. 2B',
                     controller: _streetNumberController,
                   ),
                 ),
@@ -183,7 +183,7 @@ class _RegisterClientDialogState extends ConsumerState<RegisterClientDialog> {
               children: [
                 Expanded(
                   child: AppTextField(
-                    label: 'Codigo Postal',
+                    label: 'Postal Code',
                     hintText: '28500',
                     controller: _postalCodeController,
                     keyboardType: TextInputType.number,
@@ -192,8 +192,8 @@ class _RegisterClientDialogState extends ConsumerState<RegisterClientDialog> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: AppTextField(
-                    label: 'Ciudad *',
-                    hintText: 'Arganda del Rey',
+                    label: 'City *',
+                    hintText: 'Madrid',
                     controller: _cityController,
                   ),
                 ),
@@ -201,41 +201,41 @@ class _RegisterClientDialogState extends ConsumerState<RegisterClientDialog> {
             ),
             const SizedBox(height: 12),
             AppTextField(
-              label: 'Provincia',
+              label: 'Province',
               hintText: 'Madrid',
               controller: _provinceController,
             ),
             const SizedBox(height: 12),
             AppTextField(
-              label: 'CIF / NIF',
-              hintText: 'e.g. 35202-1234567-1',
+              label: 'Tax ID / CIF / NIF',
+              hintText: 'e.g. B12345678',
               controller: _cnicController,
-              keyboardType: TextInputType.number,
+              keyboardType: TextInputType.text,
             ),
             const SizedBox(height: 12),
             AppTextField(
-              label: 'Nombre de Negocio',
-              hintText: 'e.g. Khan Traders',
+              label: 'Restaurant / Shop Name',
+              hintText: 'e.g. Döner Kebab',
               controller: _shopNameController,
             ),
             const SizedBox(height: 12),
             AppTextField(
-              label: 'Email (Opcional)',
-              hintText: 'juan@ejemplo.com',
+              label: 'Email (Optional)',
+              hintText: 'john@example.com',
               controller: _emailController,
               keyboardType: TextInputType.emailAddress,
             ),
             const SizedBox(height: 12),
             AppTextField(
-              label: 'Saldo Inicial',
+              label: 'Initial Balance',
               hintText: '0.00',
               controller: _balanceController,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
             ),
             const SizedBox(height: 12),
             AppTextField(
-              label: 'Notas',
-              hintText: 'Notas adicionales...',
+              label: 'Notes',
+              hintText: 'Additional delivery notes...',
               controller: _notesController,
               maxLines: 2,
             ),
@@ -244,12 +244,12 @@ class _RegisterClientDialogState extends ConsumerState<RegisterClientDialog> {
       ),
       actions: [
         AppButton.ghost(
-          label: 'Cancelar',
+          label: 'Cancel',
           onPressed: () => Navigator.of(context).pop(),
         ),
         const SizedBox(width: 8),
         AppButton.primary(
-          label: 'Registrar y Seleccionar',
+          label: 'Register & Select',
           isLoading: _isLoading,
           onPressed: _handleRegister,
         ),

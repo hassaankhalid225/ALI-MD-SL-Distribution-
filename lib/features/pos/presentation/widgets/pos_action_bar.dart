@@ -38,7 +38,7 @@ class _QuickNumpadState extends ConsumerState<QuickNumpad> {
     final posState = ref.read(posControllerProvider);
     if (posState.cartItems.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No hay articulos en el carrito')),
+        const SnackBar(content: Text('No items in cart')),
       );
       return;
     }
@@ -79,7 +79,7 @@ class _QuickNumpadState extends ConsumerState<QuickNumpad> {
                 _chip('Price', _mode == 'price', () => setState(() => _mode = 'price')),
                 const Spacer(),
                 Text(
-                  'Numpad rapido',
+                  'Quick Keypad',
                   style: TextStyle(fontSize: 11, color: isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted),
                 ),
                 const SizedBox(width: 4),
@@ -137,7 +137,7 @@ class _QuickNumpadState extends ConsumerState<QuickNumpad> {
             SizedBox(
               width: double.infinity,
               child: AppButton.primary(
-                label: 'Aplicar',
+                label: 'Apply',
                 icon: const Icon(Icons.check, size: 16),
                 fullWidth: true,
                 onPressed: _apply,

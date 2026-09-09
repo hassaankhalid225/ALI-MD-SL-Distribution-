@@ -91,7 +91,7 @@ class CartItemRow extends ConsumerWidget {
                 onTap: () async {
                   final newPrice = await CalculatorDialog.show(
                     context,
-                    title: 'Nuevo Precio: ${item.product.name}',
+                    title: 'New Price: ${item.product.name}',
                     initialValue: item.overridePrice,
                     isInteger: false,
                   );
@@ -118,7 +118,7 @@ class CartItemRow extends ConsumerWidget {
                 onTap: () async {
                   final newQty = await CalculatorDialog.show(
                     context,
-                    title: 'Cantidad: ${item.product.name}',
+                    title: 'Quantity: ${item.product.name}',
                     initialValue: item.quantity.toDouble(),
                     isInteger: true,
                   );
@@ -162,14 +162,14 @@ class CartItemRow extends ConsumerWidget {
     bool isDark,
   ) {
     // Yellow highlight background for the cart table rows
-    final rowHighlight = const Color(0xFFFFF4C2);
+    const rowHighlight = Color(0xFFFFF4C2);
 
     // Clickable cell for Price override -> instant numpad popup
     Widget priceCell = InkWell(
       onTap: () async {
         final newPrice = await CalculatorDialog.show(
           context,
-          title: 'Modificar Precio: ${item.product.name}',
+          title: 'Modify Price: ${item.product.name}',
           initialValue: item.overridePrice,
           isInteger: false,
         );
@@ -198,7 +198,7 @@ class CartItemRow extends ConsumerWidget {
       onTap: () async {
         final newQty = await CalculatorDialog.show(
           context,
-          title: 'Ajustar Cantidad: ${item.product.name}',
+          title: 'Adjust Quantity: ${item.product.name}',
           initialValue: item.quantity.toDouble(),
           isInteger: true,
         );
@@ -265,7 +265,7 @@ class CartItemRow extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.delete_outline, size: 18, color: AppColors.destructive),
             onPressed: () => posNotifier.removeProduct(item.product.id),
-            tooltip: 'Quitar articulo',
+            tooltip: 'Remove item',
           ),
         ],
       ),

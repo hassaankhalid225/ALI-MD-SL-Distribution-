@@ -50,12 +50,12 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (isMobile) ...[
-              Text('Historial de Pedidos', style: AppTypography.heading(textPrimary).copyWith(fontSize: 20)),
+              Text('Order History', style: AppTypography.heading(textPrimary).copyWith(fontSize: 20)),
               const SizedBox(height: 4),
-              Text('Buscar, revisar y finalizar pedidos pendientes.', style: AppTypography.caption(textMuted)),
+              Text('Search, review, and finalize pending orders.', style: AppTypography.caption(textMuted)),
               const SizedBox(height: 12),
               AppTextField(
-                hintText: 'Buscar por numero, cliente, telefono...',
+                hintText: 'Search by number, customer, phone...',
                 prefixIcon: const Icon(Icons.search, size: 16),
                 onChanged: (val) {
                   ref.read(invoiceSearchQueryProvider.notifier).state = val;
@@ -68,15 +68,15 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Historial de Pedidos', style: AppTypography.heading(textPrimary).copyWith(fontSize: 22)),
+                      Text('Order History', style: AppTypography.heading(textPrimary).copyWith(fontSize: 22)),
                       const SizedBox(height: 4),
-                      Text('Buscar, revisar y finalizar pedidos pendientes y completados.', style: AppTypography.caption(textMuted)),
+                      Text('Search, review, and finalize pending and completed orders.', style: AppTypography.caption(textMuted)),
                     ],
                   ),
                   SizedBox(
                     width: 320,
                     child: AppTextField(
-                      hintText: 'Buscar por numero, ticket, cliente, telefono...',
+                      hintText: 'Search by number, ticket, customer, phone...',
                       prefixIcon: const Icon(Icons.search, size: 16),
                       onChanged: (val) {
                         ref.read(invoiceSearchQueryProvider.notifier).state = val;
@@ -92,7 +92,7 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
             Row(
               children: [
                 FilterChip(
-                  label: Text(_showPendingOnly ? 'Pendientes' : 'Todos'),
+                  label: Text(_showPendingOnly ? 'Pending' : 'All'),
                   selected: _showPendingOnly,
                   onSelected: (selected) {
                     setState(() => _showPendingOnly = selected);
@@ -101,7 +101,7 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  '${invoices.length} pedidos',
+                  '${invoices.length} orders',
                   style: AppTypography.caption(textMuted),
                 ),
               ],
@@ -113,10 +113,10 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
             Expanded(
               child: invoices.isEmpty
                   ? EmptyState(
-                      title: _showPendingOnly ? 'No hay pedidos pendientes' : 'No se encontraron pedidos',
+                      title: _showPendingOnly ? 'No pending orders' : 'No orders found',
                       message: _showPendingOnly
-                          ? 'Todos los pedidos han sido finalizados.'
-                          : 'Los pedidos completados y pendientes apareceran aqui.',
+                          ? 'All orders have been completed and finalized.'
+                          : 'Completed and pending orders will appear here.',
                       icon: Icons.receipt_long_outlined,
                     )
                   : ListView.separated(
@@ -124,7 +124,7 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
                       separatorBuilder: (_, __) => const SizedBox(height: 8),
                       itemBuilder: (context, index) {
                         final invoice = invoices[index];
-                        final clientName = invoice.client?.name ?? 'Cliente General';
+                        final clientName = invoice.client?.name ?? 'General Customer';
                         final itemCount = invoice.items.fold(0, (sum, i) => sum + i.quantity);
                         final isPending = invoice.status == 'pending';
 
@@ -159,13 +159,13 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
                   ),
                 ),
                 AppBadge(
-                  label: isPending ? 'PENDIENTE' : 'COMPLETADO',
+                  label: isPending ? 'PENDING' : 'COMPLETED',
                   variant: isPending ? AppBadgeVariant.warning : AppBadgeVariant.secondary,
                 ),
               ],
             ),
             const SizedBox(height: 6),
-            Text('$clientName \u00b7 $itemCount artculos', style: AppTypography.caption(textMuted)),
+            Text('$clientName \u00b7 $itemCount items', style: AppTypography.caption(textMuted)),
             Text(DateFormatter.formatDateTime(invoice.issueDate), style: AppTypography.caption(textMuted)),
             const SizedBox(height: 8),
             Row(
@@ -183,7 +183,7 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
                   children: [
                     if (isPending) ...[
                       AppButton.outline(
-                        label: 'Reimprimir',
+                        label: 'Reprint',
                         icon: const Icon(Icons.print_outlined, size: 16),
                         onPressed: () {
                           PrinterHelper.showPrintPreview(
@@ -195,13 +195,13 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
                       ),
                       const SizedBox(width: 8),
                       AppButton.primary(
-                        label: 'Finalizar',
+                        label: 'Finalize',
                         icon: const Icon(Icons.check_circle_outline, size: 16),
                         onPressed: () => _finalizeOrder(context, ref, invoice),
                       ),
                     ] else ...[
                       AppButton.outline(
-                        label: 'Reimprimir',
+                        label: 'Reprint',
                         icon: const Icon(Icons.print_outlined, size: 16),
                         onPressed: () {
                           PrinterHelper.showPrintPreview(
@@ -242,14 +242,14 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
                       ),
                       const SizedBox(width: 8),
                       AppBadge(
-                        label: isPending ? 'PENDIENTE' : 'COMPLETADO',
+                        label: isPending ? 'PENDING' : 'COMPLETED',
                         variant: isPending ? AppBadgeVariant.warning : AppBadgeVariant.secondary,
                       ),
                     ],
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Cliente: $clientName \u00b7 $itemCount artculos \u00b7 ${DateFormatter.formatDateTime(invoice.issueDate)}',
+                    'Customer: $clientName \u00b7 $itemCount items \u00b7 ${DateFormatter.formatDateTime(invoice.issueDate)}',
                     style: AppTypography.caption(textMuted),
                   ),
                 ],
@@ -266,7 +266,7 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
             const SizedBox(width: 16),
             if (isPending) ...[
               AppButton.outline(
-                label: 'Reimprimir',
+                label: 'Reprint',
                 icon: const Icon(Icons.print_outlined, size: 16),
                 onPressed: () {
                   PrinterHelper.showPrintPreview(
@@ -278,13 +278,13 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
               ),
               const SizedBox(width: 8),
               AppButton.primary(
-                label: 'Finalizar Pedido',
+                label: 'Finalize Order',
                 icon: const Icon(Icons.check_circle_outline, size: 16),
                 onPressed: () => _finalizeOrder(context, ref, invoice),
               ),
             ] else ...[
               AppButton.outline(
-                label: 'Reimprimir',
+                label: 'Reprint',
                 icon: const Icon(Icons.print_outlined, size: 16),
                 onPressed: () {
                   PrinterHelper.showPrintPreview(
@@ -362,7 +362,7 @@ class FinalizeOrderSheetState extends ConsumerState<FinalizeOrderSheet> {
                 : allProducts.where((p) => p.name.toLowerCase().contains(searchQuery.trim().toLowerCase()) || (p.sku?.toLowerCase().contains(searchQuery.trim().toLowerCase()) ?? false)).toList();
 
             return AlertDialog(
-              title: const Text('Añadir Producto al Pedido', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              title: const Text('Add Product to Order', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               content: SizedBox(
                 width: 400,
                 height: 380,
@@ -371,7 +371,7 @@ class FinalizeOrderSheetState extends ConsumerState<FinalizeOrderSheet> {
                     TextField(
                       autofocus: true,
                       decoration: const InputDecoration(
-                        hintText: 'Buscar producto por nombre o SKU...',
+                        hintText: 'Search product by name or SKU...',
                         prefixIcon: Icon(Icons.search, size: 18),
                         isDense: true,
                         border: OutlineInputBorder(),
@@ -383,7 +383,7 @@ class FinalizeOrderSheetState extends ConsumerState<FinalizeOrderSheet> {
                     const SizedBox(height: 10),
                     Expanded(
                       child: filteredProducts.isEmpty
-                          ? const Center(child: Text('No se encontraron productos', style: TextStyle(fontSize: 12, color: Colors.grey)))
+                          ? const Center(child: Text('No products found', style: TextStyle(fontSize: 12, color: Colors.grey)))
                           : ListView.separated(
                               itemCount: filteredProducts.length,
                               separatorBuilder: (_, __) => const Divider(height: 1),
@@ -392,7 +392,7 @@ class FinalizeOrderSheetState extends ConsumerState<FinalizeOrderSheet> {
                                 return ListTile(
                                   dense: true,
                                   title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                                  subtitle: Text(p.sku != null && p.sku!.isNotEmpty ? 'SKU: ${p.sku}' : 'Precio: €${p.price.toStringAsFixed(2)}'),
+                                  subtitle: Text(p.sku != null && p.sku!.isNotEmpty ? 'SKU: ${p.sku}' : 'Price: €${p.price.toStringAsFixed(2)}'),
                                   trailing: Text('€${p.price.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green)),
                                   onTap: () {
                                     final newItem = DBInvoiceItem(
@@ -421,7 +421,7 @@ class FinalizeOrderSheetState extends ConsumerState<FinalizeOrderSheet> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Cancelar'),
+                  child: const Text('Cancel'),
                 ),
               ],
             );
@@ -454,12 +454,12 @@ class FinalizeOrderSheetState extends ConsumerState<FinalizeOrderSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Finalizar Pedido: ${widget.invoice.invoiceNumber}',
+                        'Finalize Order: ${widget.invoice.invoiceNumber}',
                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 2),
                       const Text(
-                        'Ajuste cantidades, añada productos o desmarque devueltos antes de finalizar.',
+                        'Adjust quantities, add items, or uncheck returned items before finalizing.',
                         style: TextStyle(fontSize: 11, color: Colors.grey),
                       ),
                     ],
@@ -468,7 +468,7 @@ class FinalizeOrderSheetState extends ConsumerState<FinalizeOrderSheet> {
                 ElevatedButton.icon(
                   onPressed: _showAddProductDialog,
                   icon: const Icon(Icons.add, size: 16),
-                  label: const Text('Añadir Producto', style: TextStyle(fontSize: 12)),
+                  label: const Text('Add Item', style: TextStyle(fontSize: 12)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.amber[700],
                     foregroundColor: Colors.white,
@@ -512,7 +512,7 @@ class FinalizeOrderSheetState extends ConsumerState<FinalizeOrderSheet> {
                             enabled: item.keep,
                             keyboardType: TextInputType.number,
                             decoration: const InputDecoration(
-                              labelText: 'Cant.',
+                              labelText: 'Qty',
                               isDense: true,
                               border: OutlineInputBorder(),
                               contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -533,7 +533,7 @@ class FinalizeOrderSheetState extends ConsumerState<FinalizeOrderSheet> {
                             enabled: item.keep,
                             keyboardType: const TextInputType.numberWithOptions(decimal: true),
                             decoration: const InputDecoration(
-                              labelText: 'Precio',
+                              labelText: 'Price',
                               isDense: true,
                               border: OutlineInputBorder(),
                               contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -569,7 +569,7 @@ class FinalizeOrderSheetState extends ConsumerState<FinalizeOrderSheet> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Nuevo Total:', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                const Text('New Total:', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
                 Text(
                   CurrencyFormatter.format(revisedTotal, symbol: settings.currencySymbol),
                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.green),
@@ -583,14 +583,14 @@ class FinalizeOrderSheetState extends ConsumerState<FinalizeOrderSheet> {
               children: [
                 Expanded(
                   child: AppButton.ghost(
-                    label: 'Cancelar',
+                    label: 'Cancel',
                     onPressed: () => Navigator.pop(context),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: AppButton.primary(
-                    label: 'Confirmar y Finalizar',
+                    label: 'Confirm & Finalize',
                     icon: const Icon(Icons.check, size: 16),
                     onPressed: () {
                       final revisedItems = _items
@@ -607,7 +607,7 @@ class FinalizeOrderSheetState extends ConsumerState<FinalizeOrderSheet> {
                       if (revisedItems.isEmpty) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
-                            content: Text('Debe mantener al menos un articulo en la factura'),
+                            content: Text('You must keep at least one item on the order'),
                             backgroundColor: Colors.orange,
                           ),
                         );

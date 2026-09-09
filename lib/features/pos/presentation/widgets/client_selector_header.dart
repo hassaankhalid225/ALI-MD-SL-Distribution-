@@ -160,7 +160,7 @@ class _ClientSelectorHeaderState extends ConsumerState<ClientSelectorHeader> {
                                     borderRadius: BorderRadius.circular(4),
                                   ),
                                   child: const Text(
-                                    'Asignar Cliente a Venta',
+                                    'Assign to Ticket',
                                     style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
                                   ),
                                 ),
@@ -237,14 +237,14 @@ class _ClientSelectorHeaderState extends ConsumerState<ClientSelectorHeader> {
               onPressed: () {
                 ClientHistoryDialog.show(context, selectedClient);
               },
-              tooltip: 'Historial de Pedidos',
+              tooltip: 'Order History',
             ),
             IconButton(
               icon: const Icon(Icons.inbox_outlined, size: 18, color: Colors.amber),
               onPressed: () {
                 PendingSalesDialog.show(context);
               },
-              tooltip: 'Ventas Pendientes',
+              tooltip: 'Pending Sales',
             ),
             IconButton(
               icon: const Icon(Icons.close, size: 16),
@@ -265,7 +265,7 @@ class _ClientSelectorHeaderState extends ConsumerState<ClientSelectorHeader> {
         children: [
           Expanded(
             child:             AppTextField(
-              hintText: 'Buscar por NIE/NIF, telefono o nombre...',
+              hintText: 'Search by Tax ID, phone number, or name...',
               controller: _searchController,
               prefixIcon: const Icon(Icons.search, size: 16),
               onChanged: (val) {

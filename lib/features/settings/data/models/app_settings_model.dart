@@ -20,7 +20,7 @@ class AppSettings {
     this.currencySymbol = '€',
     this.defaultTemplate = 'classic',
     this.themeMode = 'light',
-    this.languageCode = 'es',
+    this.languageCode = 'en',
   });
 
   AppSettings copyWith({
@@ -72,6 +72,6 @@ class AppSettings {
         currencySymbol: json['currencySymbol'] as String? ?? '€',
         defaultTemplate: json['defaultTemplate'] as String? ?? 'classic',
         themeMode: json['themeMode'] as String? ?? 'light',
-        languageCode: json['languageCode'] as String? ?? 'es',
+        languageCode: json['languageCode'] as String? ?? 'en',
       );
 }

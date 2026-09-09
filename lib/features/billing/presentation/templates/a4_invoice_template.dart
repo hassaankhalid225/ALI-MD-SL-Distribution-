@@ -228,12 +228,12 @@ class A4InvoiceTemplate {
                   child: pw.Column(
                     children: [
                       pw.Text(
-                        'Pendiente de Pago: ${CurrencyFormatter.format(invoice.totalAmount, symbol: settings.currencySymbol)}',
+                        'Pending Payment: ${CurrencyFormatter.format(invoice.totalAmount, symbol: settings.currencySymbol)}',
                         style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold),
                       ),
                       pw.SizedBox(height: 1),
                       pw.Text(
-                        'Este importe representa el saldo total pendiente',
+                        'This amount represents the total pending balance',
                         style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey700),
                       ),
                     ],
@@ -259,14 +259,9 @@ class A4InvoiceTemplate {
                       'All expenses and taxes are included in the total.',
                       style: const pw.TextStyle(fontSize: 7),
                     ),
-                    pw.SizedBox(height: 1.5),
+                    pw.SizedBox(height: 2),
                     pw.Text(
-                      '-Inspeccione todos los productos cuidadosamente antes de firmar. Si algo esta roto o falta, anotelo en el recibo. De lo contrario, no nos hacemos responsables.',
-                      style: const pw.TextStyle(fontSize: 7),
-                    ),
-                    pw.SizedBox(height: 1.5),
-                    pw.Text(
-                      '-Please inspect all products carefully before signing. If anything is broken or missing, note it on the receipt. Otherwise, we cannot be held responsible',
+                      '- Please inspect all products carefully before signing. If anything is broken or missing, note it on the receipt. Otherwise, we cannot be held responsible.',
                       style: const pw.TextStyle(fontSize: 7),
                     ),
                   ],

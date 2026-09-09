@@ -33,14 +33,14 @@ class ClientManagementScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (isMobile) ...[
-              Text('Directorio de Clientes', style: AppTypography.heading(textPrimary).copyWith(fontSize: 20)),
+              Text('Customer Directory', style: AppTypography.heading(textPrimary).copyWith(fontSize: 20)),
               const SizedBox(height: 4),
-              Text('Clientes registrados y direcciones de entrega.', style: AppTypography.caption(textMuted)),
+              Text('Registered customers and delivery addresses.', style: AppTypography.caption(textMuted)),
               const SizedBox(height: 12),
               SizedBox(
                 width: double.infinity,
                 child: AppButton.primary(
-                  label: 'Registrar Cliente',
+                  label: 'Register Customer',
                   icon: const Icon(Icons.person_add_outlined, size: 16),
                   fullWidth: true,
                   onPressed: () => RegisterClientDialog.show(context),
@@ -53,13 +53,13 @@ class ClientManagementScreen extends ConsumerWidget {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Directorio de Clientes', style: AppTypography.heading(textPrimary).copyWith(fontSize: 22)),
+                      Text('Customer Directory', style: AppTypography.heading(textPrimary).copyWith(fontSize: 22)),
                       const SizedBox(height: 4),
-                      Text('Clientes registrados, direcciones de entrega y historial.', style: AppTypography.caption(textMuted)),
+                      Text('Registered customers, delivery addresses, and order history.', style: AppTypography.caption(textMuted)),
                     ],
                   ),
                   AppButton.primary(
-                    label: 'Registrar Cliente',
+                    label: 'Register Customer',
                     icon: const Icon(Icons.person_add_outlined, size: 16),
                     onPressed: () => RegisterClientDialog.show(context),
                   ),
@@ -73,8 +73,8 @@ class ClientManagementScreen extends ConsumerWidget {
             Expanded(
               child: clients.isEmpty
                   ? const EmptyState(
-                      title: 'No hay clientes registrados',
-                      message: 'Registre clientes para vincular facturas y mantener el historial.',
+                      title: 'No customers registered',
+                      message: 'Register customers to link invoices and track order history.',
                     )
                   : isMobile
                       ? ListView.separated(
@@ -96,7 +96,7 @@ class ClientManagementScreen extends ConsumerWidget {
                                       ),
                                     if (client.balance != 0)
                                       Text(
-                                        'Saldo: ${CurrencyFormatter.format(client.balance, symbol: settings.currencySymbol)}',
+                                        'Balance: ${CurrencyFormatter.format(client.balance, symbol: settings.currencySymbol)}',
                                         style: AppTypography.caption(
                                           client.balance < 0 ? AppColors.destructive : AppColors.success,
                                         ),

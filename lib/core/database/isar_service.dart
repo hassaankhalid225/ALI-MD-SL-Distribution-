@@ -167,7 +167,7 @@ class LocalDatabaseService {
   }) async {
     final cleanPhone = phoneNumber.trim();
     if (getClientByPhone(cleanPhone) != null) {
-      throw Exception('Un cliente con el numero "$cleanPhone" ya existe.');
+      throw Exception('A customer with the phone number "$cleanPhone" already exists.');
     }
     final newId = _clients.isEmpty ? 1 : (_clients.map((c) => c.id).reduce((a, b) => a > b ? a : b) + 1);
     final client = DBClient(

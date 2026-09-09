@@ -73,11 +73,11 @@ class _PendingSalesDialogState extends ConsumerState<PendingSalesDialog> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
-                        'Ventas Pendientes (Pending Sales)',
+                        'Pending Sales',
                         style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                       ),
                       Text(
-                        'Seleccione una venta pendiente para cargarla al carrito o modificarla',
+                        'Select a pending order to load to ticket or finalize',
                         style: TextStyle(fontSize: 12, color: Colors.grey[600]),
                       ),
                     ],
@@ -96,7 +96,7 @@ class _PendingSalesDialogState extends ConsumerState<PendingSalesDialog> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             child: AppTextField(
-              hintText: 'Buscar venta pendiente por restaurante, cliente, o albarán...',
+              hintText: 'Search pending sales by customer, restaurant, or invoice...',
               prefixIcon: const Icon(Icons.search, size: 16),
               onChanged: (val) => setState(() => _searchQuery = val),
             ),
@@ -115,7 +115,7 @@ class _PendingSalesDialogState extends ConsumerState<PendingSalesDialog> {
                           Icon(Icons.inbox_outlined, size: 48, color: Colors.grey[400]),
                           const SizedBox(height: 12),
                           Text(
-                            _searchQuery.isEmpty ? 'No hay ventas pendientes en este momento' : 'No se encontraron ventas pendientes coincidentes',
+                            _searchQuery.isEmpty ? 'No pending sales at this moment' : 'No matching pending sales found',
                             style: TextStyle(color: Colors.grey[600], fontSize: 13),
                             textAlign: TextAlign.center,
                           ),
@@ -149,7 +149,7 @@ class _PendingSalesDialogState extends ConsumerState<PendingSalesDialog> {
                                   ),
                                   const SizedBox(width: 8),
                                   const AppBadge(
-                                    label: 'PENDIENTE',
+                                    label: 'PENDING',
                                     variant: AppBadgeVariant.warning,
                                   ),
                                   const Spacer(),
@@ -166,7 +166,7 @@ class _PendingSalesDialogState extends ConsumerState<PendingSalesDialog> {
                                   const SizedBox(width: 4),
                                   Expanded(
                                     child: Text(
-                                      '${inv.client?.name ?? "Cliente General"} \u00b7 ${inv.client?.fullAddress ?? ""}',
+                                      '${inv.client?.name ?? "General Customer"} \u00b7 ${inv.client?.fullAddress ?? ""}',
                                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey[800]),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
@@ -199,7 +199,7 @@ class _PendingSalesDialogState extends ConsumerState<PendingSalesDialog> {
                                 mainAxisAlignment: MainAxisAlignment.end,
                                 children: [
                                   AppButton.outline(
-                                    label: 'Ver Albarán',
+                                    label: 'View / Print',
                                     icon: const Icon(Icons.print_outlined, size: 14),
                                     onPressed: () {
                                       PrinterHelper.showPrintPreview(
@@ -211,7 +211,7 @@ class _PendingSalesDialogState extends ConsumerState<PendingSalesDialog> {
                                   ),
                                   const SizedBox(width: 8),
                                   AppButton.outline(
-                                    label: 'Modificar / Finalizar',
+                                    label: 'Edit / Finalize',
                                     icon: const Icon(Icons.edit_outlined, size: 14),
                                     onPressed: () {
                                       showModalBottomSheet(
@@ -224,7 +224,7 @@ class _PendingSalesDialogState extends ConsumerState<PendingSalesDialog> {
                                   ),
                                   const SizedBox(width: 8),
                                   AppButton.primary(
-                                    label: 'Cargar Venta',
+                                    label: 'Load to Ticket',
                                     icon: const Icon(Icons.shopping_cart_outlined, size: 14),
                                     onPressed: () {
                                       _loadInvoiceIntoCart(ref, inv, context);
@@ -265,7 +265,7 @@ class _PendingSalesDialogState extends ConsumerState<PendingSalesDialog> {
 
     Navigator.pop(context);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Venta pendiente cargada al carrito: ${invoice.invoiceNumber}')),
+      SnackBar(content: Text('Pending order loaded to ticket: ${invoice.invoiceNumber}')),
     );
   }
 }

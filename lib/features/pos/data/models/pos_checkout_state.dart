@@ -6,12 +6,18 @@ class PosCheckoutState {
   final DBClient? selectedClient;
   final double discount;
   final double taxRate;
+  final int? selectedCartItemId;
+  final String tableNumber;
+  final String orderNotes;
 
   const PosCheckoutState({
     this.cartItems = const [],
     this.selectedClient,
     this.discount = 0.0,
     this.taxRate = 0.05,
+    this.selectedCartItemId,
+    this.tableNumber = '---',
+    this.orderNotes = '',
   });
 
   double get grossSubtotal => cartItems.fold(0.0, (sum, item) => sum + item.subtotal);
@@ -26,12 +32,18 @@ class PosCheckoutState {
     DBClient? Function()? selectedClient,
     double? discount,
     double? taxRate,
+    int? Function()? selectedCartItemId,
+    String? tableNumber,
+    String? orderNotes,
   }) {
     return PosCheckoutState(
       cartItems: cartItems ?? this.cartItems,
       selectedClient: selectedClient != null ? selectedClient() : this.selectedClient,
       discount: discount ?? this.discount,
       taxRate: taxRate ?? this.taxRate,
+      selectedCartItemId: selectedCartItemId != null ? selectedCartItemId() : this.selectedCartItemId,
+      tableNumber: tableNumber ?? this.tableNumber,
+      orderNotes: orderNotes ?? this.orderNotes,
     );
   }
 }

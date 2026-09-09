@@ -110,7 +110,7 @@ class OrderSummaryCard extends ConsumerWidget {
                 child: SizedBox(
                   height: 42,
                   child: AppButton.outline(
-                    label: 'Cancelar Venta',
+                    label: 'Cancel Sale',
                     icon: const Icon(Icons.cancel_outlined, size: 16),
                     fullWidth: true,
                     onPressed: isCartEmpty
@@ -120,12 +120,12 @@ class OrderSummaryCard extends ConsumerWidget {
                               context: context,
                               backgroundColor: Colors.transparent,
                               builder: (context) => AppBottomSheet(
-                                title: '¿Desea cancelar la venta actual?',
-                                content: const Text('Se borraran todos los productos seleccionados del carrito.'),
+                                title: 'Cancel the current sale?',
+                                content: const Text('All selected products will be cleared from the ticket.'),
                                 actions: [
                                   AppButton.ghost(label: 'NO', onPressed: () => Navigator.pop(context, false)),
                                   const SizedBox(width: 8),
-                                  AppButton.destructive(label: 'SÍ', onPressed: () => Navigator.pop(context, true)),
+                                  AppButton.destructive(label: 'YES', onPressed: () => Navigator.pop(context, true)),
                                 ],
                               ),
                             );
@@ -141,7 +141,7 @@ class OrderSummaryCard extends ConsumerWidget {
                 child: SizedBox(
                   height: 42,
                   child: AppButton.warning(
-                    label: 'Dejar Pendiente',
+                    label: 'Hold Sale (Pending)',
                     icon: const Icon(Icons.pause_circle_outline, size: 16),
                     fullWidth: true,
                     onPressed: isCartEmpty
@@ -151,12 +151,12 @@ class OrderSummaryCard extends ConsumerWidget {
                               context: context,
                               backgroundColor: Colors.transparent,
                               builder: (context) => AppBottomSheet(
-                                title: 'Dejar Pendiente',
-                                content: const Text('El pedido se guardara como pendiente y se despejara la pantalla.'),
+                                title: 'Hold Sale (Pending)',
+                                content: const Text('The order will be saved as pending and the screen cleared.'),
                                 actions: [
                                   AppButton.ghost(label: 'NO', onPressed: () => Navigator.pop(context, false)),
                                   const SizedBox(width: 8),
-                                  AppButton.primary(label: 'SÍ', onPressed: () => Navigator.pop(context, true)),
+                                  AppButton.primary(label: 'YES', onPressed: () => Navigator.pop(context, true)),
                                 ],
                               ),
                             );
@@ -177,7 +177,7 @@ class OrderSummaryCard extends ConsumerWidget {
                 child: SizedBox(
                   height: 42,
                   child: AppButton.outline(
-                    label: 'Finalizar con Factura',
+                    label: 'Finalize w/ Invoice',
                     icon: const Icon(Icons.receipt_long_outlined, size: 16),
                     fullWidth: true,
                     onPressed: isCartEmpty
@@ -191,7 +191,7 @@ class OrderSummaryCard extends ConsumerWidget {
                 child: SizedBox(
                   height: 42,
                   child: AppButton.primary(
-                    label: 'Finalizar Venta',
+                    label: 'Finalize Sale',
                     icon: const Icon(Icons.print_outlined, size: 16),
                     fullWidth: true,
                     onPressed: isCartEmpty

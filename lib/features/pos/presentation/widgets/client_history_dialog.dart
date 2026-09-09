@@ -88,7 +88,7 @@ class _ClientHistoryDialogState extends ConsumerState<ClientHistoryDialog> {
                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                       ),
                       Text(
-                        'Teléfono: ${widget.client.phoneNumber} \u00b7 ${widget.client.fullAddress}',
+                        'Phone: ${widget.client.phoneNumber} \u00b7 ${widget.client.fullAddress}',
                         style: TextStyle(fontSize: 12, color: Colors.grey[600]),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -122,11 +122,11 @@ class _ClientHistoryDialogState extends ConsumerState<ClientHistoryDialog> {
                       spacing: 16,
                       runSpacing: 6,
                       children: [
-                        _profileItem('Población', widget.client.city.isEmpty ? 'N/A' : widget.client.city),
-                        _profileItem('Código Postal', widget.client.postalCode.isEmpty ? 'N/A' : widget.client.postalCode),
-                        _profileItem('Dirección', widget.client.fullAddress.isEmpty ? 'N/A' : widget.client.fullAddress),
-                        _profileItem('Teléfono 1', widget.client.phoneNumber.isEmpty ? 'N/A' : widget.client.phoneNumber),
-                        _profileItem('Documento', (widget.client.cnic ?? '').isEmpty ? 'N/A' : widget.client.cnic!),
+                        _profileItem('City', widget.client.city.isEmpty ? 'N/A' : widget.client.city),
+                        _profileItem('Postal Code', widget.client.postalCode.isEmpty ? 'N/A' : widget.client.postalCode),
+                        _profileItem('Address', widget.client.fullAddress.isEmpty ? 'N/A' : widget.client.fullAddress),
+                        _profileItem('Phone', widget.client.phoneNumber.isEmpty ? 'N/A' : widget.client.phoneNumber),
+                        _profileItem('Tax ID / NIE', (widget.client.cnic ?? '').isEmpty ? 'N/A' : widget.client.cnic!),
                       ],
                     ),
                   ],
@@ -136,14 +136,14 @@ class _ClientHistoryDialogState extends ConsumerState<ClientHistoryDialog> {
           ),
           const Divider(height: 1),
 
-          // Tabs: Facturas / Tickets
+          // Tabs: Invoices / Tickets
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Row(
               children: [
-                _tabButton('Todos', 0),
+                _tabButton('All', 0),
                 const SizedBox(width: 8),
-                _tabButton('Facturas', 1),
+                _tabButton('Invoices', 1),
                 const SizedBox(width: 8),
                 _tabButton('Tickets', 2),
               ],
@@ -155,7 +155,7 @@ class _ClientHistoryDialogState extends ConsumerState<ClientHistoryDialog> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             child: AppTextField(
-              hintText: 'Buscar por albarán, ticket o producto comprados...',
+              hintText: 'Search by invoice, ticket, or purchased items...',
               prefixIcon: const Icon(Icons.search, size: 16),
               onChanged: (val) => setState(() => _searchQuery = val),
             ),
@@ -174,7 +174,7 @@ class _ClientHistoryDialogState extends ConsumerState<ClientHistoryDialog> {
                           Icon(Icons.history, size: 48, color: Colors.grey[400]),
                           const SizedBox(height: 12),
                           Text(
-                            _searchQuery.isEmpty ? 'No hay pedidos anteriores registrados para este cliente' : 'No se encontraron pedidos coincidentes',
+                            _searchQuery.isEmpty ? 'No previous orders found for this customer' : 'No matching orders found',
                             style: TextStyle(color: Colors.grey[600], fontSize: 13),
                             textAlign: TextAlign.center,
                           ),
@@ -205,7 +205,7 @@ class _ClientHistoryDialogState extends ConsumerState<ClientHistoryDialog> {
                               ),
                               const SizedBox(width: 8),
                               AppBadge(
-                                label: isPending ? 'PENDIENTE' : 'COMPLETADO',
+                                label: isPending ? 'PENDING' : 'COMPLETED',
                                 variant: isPending ? AppBadgeVariant.warning : AppBadgeVariant.secondary,
                               ),
                               const Spacer(),
@@ -227,7 +227,7 @@ class _ClientHistoryDialogState extends ConsumerState<ClientHistoryDialog> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   const Text(
-                                    'Productos comprados anteriormente:',
+                                    'Items previously purchased:',
                                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                                   ),
                                   const SizedBox(height: 6),
@@ -256,7 +256,7 @@ class _ClientHistoryDialogState extends ConsumerState<ClientHistoryDialog> {
                                     mainAxisAlignment: MainAxisAlignment.end,
                                     children: [
                                       AppButton.outline(
-                                        label: 'Reimprimir / Ver',
+                                        label: 'Reprint / View',
                                         icon: const Icon(Icons.print_outlined, size: 14),
                                         onPressed: () {
                                           PrinterHelper.showPrintPreview(
@@ -268,7 +268,7 @@ class _ClientHistoryDialogState extends ConsumerState<ClientHistoryDialog> {
                                       ),
                                       const SizedBox(width: 8),
                                       AppButton.primary(
-                                        label: 'Cargar al Carrito',
+                                        label: 'Load to Ticket',
                                         icon: const Icon(Icons.shopping_cart_outlined, size: 14),
                                         onPressed: () {
                                           final posNotifier = ref.read(posControllerProvider.notifier);
@@ -288,7 +288,7 @@ class _ClientHistoryDialogState extends ConsumerState<ClientHistoryDialog> {
 
                                           Navigator.pop(context);
                                           ScaffoldMessenger.of(context).showSnackBar(
-                                            SnackBar(content: Text('Productos cargados al carrito para ${widget.client.name}')),
+                                            SnackBar(content: Text('Items loaded to ticket for ${widget.client.name}')),
                                           );
                                         },
                                       ),

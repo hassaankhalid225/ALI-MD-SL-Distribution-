@@ -136,7 +136,7 @@ class AppLocalizations {
   };
 
   String translate(String key) {
-    return _localizedValues[languageCode]?[key] ?? _localizedValues['es']?[key] ?? key;
+    return _localizedValues[languageCode]?[key] ?? _localizedValues['en']?[key] ?? _localizedValues['es']?[key] ?? key;
   }
 }
 

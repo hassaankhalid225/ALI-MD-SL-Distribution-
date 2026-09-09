@@ -56,12 +56,12 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Gestión de Pagos y Cuentas por Cobrar',
+                      'Payment & Receivables Management',
                       style: AppTypography.heading(textPrimary).copyWith(fontSize: isMobile ? 18 : 22),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Control de saldos pendientes de clientes y registro de cobros.',
+                      'Track customer outstanding balances and record collections.',
                       style: AppTypography.caption(textMuted),
                     ),
                   ],
@@ -70,7 +70,7 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
                   SizedBox(
                     width: 320,
                     child: AppTextField(
-                      hintText: 'Buscar por cliente, telefono, tienda...',
+                      hintText: 'Search by customer, phone, restaurant...',
                       prefixIcon: const Icon(Icons.search, size: 16),
                       onChanged: (val) => setState(() => _searchQuery = val),
                     ),
@@ -80,7 +80,7 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
             if (isMobile) ...[
               const SizedBox(height: 12),
               AppTextField(
-                hintText: 'Buscar por cliente, telefono, tienda...',
+                hintText: 'Search by customer, phone, restaurant...',
                 prefixIcon: const Icon(Icons.search, size: 16),
                 onChanged: (val) => setState(() => _searchQuery = val),
               ),
@@ -108,7 +108,7 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'SALDO TOTAL PENDIENTE DE CLIENTES',
+                          'TOTAL CUSTOMER OUTSTANDING BALANCE',
                           style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: textMuted),
                         ),
                         const SizedBox(height: 2),
@@ -124,7 +124,7 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
                     ),
                   ),
                   FilterChip(
-                    label: Text(_showOnlyPending ? 'Solo Con Deuda' : 'Todos Los Clientes'),
+                    label: Text(_showOnlyPending ? 'With Debt Only' : 'All Customers'),
                     selected: _showOnlyPending,
                     onSelected: (selected) {
                       setState(() => _showOnlyPending = selected);
@@ -141,9 +141,9 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
             // Client Payments List
             Expanded(
               child: filteredClients.isEmpty
-                  ? EmptyState(
-                      title: _showOnlyPending ? 'No hay clientes con saldo pendiente' : 'No se encontraron clientes',
-                      message: 'Todos los cobros de clientes estan al dia.',
+                  ? const EmptyState(
+                      title: 'No matching customers found',
+                      message: 'All customer payments are up to date.',
                       icon: Icons.payments_outlined,
                     )
                   : ListView.separated(
@@ -206,7 +206,7 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
                                       crossAxisAlignment: CrossAxisAlignment.end,
                                       children: [
                                         Text(
-                                          'Pendiente',
+                                          'Pending',
                                           style: AppTypography.caption(textMuted).copyWith(fontSize: 10),
                                         ),
                                         Text(
@@ -226,19 +226,19 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
-                                      'Pedidos Pendientes: ${pendingInvoices.length}  |  Total Histórico: ${clientInvoices.length}',
+                                      'Pending Orders: ${pendingInvoices.length}  |  Total Orders: ${clientInvoices.length}',
                                       style: AppTypography.caption(textMuted),
                                     ),
                                     Row(
                                       children: [
                                         AppButton.outline(
-                                          label: 'Ajustar Saldo',
+                                          label: 'Adjust Balance',
                                           icon: const Icon(Icons.edit_note, size: 14),
                                           onPressed: () => _showAdjustBalanceDialog(context, client),
                                         ),
                                         const SizedBox(width: 8),
                                         AppButton.primary(
-                                          label: 'Registrar Pago',
+                                          label: 'Record Payment',
                                           icon: const Icon(Icons.payment, size: 14),
                                           onPressed: () => _showRecordPaymentDialog(context, client),
                                         ),
@@ -262,7 +262,7 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
   void _showRecordPaymentDialog(BuildContext context, DBClient client) {
     final settings = ref.read(settingsProvider);
     final amountController = TextEditingController();
-    String paymentMethod = 'Efectivo';
+    String paymentMethod = 'Cash';
     final noteController = TextEditingController();
 
     showDialog(
@@ -271,7 +271,7 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
         return StatefulBuilder(
           builder: (context, setModalState) {
             return AlertDialog(
-              title: Text('Registrar Pago de ${client.name}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              title: Text('Record Payment for ${client.name}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               content: SizedBox(
                 width: 360,
                 child: Column(
@@ -287,7 +287,7 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Saldo Actual Pendiente:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                          const Text('Current Pending Balance:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                           Text(
                             CurrencyFormatter.format(client.balance, symbol: settings.currencySymbol),
                             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.redAccent),
@@ -301,7 +301,7 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
                       autofocus: true,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       decoration: const InputDecoration(
-                        labelText: 'Monto Recibido (€)',
+                        labelText: 'Amount Received (€)',
                         border: OutlineInputBorder(),
                         isDense: true,
                         prefixIcon: Icon(Icons.euro, size: 18),
@@ -311,14 +311,14 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
                     DropdownButtonFormField<String>(
                       initialValue: paymentMethod,
                       decoration: const InputDecoration(
-                        labelText: 'Metodo de Pago',
+                        labelText: 'Payment Method',
                         border: OutlineInputBorder(),
                         isDense: true,
                       ),
                       items: const [
-                        DropdownMenuItem(value: 'Efectivo', child: Text('Efectivo (Cash)')),
-                        DropdownMenuItem(value: 'Tarjeta', child: Text('Tarjeta (Card)')),
-                        DropdownMenuItem(value: 'Transferencia', child: Text('Transferencia Bancaria')),
+                        DropdownMenuItem(value: 'Cash', child: Text('Cash')),
+                        DropdownMenuItem(value: 'Card', child: Text('Card')),
+                        DropdownMenuItem(value: 'Bank Transfer', child: Text('Bank Transfer')),
                       ],
                       onChanged: (val) {
                         if (val != null) setModalState(() => paymentMethod = val);
@@ -328,7 +328,7 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
                     TextField(
                       controller: noteController,
                       decoration: const InputDecoration(
-                        labelText: 'Nota / Referencia (Opcional)',
+                        labelText: 'Note / Reference (Optional)',
                         border: OutlineInputBorder(),
                         isDense: true,
                       ),
@@ -339,14 +339,14 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Cancelar'),
+                  child: const Text('Cancel'),
                 ),
                 ElevatedButton.icon(
                   onPressed: () async {
                     final amt = double.tryParse(amountController.text);
                     if (amt == null || amt <= 0) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Ingrese un monto valido'), backgroundColor: Colors.orange),
+                        const SnackBar(content: Text('Please enter a valid amount'), backgroundColor: Colors.orange),
                       );
                       return;
                     }
@@ -357,14 +357,14 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
                       Navigator.pop(context);
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: Text('Pago de €${amt.toStringAsFixed(2)} registrado para ${client.name}'),
+                          content: Text('Payment of €${amt.toStringAsFixed(2)} recorded for ${client.name}'),
                           backgroundColor: Colors.green,
                         ),
                       );
                     }
                   },
                   icon: const Icon(Icons.check, size: 16),
-                  label: const Text('Confirmar Pago'),
+                  label: const Text('Confirm Payment'),
                   style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
                 ),
               ],
@@ -383,14 +383,14 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: Text('Ajustar Saldo de ${client.name}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          title: Text('Adjust Balance for ${client.name}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           content: SizedBox(
             width: 320,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Text(
-                  'Ingrese el nuevo saldo total pendiente para este cliente:',
+                  'Enter new total outstanding balance for this customer:',
                   style: TextStyle(fontSize: 12, color: Colors.grey),
                 ),
                 const SizedBox(height: 12),
@@ -399,7 +399,7 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
                   autofocus: true,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   decoration: InputDecoration(
-                    labelText: 'Nuevo Saldo (${settings.currencySymbol})',
+                    labelText: 'New Balance (${settings.currencySymbol})',
                     border: const OutlineInputBorder(),
                     isDense: true,
                   ),
@@ -410,31 +410,23 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancelar'),
+              child: const Text('Cancel'),
             ),
             ElevatedButton(
               onPressed: () async {
                 final newBal = double.tryParse(balanceController.text);
-                if (newBal == null || newBal < 0) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Ingrese un saldo valido'), backgroundColor: Colors.orange),
-                  );
-                  return;
-                }
+                if (newBal == null) return;
                 final db = ref.read(dbServiceProvider);
                 await db.updateClientBalance(client.id, newBal);
                 setState(() {});
                 if (context.mounted) {
                   Navigator.pop(context);
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Saldo actualizado a €${newBal.toStringAsFixed(2)}'),
-                      backgroundColor: Colors.green,
-                    ),
+                    SnackBar(content: Text('Balance updated for ${client.name}')),
                   );
                 }
               },
-              child: const Text('Guardar'),
+              child: const Text('Save Balance'),
             ),
           ],
         );

@@ -22,13 +22,13 @@ class PosDashboardScreen extends ConsumerWidget {
       return _MobileLayout(isDark: isDark, border: border);
     }
 
-    // Actions
-    void onF1() => ref.read(posControllerProvider.notifier).commitCheckout(context, markPending: true);
-    void onF2() => ref.read(posControllerProvider.notifier).commitCheckout(context, templateStyle: 'thermal');
-    void onF3() => ref.read(posControllerProvider.notifier).commitCheckout(context, templateStyle: 'classic');
-    void onF5() => ref.read(posControllerProvider.notifier).clearCart();
+    final posNotifier = ref.read(posControllerProvider.notifier);
 
-    // Desktop POS (16:9 touch-terminal layout)
+    void onF1() => posNotifier.commitCheckout(context, markPending: true);
+    void onF2() => posNotifier.commitCheckout(context, templateStyle: 'thermal');
+    void onF3() => posNotifier.commitCheckout(context, templateStyle: 'classic');
+    void onF5() => posNotifier.clearCart();
+
     return Scaffold(
       body: CallbackShortcuts(
         bindings: {
@@ -39,49 +39,43 @@ class PosDashboardScreen extends ConsumerWidget {
         },
         child: Focus(
           autofocus: true,
-          child: Column(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: 8),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Row(
-                  children: [
-                    _ShortcutHint('F1', 'Dejar Pendiente', onTap: onF1),
-                    const SizedBox(width: 10),
-                    _ShortcutHint('F2', 'Finalizar Venta', onTap: onF2),
-                    const SizedBox(width: 10),
-                    _ShortcutHint('F3', 'Finalizar con Factura', onTap: onF3),
-                    const SizedBox(width: 10),
-                    _ShortcutHint('F5', 'Cancelar Venta', onTap: onF5),
-                  ],
-                ),
+              // LEFT: Modern Cart Panel (flex: 4)
+              const Expanded(
+                flex: 4,
+                child: CartPanel(),
               ),
-              const SizedBox(height: 6),
-              Divider(height: 1, color: border),
+              VerticalDivider(thickness: 1, width: 1, color: border),
+
+              // RIGHT: Top Shortcuts Bar + CategoryBar + ProductGrid (flex: 6)
               Expanded(
-                child: Row(
+                flex: 6,
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // LEFT: Cart panel (cart table + numpad + actions bottom-left)
-                    const Expanded(
-                      flex: 4,
-                      child: CartPanel(),
-                    ),
-                    VerticalDivider(thickness: 1, width: 1, color: border),
-                    // RIGHT: Categories + Products grid (touch terminal)
-                    Expanded(
-                      flex: 6,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                    // Top Shortcut Action Strip (moved above catalog as indicated in Image 1 arrow)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      child: Row(
                         children: [
-                          const SizedBox(height: 6),
-                          const CategoryBar(),
-                          const SizedBox(height: 6),
-                          Divider(height: 1, color: border),
-                          const Expanded(child: ProductGrid()),
+                          _ShortcutHint('F1', 'Hold Sale', onTap: onF1),
+                          const SizedBox(width: 8),
+                          _ShortcutHint('F2', 'Finalize Sale', onTap: onF2),
+                          const SizedBox(width: 8),
+                          _ShortcutHint('F3', 'Finalize w/ Invoice', onTap: onF3),
+                          const SizedBox(width: 8),
+                          _ShortcutHint('F5', 'Cancel Sale', onTap: onF5),
                         ],
                       ),
                     ),
+                    Divider(height: 1, color: border),
+                    const SizedBox(height: 6),
+                    const CategoryBar(),
+                    const SizedBox(height: 6),
+                    Divider(height: 1, color: border),
+                    const Expanded(child: ProductGrid()),
                   ],
                 ),
               ),
@@ -106,7 +100,7 @@ class _ShortcutHint extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(6),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
           color: isDark ? AppColors.darkSecondary : AppColors.lightSecondary,
           borderRadius: BorderRadius.circular(6),
@@ -116,7 +110,7 @@ class _ShortcutHint extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
               decoration: BoxDecoration(
                 color: (isDark ? AppColors.darkPrimary : AppColors.lightPrimary).withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(4),
@@ -138,8 +132,9 @@ class _ShortcutHint extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                fontSize: 10,
-                color: isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted,
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
               ),
             ),
           ],
@@ -148,6 +143,7 @@ class _ShortcutHint extends StatelessWidget {
     );
   }
 }
+
 
 class _MobileLayout extends ConsumerWidget {
   final bool isDark;
