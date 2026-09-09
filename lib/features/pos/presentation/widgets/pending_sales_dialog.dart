@@ -14,14 +14,31 @@ import '../../../billing/presentation/screens/invoice_history_screen.dart';
 import '../controllers/pos_controller.dart';
 
 class PendingSalesDialog extends ConsumerStatefulWidget {
-  const PendingSalesDialog({super.key});
+  final bool isDialog;
+
+  const PendingSalesDialog({super.key, this.isDialog = false});
 
   static Future<void> show(BuildContext context) {
-    return showModalBottomSheet(
+    final screenWidth = MediaQuery.of(context).size.width;
+    if (screenWidth < 800) {
+      return showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (context) => const PendingSalesDialog(isDialog: false),
+      );
+    }
+    return showDialog(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => const PendingSalesDialog(),
+      barrierDismissible: true,
+      builder: (context) => const Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+        child: SizedBox(
+          width: 760,
+          child: PendingSalesDialog(isDialog: true),
+        ),
+      ),
     );
   }
 
@@ -50,11 +67,16 @@ class _PendingSalesDialogState extends ConsumerState<PendingSalesDialog> {
           }).toList();
 
     return Container(
-      height: MediaQuery.of(context).size.height * 0.85,
-      margin: const EdgeInsets.only(top: 20),
+      height: widget.isDialog ? 640 : MediaQuery.of(context).size.height * 0.85,
+      margin: EdgeInsets.only(top: widget.isDialog ? 0 : 20),
       decoration: BoxDecoration(
         color: Theme.of(context).scaffoldBackgroundColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: widget.isDialog
+            ? BorderRadius.circular(16)
+            : const BorderRadius.vertical(top: Radius.circular(16)),
+        border: widget.isDialog
+            ? Border.all(color: Theme.of(context).dividerColor, width: 1.0)
+            : null,
       ),
       child: Column(
         children: [
@@ -214,12 +236,7 @@ class _PendingSalesDialogState extends ConsumerState<PendingSalesDialog> {
                                     label: 'Edit / Finalize',
                                     icon: const Icon(Icons.edit_outlined, size: 14),
                                     onPressed: () {
-                                      showModalBottomSheet(
-                                        context: context,
-                                        isScrollControlled: true,
-                                        backgroundColor: Colors.transparent,
-                                        builder: (ctx) => FinalizeOrderSheet(invoice: inv),
-                                      );
+                                      FinalizeOrderSheet.show(context, inv);
                                     },
                                   ),
                                   const SizedBox(width: 8),

@@ -73,12 +73,23 @@ final productCatalogProvider = StateNotifierProvider<ProductNotifier, List<DBPro
   return ProductNotifier(ref);
 });
 
+final productSearchQueryProvider = StateProvider<String>((ref) => '');
+
 final filteredProductCatalogProvider = Provider<List<DBProduct>>((ref) {
   final products = ref.watch(productCatalogProvider);
   final selectedCatId = ref.watch(selectedCategoryProvider);
+  final query = ref.watch(productSearchQueryProvider).trim().toLowerCase();
 
-  if (selectedCatId == null) {
-    return products;
+  var list = products;
+  if (selectedCatId != null) {
+    list = list.where((p) => p.category?.id == selectedCatId).toList();
   }
-  return products.where((p) => p.category?.id == selectedCatId).toList();
+  if (query.isNotEmpty) {
+    list = list.where((p) =>
+      p.name.toLowerCase().contains(query) ||
+      (p.sku?.toLowerCase().contains(query) ?? false) ||
+      (p.company?.toLowerCase().contains(query) ?? false)
+    ).toList();
+  }
+  return list;
 });

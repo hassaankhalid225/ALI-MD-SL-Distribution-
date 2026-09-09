@@ -17,6 +17,7 @@ class AppTextField extends StatelessWidget {
   final bool readOnly;
   final VoidCallback? onTap;
   final int? maxLines;
+  final FocusNode? focusNode;
 
   const AppTextField({
     super.key,
@@ -33,6 +34,7 @@ class AppTextField extends StatelessWidget {
     this.readOnly = false,
     this.onTap,
     this.maxLines,
+    this.focusNode,
   });
 
   @override
@@ -54,6 +56,7 @@ class AppTextField extends StatelessWidget {
         ],
         TextField(
           controller: controller,
+          focusNode: focusNode,
           onChanged: onChanged,
           onSubmitted: onSubmitted,
           autofocus: autofocus,

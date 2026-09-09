@@ -16,14 +16,31 @@ import '../controllers/pos_controller.dart';
 class ClientHistoryDialog extends ConsumerStatefulWidget {
   final DBClient client;
 
-  const ClientHistoryDialog({super.key, required this.client});
+  final bool isDialog;
+
+  const ClientHistoryDialog({super.key, required this.client, this.isDialog = false});
 
   static Future<void> show(BuildContext context, DBClient client) {
-    return showModalBottomSheet(
+    final screenWidth = MediaQuery.of(context).size.width;
+    if (screenWidth < 800) {
+      return showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (context) => ClientHistoryDialog(client: client, isDialog: false),
+      );
+    }
+    return showDialog(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => ClientHistoryDialog(client: client),
+      barrierDismissible: true,
+      builder: (context) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+        child: SizedBox(
+          width: 760,
+          child: ClientHistoryDialog(client: client, isDialog: true),
+        ),
+      ),
     );
   }
 
@@ -61,11 +78,16 @@ class _ClientHistoryDialogState extends ConsumerState<ClientHistoryDialog> {
           }).toList();
 
     return Container(
-      height: MediaQuery.of(context).size.height * 0.88,
-      margin: const EdgeInsets.only(top: 20),
+      height: widget.isDialog ? 640 : MediaQuery.of(context).size.height * 0.88,
+      margin: EdgeInsets.only(top: widget.isDialog ? 0 : 20),
       decoration: BoxDecoration(
         color: Theme.of(context).scaffoldBackgroundColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: widget.isDialog
+            ? BorderRadius.circular(16)
+            : const BorderRadius.vertical(top: Radius.circular(16)),
+        border: widget.isDialog
+            ? Border.all(color: Theme.of(context).dividerColor, width: 1.0)
+            : null,
       ),
       child: Column(
         children: [

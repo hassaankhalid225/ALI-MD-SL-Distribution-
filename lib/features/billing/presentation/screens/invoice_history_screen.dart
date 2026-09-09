@@ -302,18 +302,38 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
   }
 
   void _finalizeOrder(BuildContext context, WidgetRef ref, DBInvoice pendingInvoice) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => FinalizeOrderSheet(invoice: pendingInvoice),
-    );
+    FinalizeOrderSheet.show(context, pendingInvoice);
   }
 }
 
 class FinalizeOrderSheet extends ConsumerStatefulWidget {
   final DBInvoice invoice;
-  const FinalizeOrderSheet({super.key, required this.invoice});
+  final bool isDialog;
+  const FinalizeOrderSheet({super.key, required this.invoice, this.isDialog = false});
+
+  static Future<void> show(BuildContext context, DBInvoice invoice) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    if (screenWidth < 800) {
+      return showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (ctx) => FinalizeOrderSheet(invoice: invoice, isDialog: false),
+      );
+    }
+    return showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (context) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+        child: SizedBox(
+          width: 760,
+          child: FinalizeOrderSheet(invoice: invoice, isDialog: true),
+        ),
+      ),
+    );
+  }
 
   @override
   ConsumerState<FinalizeOrderSheet> createState() => FinalizeOrderSheetState();
@@ -438,10 +458,10 @@ class FinalizeOrderSheetState extends ConsumerState<FinalizeOrderSheet> {
 
     return Container(
       height: MediaQuery.of(context).size.height * 0.85,
-      margin: const EdgeInsets.only(top: 30),
+      margin: widget.isDialog ? EdgeInsets.zero : const EdgeInsets.only(top: 30),
       decoration: BoxDecoration(
         color: Theme.of(context).scaffoldBackgroundColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: widget.isDialog ? BorderRadius.circular(16) : const BorderRadius.vertical(top: Radius.circular(16)),
       ),
       child: Column(
         children: [

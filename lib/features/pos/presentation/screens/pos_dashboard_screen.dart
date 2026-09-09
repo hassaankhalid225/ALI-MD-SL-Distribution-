@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/extensions/build_context_extensions.dart';
+import '../../../product/presentation/controllers/product_controller.dart';
 import '../widgets/category_bar.dart';
 import '../widgets/product_grid.dart';
 import '../widgets/cart_panel.dart';
@@ -71,6 +72,8 @@ class PosDashboardScreen extends ConsumerWidget {
                       ),
                     ),
                     Divider(height: 1, color: border),
+                    const SizedBox(height: 6),
+                    const ProductSearchBar(),
                     const SizedBox(height: 6),
                     const CategoryBar(),
                     const SizedBox(height: 6),
@@ -162,6 +165,8 @@ class _MobileLayout extends ConsumerWidget {
         body: Column(
           children: [
             const SizedBox(height: 8),
+            const ProductSearchBar(),
+            const SizedBox(height: 6),
             const CategoryBar(),
             const SizedBox(height: 8),
             Divider(height: 1, color: border),
@@ -197,6 +202,83 @@ class _MobileLayout extends ConsumerWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class ProductSearchBar extends ConsumerStatefulWidget {
+  const ProductSearchBar({super.key});
+
+  @override
+  ConsumerState<ProductSearchBar> createState() => _ProductSearchBarState();
+}
+
+class _ProductSearchBarState extends ConsumerState<ProductSearchBar> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: ref.read(productSearchQueryProvider));
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
+    final border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+    final textMuted = isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted;
+    final primary = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
+
+    return Container(
+      height: 36,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: TextField(
+        controller: _controller,
+        onChanged: (val) {
+          ref.read(productSearchQueryProvider.notifier).state = val;
+          setState(() {});
+        },
+        decoration: InputDecoration(
+          hintText: 'Search product or scan barcode...',
+          hintStyle: TextStyle(fontSize: 12, color: textMuted),
+          prefixIcon: Icon(Icons.search, size: 17, color: textMuted),
+          suffixIcon: _controller.text.isNotEmpty
+              ? IconButton(
+                  icon: const Icon(Icons.clear, size: 15),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                  onPressed: () {
+                    _controller.clear();
+                    ref.read(productSearchQueryProvider.notifier).state = '';
+                    setState(() {});
+                  },
+                )
+              : null,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          isDense: true,
+          filled: true,
+          fillColor: isDark ? AppColors.darkCard : AppColors.lightCard,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: BorderSide(color: border),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: BorderSide(color: border),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: BorderSide(color: primary, width: 1.2),
+          ),
+        ),
+        style: const TextStyle(fontSize: 12),
       ),
     );
   }

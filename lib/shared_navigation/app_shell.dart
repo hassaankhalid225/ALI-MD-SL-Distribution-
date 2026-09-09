@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../core/database/isar_service.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_typography.dart';
 import '../core/extensions/build_context_extensions.dart';
@@ -214,6 +215,7 @@ class AppShell extends ConsumerWidget {
                         _buildDesktopNavItem(
                           icon: Icons.receipt_long_outlined,
                           label: 'Invoices',
+                          badgeCount: ref.watch(dbServiceProvider).getPendingInvoices().length,
                           isSelected: selectedIndex == 5,
                           onTap: () => _onDestinationSelected(context, 5),
                           isDark: isDark,
@@ -222,6 +224,23 @@ class AppShell extends ConsumerWidget {
                     ),
                   ),
                 ),
+
+                // Theme Mode Quick Toggle (Light / Dark)
+                IconButton(
+                  icon: Icon(
+                    isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                    size: 19,
+                    color: isDark ? Colors.amber : textPrimary,
+                  ),
+                  tooltip: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
+                  onPressed: () {
+                    final nextMode = isDark ? 'light' : 'dark';
+                    ref.read(settingsProvider.notifier).updateSettings(
+                      settings.copyWith(themeMode: nextMode),
+                    );
+                  },
+                ),
+                const SizedBox(width: 4),
 
                 // Settings Button
                 InkWell(
@@ -263,6 +282,7 @@ class AppShell extends ConsumerWidget {
     required bool isSelected,
     required VoidCallback onTap,
     required bool isDark,
+    int? badgeCount,
   }) {
     final primary = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
     final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
@@ -298,6 +318,24 @@ class AppShell extends ConsumerWidget {
                 color: isSelected ? primary : textPrimary,
               ),
             ),
+            if (badgeCount != null && badgeCount > 0) ...[
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                decoration: BoxDecoration(
+                  color: Colors.amber,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '$badgeCount',
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black,
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
