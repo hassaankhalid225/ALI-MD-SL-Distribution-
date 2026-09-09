@@ -42,16 +42,16 @@ class PosDashboardScreen extends ConsumerWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // LEFT: Modern Cart Panel (flex: 4)
+              // LEFT HALF: Calculation & Cart (50% split)
               const Expanded(
-                flex: 4,
+                flex: 1,
                 child: CartPanel(),
               ),
               VerticalDivider(thickness: 1, width: 1, color: border),
 
-              // RIGHT: Top Shortcuts Bar + CategoryBar + ProductGrid (flex: 6)
+              // RIGHT HALF: Top Shortcuts Bar + CategoryBar + ProductGrid (50% split)
               Expanded(
-                flex: 6,
+                flex: 1,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -165,11 +165,11 @@ class _MobileLayout extends ConsumerWidget {
             const CategoryBar(),
             const SizedBox(height: 8),
             Divider(height: 1, color: border),
-            Expanded(
+            const Expanded(
               child: TabBarView(
                 children: [
-                  const ProductGrid(),
-                  const CartPanel(showBorder: false),
+                  ProductGrid(),
+                  CartPanel(showBorder: false),
                 ],
               ),
             ),

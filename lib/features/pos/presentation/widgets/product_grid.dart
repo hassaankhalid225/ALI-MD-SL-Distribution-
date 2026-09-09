@@ -24,7 +24,7 @@ class ProductGrid extends ConsumerWidget {
     if (isMobile) {
       return GridView.builder(
         padding: const EdgeInsets.all(8),
-        gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
           maxCrossAxisExtent: 150,
           childAspectRatio: 0.9,
           crossAxisSpacing: 8,

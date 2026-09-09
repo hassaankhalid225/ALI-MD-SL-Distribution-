@@ -119,85 +119,187 @@ class AppShell extends ConsumerWidget {
 
     // Desktop / Wide screen layout (>= 800px width)
     return Scaffold(
-      body: Row(
+      body: Column(
         children: [
-          NavigationRail(
-            backgroundColor: railBg,
-            selectedIndex: selectedIndex,
-            onDestinationSelected: (index) => _onDestinationSelected(context, index),
-            extended: screenWidth >= 1100,
-            minExtendedWidth: 180,
-            leading: Column(
+          // TOP NAVIGATION BAR (Replaces the vertical sidebar as requested)
+          Container(
+            height: 54,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: BoxDecoration(
+              color: railBg,
+              border: Border(bottom: BorderSide(color: border, width: 1.0)),
+            ),
+            child: Row(
               children: [
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.storefront_outlined, size: 24),
-                    if (screenWidth >= 1100) ...[
-                      const SizedBox(width: 10),
-                      Text(
-                        settings.shopName,
-                        style: AppTypography.heading(textPrimary).copyWith(fontSize: 16),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 8),
+                // Shop Logo & Name
                 InkWell(
-                  onTap: () => context.go('/settings'),
+                  onTap: () => context.go('/'),
                   borderRadius: BorderRadius.circular(8),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.settings_outlined, size: 16, color: isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted),
-                        if (screenWidth >= 1100) ...[
-                          const SizedBox(width: 6),
-                          Text(
-                            'Settings',
-                            style: AppTypography.caption(isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted),
+                        Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: (isDark ? AppColors.darkPrimary : AppColors.lightPrimary).withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(6),
                           ),
-                        ],
+                          child: Icon(
+                            Icons.storefront_outlined,
+                            size: 20,
+                            color: isDark ? AppColors.darkPrimary : AppColors.lightPrimary,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          settings.shopName,
+                          style: AppTypography.heading(textPrimary).copyWith(fontSize: 16, fontWeight: FontWeight.bold),
+                        ),
                       ],
                     ),
                   ),
                 ),
-                const SizedBox(height: 8),
-                Divider(height: 1, color: border),
+                const SizedBox(width: 20),
+                VerticalDivider(width: 1, indent: 12, endIndent: 12, color: border),
+                const SizedBox(width: 12),
+
+                // Navigation Tabs
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        _buildDesktopNavItem(
+                          icon: Icons.grid_view,
+                          label: 'POS Dashboard',
+                          isSelected: selectedIndex == 0,
+                          onTap: () => _onDestinationSelected(context, 0),
+                          isDark: isDark,
+                        ),
+                        const SizedBox(width: 6),
+                        _buildDesktopNavItem(
+                          icon: Icons.inventory_2_outlined,
+                          label: 'Products',
+                          isSelected: selectedIndex == 1,
+                          onTap: () => _onDestinationSelected(context, 1),
+                          isDark: isDark,
+                        ),
+                        const SizedBox(width: 6),
+                        _buildDesktopNavItem(
+                          icon: Icons.label_outlined,
+                          label: 'Categories',
+                          isSelected: selectedIndex == 2,
+                          onTap: () => _onDestinationSelected(context, 2),
+                          isDark: isDark,
+                        ),
+                        const SizedBox(width: 6),
+                        _buildDesktopNavItem(
+                          icon: Icons.people_outline,
+                          label: 'Customers',
+                          isSelected: selectedIndex == 3,
+                          onTap: () => _onDestinationSelected(context, 3),
+                          isDark: isDark,
+                        ),
+                        const SizedBox(width: 6),
+                        _buildDesktopNavItem(
+                          icon: Icons.payments_outlined,
+                          label: 'Payments',
+                          isSelected: selectedIndex == 4,
+                          onTap: () => _onDestinationSelected(context, 4),
+                          isDark: isDark,
+                        ),
+                        const SizedBox(width: 6),
+                        _buildDesktopNavItem(
+                          icon: Icons.receipt_long_outlined,
+                          label: 'Invoices',
+                          isSelected: selectedIndex == 5,
+                          onTap: () => _onDestinationSelected(context, 5),
+                          isDark: isDark,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // Settings Button
+                InkWell(
+                  onTap: () => context.go('/settings'),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.settings_outlined, size: 18, color: isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Settings',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ],
             ),
-            destinations: const [
-              NavigationRailDestination(
-                icon: Icon(Icons.grid_view),
-                label: Text('POS Dashboard'),
-              ),
-              NavigationRailDestination(
-                icon: Icon(Icons.inventory_2_outlined),
-                label: Text('Products'),
-              ),
-              NavigationRailDestination(
-                icon: Icon(Icons.label_outlined),
-                label: Text('Categories'),
-              ),
-              NavigationRailDestination(
-                icon: Icon(Icons.people_outline),
-                label: Text('Customers'),
-              ),
-              NavigationRailDestination(
-                icon: Icon(Icons.payments_outlined),
-                label: Text('Payments'),
-              ),
-              NavigationRailDestination(
-                icon: Icon(Icons.receipt_long_outlined),
-                label: Text('Invoices'),
-              ),
-            ],
           ),
-          VerticalDivider(thickness: 1, width: 1, color: border),
+
+          // Main Page Content
           Expanded(child: child),
         ],
+      ),
+    );
+  }
+
+  Widget _buildDesktopNavItem({
+    required IconData icon,
+    required String label,
+    required bool isSelected,
+    required VoidCallback onTap,
+    required bool isDark,
+  }) {
+    final primary = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
+    final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
+    final textMuted = isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted;
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected ? primary.withValues(alpha: 0.12) : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          border: isSelected
+              ? Border.all(color: primary.withValues(alpha: 0.4), width: 1.0)
+              : Border.all(color: Colors.transparent, width: 1.0),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 18,
+              color: isSelected ? primary : textMuted,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                color: isSelected ? primary : textPrimary,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

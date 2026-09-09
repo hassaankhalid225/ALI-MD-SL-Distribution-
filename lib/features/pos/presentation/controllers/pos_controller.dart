@@ -10,6 +10,7 @@ import '../../../product/data/models/product_model.dart';
 import '../../../settings/presentation/controllers/settings_controller.dart';
 import '../../data/models/cart_item.dart';
 import '../../data/models/pos_checkout_state.dart';
+import '../widgets/select_customer_dialog.dart';
 
 class PosController extends StateNotifier<PosCheckoutState> {
   final Ref ref;
@@ -106,10 +107,9 @@ class PosController extends StateNotifier<PosCheckoutState> {
   }
 
   void clearCart() {
-    final defaultClient = ref.read(dbServiceProvider).getClients().firstOrNull;
     state = state.copyWith(
       cartItems: [],
-      selectedClient: () => defaultClient,
+      selectedClient: () => null,
       discount: 0.0,
       selectedCartItemId: () => null,
       tableNumber: '---',
@@ -120,6 +120,23 @@ class PosController extends StateNotifier<PosCheckoutState> {
   Future<DBInvoice?> commitCheckout(BuildContext context, {String? templateStyle, bool markPending = false}) async {
     if (state.cartItems.isEmpty) return null;
 
+    // STRICT REQUIREMENT: Prompt cashier to select or register a customer if not already selected
+    if (state.selectedClient == null) {
+      final selected = await SelectCustomerDialog.show(context);
+      if (!selected || state.selectedClient == null) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Customer selection is required to finalize the invoice.'),
+              backgroundColor: Colors.orange,
+              duration: Duration(seconds: 2),
+            ),
+          );
+        }
+        return null;
+      }
+    }
+
     try {
       final db = ref.read(dbServiceProvider);
       final settings = ref.read(settingsProvider);
@@ -127,7 +144,7 @@ class PosController extends StateNotifier<PosCheckoutState> {
       final seq = db.getNextDailySequence(now);
       final invNumber = InvoiceNumberGenerator.generate(dailySequence: seq, date: now);
 
-      final clientToUse = state.selectedClient ?? db.getClients().firstOrNull;
+      final clientToUse = state.selectedClient;
 
       final invoiceItems = state.cartItems.map((cartItem) {
         return DBInvoiceItem(
@@ -221,7 +238,7 @@ class PosController extends StateNotifier<PosCheckoutState> {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error al finalizar pedido: $e'),
+            content: Text('Error finalizing order: $e'),
             backgroundColor: Colors.red,
           ),
         );
