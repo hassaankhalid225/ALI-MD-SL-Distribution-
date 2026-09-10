@@ -34,6 +34,46 @@ class CartPanel extends ConsumerWidget {
             padding: EdgeInsets.all(12.0),
             child: ClientSelectorHeader(),
           ),
+          if (posState.editingPendingInvoice != null) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              color: Colors.amber.withValues(alpha: 0.16),
+              child: Row(
+                children: [
+                  Icon(Icons.edit_note, color: Colors.amber[800], size: 20),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Editing Pending Order: ${posState.editingPendingInvoice!.invoiceNumber} (${posState.editingPendingInvoice!.client?.name ?? "Customer"})',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.amber[900]),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  InkWell(
+                    onTap: () {
+                      ref.read(posControllerProvider.notifier).cancelEditingPendingInvoice();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Exited pending order editing mode.')),
+                      );
+                    },
+                    borderRadius: BorderRadius.circular(4),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: Colors.amber[800],
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: const Text(
+                        'Exit Edit',
+                        style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           Divider(height: 1, color: border),
           if (!isMobile)
             Container(

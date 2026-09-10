@@ -1,3 +1,4 @@
+import '../../../billing/data/models/invoice_model.dart';
 import '../../../client/data/models/client_model.dart';
 import 'cart_item.dart';
 
@@ -9,6 +10,7 @@ class PosCheckoutState {
   final int? selectedCartItemId;
   final String tableNumber;
   final String orderNotes;
+  final DBInvoice? editingPendingInvoice;
 
   const PosCheckoutState({
     this.cartItems = const [],
@@ -18,6 +20,7 @@ class PosCheckoutState {
     this.selectedCartItemId,
     this.tableNumber = '---',
     this.orderNotes = '',
+    this.editingPendingInvoice,
   });
 
   double get grossSubtotal => cartItems.fold(0.0, (sum, item) => sum + item.subtotal);
@@ -35,6 +38,7 @@ class PosCheckoutState {
     int? Function()? selectedCartItemId,
     String? tableNumber,
     String? orderNotes,
+    DBInvoice? Function()? editingPendingInvoice,
   }) {
     return PosCheckoutState(
       cartItems: cartItems ?? this.cartItems,
@@ -44,6 +48,7 @@ class PosCheckoutState {
       selectedCartItemId: selectedCartItemId != null ? selectedCartItemId() : this.selectedCartItemId,
       tableNumber: tableNumber ?? this.tableNumber,
       orderNotes: orderNotes ?? this.orderNotes,
+      editingPendingInvoice: editingPendingInvoice != null ? editingPendingInvoice() : this.editingPendingInvoice,
     );
   }
 }

@@ -13,6 +13,7 @@ import '../../../../core/extensions/build_context_extensions.dart';
 import '../../../../core/database/isar_service.dart';
 import '../../../settings/presentation/controllers/settings_controller.dart';
 import '../../../pos/presentation/controllers/pos_controller.dart';
+import 'package:go_router/go_router.dart';
 import '../controllers/invoice_history_controller.dart';
 import '../../data/models/invoice_item_model.dart';
 import '../../data/models/invoice_model.dart';
@@ -330,8 +331,8 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
               ),
               const SizedBox(width: 8),
               AppButton.primary(
-                label: 'Finalize Order',
-                icon: const Icon(Icons.check_circle_outline, size: 16),
+                label: 'Edit in POS',
+                icon: const Icon(Icons.edit_note_outlined, size: 16),
                 onPressed: () => _finalizeOrder(context, ref, invoice),
               ),
             ] else ...[
@@ -354,7 +355,15 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
   }
 
   void _finalizeOrder(BuildContext context, WidgetRef ref, DBInvoice pendingInvoice) {
-    FinalizeOrderSheet.show(context, pendingInvoice);
+    final db = ref.read(dbServiceProvider);
+    ref.read(posControllerProvider.notifier).loadPendingInvoice(pendingInvoice, db);
+    context.go('/');
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Loaded pending order ${pendingInvoice.invoiceNumber} to POS. You can edit items or finalize.'),
+        backgroundColor: Colors.green,
+      ),
+    );
   }
 }
 

@@ -65,16 +65,19 @@ class PosDashboardScreen extends ConsumerWidget {
                           // Top Shortcut Action Strip (moved above catalog as indicated in Image 1 arrow)
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                            child: Row(
-                              children: [
-                                _ShortcutHint('F1', 'Hold Sale', onTap: onF1),
-                                const SizedBox(width: 8),
-                                _ShortcutHint('F2', 'Finalize Sale', onTap: onF2),
-                                const SizedBox(width: 8),
-                                _ShortcutHint('F3', 'Finalize w/ Invoice', onTap: onF3),
-                                const SizedBox(width: 8),
-                                _ShortcutHint('F5', 'Cancel Sale', onTap: onF5),
-                              ],
+                            child: SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                children: [
+                                  _ShortcutHint('F1', 'Hold Sale', onTap: onF1),
+                                  const SizedBox(width: 8),
+                                  _ShortcutHint('F2', 'Finalize Sale', onTap: onF2),
+                                  const SizedBox(width: 8),
+                                  _ShortcutHint('F3', 'Finalize w/ Invoice', onTap: onF3),
+                                  const SizedBox(width: 8),
+                                  _ShortcutHint('F5', 'Cancel Sale', onTap: onF5),
+                                ],
+                              ),
                             ),
                           ),
                           Divider(height: 1, color: border),

@@ -114,7 +114,51 @@ class PosController extends StateNotifier<PosCheckoutState> {
       selectedCartItemId: () => null,
       tableNumber: '---',
       orderNotes: '',
+      editingPendingInvoice: () => null,
     );
+  }
+
+  /// Loads an existing pending invoice back into the POS Cart for editing (matching Image 2 state)
+  void loadPendingInvoice(DBInvoice invoice, LocalDatabaseService db) {
+    final dbProducts = db.getProducts();
+    final newCartItems = <CartItem>[];
+    int customIdCounter = -1;
+
+    for (final item in invoice.items) {
+      DBProduct? matched;
+      try {
+        matched = dbProducts.firstWhere(
+          (p) => p.name.trim().toLowerCase() == item.productName.trim().toLowerCase(),
+        );
+      } catch (_) {
+        matched = null;
+      }
+
+      final product = matched ?? DBProduct(
+        id: customIdCounter--,
+        name: item.productName,
+        price: item.unitPrice,
+      );
+
+      newCartItems.add(
+        CartItem(
+          product: product,
+          overridePrice: item.unitPrice,
+          quantity: item.quantity,
+        ),
+      );
+    }
+
+    state = state.copyWith(
+      cartItems: newCartItems,
+      selectedClient: () => invoice.client,
+      discount: invoice.discount,
+      editingPendingInvoice: () => invoice,
+    );
+  }
+
+  void cancelEditingPendingInvoice() {
+    clearCart();
   }
 
   Future<DBInvoice?> commitCheckout(BuildContext context, {String? templateStyle, bool markPending = false}) async {
@@ -141,10 +185,6 @@ class PosController extends StateNotifier<PosCheckoutState> {
       final db = ref.read(dbServiceProvider);
       final settings = ref.read(settingsProvider);
       final now = DateTime.now();
-      final currentSection = settings.getEffectiveSection(date: now);
-      final seq = db.getNextSectionSequence(currentSection);
-      final invNumber = InvoiceNumberGenerator.generate(section: currentSection, sequence: seq);
-
       final clientToUse = state.selectedClient;
 
       final invoiceItems = state.cartItems.map((cartItem) {
@@ -155,6 +195,65 @@ class PosController extends StateNotifier<PosCheckoutState> {
           totalPrice: cartItem.subtotal,
         );
       }).toList();
+
+      // Case A: We are EDITING an existing pending invoice!
+      if (state.editingPendingInvoice != null) {
+        final existing = state.editingPendingInvoice!;
+        existing.items = invoiceItems;
+        existing.subtotal = state.grossSubtotal;
+        existing.discount = state.discount;
+        existing.tax = state.taxAmount;
+        existing.totalAmount = state.netTotalPayable;
+        existing.client = clientToUse;
+        existing.templateStyle = templateStyle ?? settings.defaultTemplate;
+
+        if (!markPending) {
+          existing.status = 'completed';
+          if (existing.ticketNumber == null) {
+            final ticketSeq = db.getNextTicketSequence();
+            existing.ticketNumber = 'T-${ticketSeq.toString().padLeft(4, '0')}';
+          }
+        } else {
+          existing.status = 'pending';
+        }
+
+        final updatedInvoice = await db.updateInvoice(existing);
+
+        clearCart();
+
+        if (context.mounted) {
+          if (!markPending) {
+            await PrinterHelper.showPrintPreview(
+              context,
+              invoice: updatedInvoice,
+              settings: settings,
+              preferredTemplate: templateStyle,
+            );
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Order finalized: ${updatedInvoice.invoiceNumber} (${updatedInvoice.ticketNumber})'),
+                  backgroundColor: Colors.green,
+                ),
+              );
+            }
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Pending order updated: ${updatedInvoice.invoiceNumber}'),
+                backgroundColor: Colors.orange,
+              ),
+            );
+          }
+        }
+
+        return updatedInvoice;
+      }
+
+      // Case B: Brand new invoice creation
+      final currentSection = settings.getEffectiveSection(date: now);
+      final seq = db.getNextSectionSequence(currentSection);
+      final invNumber = InvoiceNumberGenerator.generate(section: currentSection, sequence: seq);
 
       String? ticketNum;
       if (!markPending) {

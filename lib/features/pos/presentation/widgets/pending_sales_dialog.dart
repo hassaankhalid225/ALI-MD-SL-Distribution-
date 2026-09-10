@@ -7,10 +7,8 @@ import '../../../../core/utils/printer_helper.dart';
 import '../../../../core/widgets/app_badge.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
-import '../../../product/data/models/product_model.dart';
 import '../../../settings/presentation/controllers/settings_controller.dart';
 import '../../../billing/data/models/invoice_model.dart';
-import '../../../billing/presentation/screens/invoice_history_screen.dart';
 import '../controllers/pos_controller.dart';
 
 class PendingSalesDialog extends ConsumerStatefulWidget {
@@ -232,17 +230,9 @@ class _PendingSalesDialogState extends ConsumerState<PendingSalesDialog> {
                                     },
                                   ),
                                   const SizedBox(width: 8),
-                                  AppButton.outline(
-                                    label: 'Edit / Finalize',
-                                    icon: const Icon(Icons.edit_outlined, size: 14),
-                                    onPressed: () {
-                                      FinalizeOrderSheet.show(context, inv);
-                                    },
-                                  ),
-                                  const SizedBox(width: 8),
                                   AppButton.primary(
-                                    label: 'Load to Ticket',
-                                    icon: const Icon(Icons.shopping_cart_outlined, size: 14),
+                                    label: 'Edit in POS',
+                                    icon: const Icon(Icons.edit_note_outlined, size: 16),
                                     onPressed: () {
                                       _loadInvoiceIntoCart(ref, inv, context);
                                     },
@@ -262,27 +252,18 @@ class _PendingSalesDialogState extends ConsumerState<PendingSalesDialog> {
   }
 
   void _loadInvoiceIntoCart(WidgetRef ref, DBInvoice invoice, BuildContext context) {
+    final db = ref.read(dbServiceProvider);
     final posNotifier = ref.read(posControllerProvider.notifier);
-    posNotifier.clearCart();
 
-    if (invoice.client != null) {
-      posNotifier.selectClient(invoice.client!);
-    }
-
-    for (final item in invoice.items) {
-      final dummyProduct = DBProduct(
-        id: 0,
-        name: item.productName,
-        price: item.unitPrice,
-      );
-      posNotifier.addProductToCart(dummyProduct);
-      posNotifier.updateProductQuantity(dummyProduct.id, item.quantity);
-      posNotifier.updateProductPrice(dummyProduct.id, item.unitPrice);
-    }
+    posNotifier.loadPendingInvoice(invoice, db);
 
     Navigator.pop(context);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Pending order loaded to ticket: ${invoice.invoiceNumber}')),
+      SnackBar(
+        content: Text('Loaded pending order ${invoice.invoiceNumber} to POS. You can now edit items, quantities, or prices.'),
+        backgroundColor: Colors.green,
+        duration: const Duration(seconds: 3),
+      ),
     );
   }
 }

@@ -90,7 +90,9 @@ class PosHeaderStrip extends ConsumerWidget {
         color: bg,
         border: Border(bottom: BorderSide(color: border, width: 1.0)),
       ),
-      child: Row(
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
         children: [
           // Section / Serie Selector (A to Z)
           InkWell(
@@ -193,7 +195,7 @@ class PosHeaderStrip extends ConsumerWidget {
             textPrimary: textPrimary,
             textMuted: textMuted,
           ),
-          const Spacer(),
+          const SizedBox(width: 24),
 
           // Active Customer Display
           InkWell(
@@ -239,7 +241,8 @@ class PosHeaderStrip extends ConsumerWidget {
           ),
         ],
       ),
-    );
+    ),
+  );
   }
 
   static Widget _buildInfoItem({

@@ -4,6 +4,8 @@ import 'package:ali_pos_app/features/pos/presentation/controllers/pos_controller
 import 'package:ali_pos_app/features/product/data/models/product_model.dart';
 import 'package:ali_pos_app/features/settings/data/models/app_settings_model.dart';
 import 'package:ali_pos_app/features/billing/data/models/invoice_model.dart';
+import 'package:ali_pos_app/features/billing/data/models/invoice_item_model.dart';
+import 'package:ali_pos_app/features/client/data/models/client_model.dart';
 import 'package:ali_pos_app/core/database/isar_service.dart';
 import 'package:ali_pos_app/core/utils/invoice_number_generator.dart';
 
@@ -142,6 +144,45 @@ void main() {
       final seqB0 = db.getNextSectionSequence('B');
       expect(seqB0, equals(0));
       expect(InvoiceNumberGenerator.generate(section: 'B', sequence: seqB0), equals('B-0'));
+    });
+
+    test('loadPendingInvoice loads items and customer into POS for editing in Image 2 state', () async {
+      final db = container.read(dbServiceProvider);
+      final controller = container.read(posControllerProvider.notifier);
+
+      final client = DBClient(id: 99, name: 'Hot & spicy kebab', phoneNumber: '654321987');
+      final pendingInvoice = DBInvoice(
+        id: 101,
+        section: 'A',
+        sectionSequence: 0,
+        invoiceNumber: 'A-0',
+        status: 'pending',
+        client: client,
+        subtotal: 165.0,
+        tax: 0.0,
+        totalAmount: 165.0,
+        items: [
+          DBInvoiceItem(
+            productName: '300ud Envases pp redondo 1000cc + tapa',
+            unitPrice: 55.0,
+            quantity: 3,
+            totalPrice: 165.0,
+          ),
+        ],
+      );
+
+      // Load into POS
+      controller.loadPendingInvoice(pendingInvoice, db);
+
+      final state = container.read(posControllerProvider);
+      expect(state.editingPendingInvoice, isNotNull);
+      expect(state.editingPendingInvoice!.invoiceNumber, equals('A-0'));
+      expect(state.selectedClient?.name, equals('Hot & spicy kebab'));
+      expect(state.cartItems.length, equals(1));
+      expect(state.cartItems.first.product.name, equals('300ud Envases pp redondo 1000cc + tapa'));
+      expect(state.cartItems.first.quantity, equals(3));
+      expect(state.cartItems.first.overridePrice, equals(55.0));
+      expect(state.grossSubtotal, equals(165.0));
     });
   });
 }
