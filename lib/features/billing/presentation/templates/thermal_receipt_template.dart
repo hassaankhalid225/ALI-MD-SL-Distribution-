@@ -8,8 +8,15 @@ import '../../data/models/invoice_model.dart';
 class ThermalReceiptTemplate {
   ThermalReceiptTemplate._();
 
-  static Future<pw.Document> build(DBInvoice invoice, AppSettings settings) async {
+  static Future<pw.Document> build(
+    DBInvoice invoice,
+    AppSettings settings, [
+    double? fontSize,
+    bool? showDisclaimer,
+  ]) async {
     final pdf = pw.Document();
+    final base = fontSize ?? settings.invoiceFontSize;
+    final displayDisclaimer = showDisclaimer ?? settings.showInvoiceDisclaimer;
 
     const roll80 = PdfPageFormat(
       80 * PdfPageFormat.mm,
@@ -27,7 +34,7 @@ class ThermalReceiptTemplate {
               // Header
               pw.Text(
                 settings.shopName,
-                style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold),
+                style: pw.TextStyle(fontSize: base * 1.8, fontWeight: pw.FontWeight.bold),
                 textAlign: pw.TextAlign.center,
               ),
               if (settings.shopContact != null) ...[
@@ -116,12 +123,14 @@ class ThermalReceiptTemplate {
                 width: 60,
                 height: 60,
               ),
-              pw.SizedBox(height: 6),
-              pw.Text(
-                'Keep this receipt as proof of purchase!',
-                style: const pw.TextStyle(fontSize: 7),
-                textAlign: pw.TextAlign.center,
-              ),
+              if (displayDisclaimer) ...[
+                pw.SizedBox(height: 6),
+                pw.Text(
+                  'Keep this receipt as proof of purchase!',
+                  style: pw.TextStyle(fontSize: base * 0.8),
+                  textAlign: pw.TextAlign.center,
+                ),
+              ],
             ],
           );
         },

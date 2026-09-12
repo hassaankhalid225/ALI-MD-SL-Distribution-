@@ -312,6 +312,35 @@ void main() {
     await file.writeAsBytes(await pdf.save());
     print('Generated test_output.pdf with centered logo');
   });
+
+  test('A4 invoice template with custom font size and showDisclaimer options', () async {
+    // 1. With larger font size and disclaimer enabled
+    final pdfWithDisclaimer = await A4InvoiceTemplate.build(
+      _testInvoice(),
+      _testSettings(),
+      PdfPageFormat.a4,
+      10.5,
+      true,
+    );
+    expect(pdfWithDisclaimer, isNotNull);
+    final bytesWith = await pdfWithDisclaimer.save();
+    expect(bytesWith, isNotEmpty);
+
+    // 2. With smaller font size and disclaimer disabled
+    final pdfWithoutDisclaimer = await A4InvoiceTemplate.build(
+      _testInvoice(),
+      _testSettings(),
+      PdfPageFormat.a4,
+      7.5,
+      false,
+    );
+    expect(pdfWithoutDisclaimer, isNotNull);
+    final bytesWithout = await pdfWithoutDisclaimer.save();
+    expect(bytesWithout, isNotEmpty);
+
+    // PDF without disclaimer should be smaller in byte size than with disclaimer
+    expect(bytesWithout.length, lessThan(bytesWith.length));
+  });
 }
 
 pw.Widget _cell(String text, {pw.Alignment align = pw.Alignment.centerLeft}) {

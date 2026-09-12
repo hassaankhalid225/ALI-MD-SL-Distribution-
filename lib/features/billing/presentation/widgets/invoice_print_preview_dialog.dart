@@ -1,0 +1,555 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pdf/pdf.dart';
+import 'package:printing/printing.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/currency_formatter.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/extensions/build_context_extensions.dart';
+import '../../../settings/data/models/app_settings_model.dart';
+import '../../data/models/invoice_model.dart';
+import '../templates/a4_invoice_template.dart';
+import '../templates/thermal_receipt_template.dart';
+
+class InvoicePrintPreviewDialog extends ConsumerStatefulWidget {
+  final DBInvoice invoice;
+  final AppSettings settings;
+  final String? preferredTemplate;
+
+  const InvoicePrintPreviewDialog({
+    super.key,
+    required this.invoice,
+    required this.settings,
+    this.preferredTemplate,
+  });
+
+  static Future<void> show(
+    BuildContext context, {
+    required DBInvoice invoice,
+    required AppSettings settings,
+    String? preferredTemplate,
+  }) {
+    return showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (context) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        child: InvoicePrintPreviewDialog(
+          invoice: invoice,
+          settings: settings,
+          preferredTemplate: preferredTemplate,
+        ),
+      ),
+    );
+  }
+
+  @override
+  ConsumerState<InvoicePrintPreviewDialog> createState() => _InvoicePrintPreviewDialogState();
+}
+
+class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewDialog> {
+  late double _fontSize;
+  late bool _showDisclaimer;
+  late String _template;
+
+  @override
+  void initState() {
+    super.initState();
+    _fontSize = widget.settings.invoiceFontSize;
+    _showDisclaimer = widget.settings.showInvoiceDisclaimer;
+    _template = widget.preferredTemplate ?? widget.invoice.templateStyle;
+    if (_template.isEmpty) _template = 'classic';
+  }
+
+  Future<void> _handlePrint() async {
+    final isThermal = _template == 'thermal';
+    await Printing.layoutPdf(
+      onLayout: (PdfPageFormat format) async {
+        if (isThermal) {
+          final pdfDoc = await ThermalReceiptTemplate.build(
+            widget.invoice,
+            widget.settings,
+            _fontSize,
+            _showDisclaimer,
+          );
+          return pdfDoc.save();
+        } else {
+          final pdfDoc = await A4InvoiceTemplate.build(
+            widget.invoice,
+            widget.settings,
+            format,
+            _fontSize,
+            _showDisclaimer,
+          );
+          return pdfDoc.save();
+        }
+      },
+      name: 'Invoice_${widget.invoice.ticketNumber ?? widget.invoice.invoiceNumber}',
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
+    final bg = isDark ? AppColors.darkCard : AppColors.lightCard;
+    final border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+    final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
+    final textMuted = isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted;
+    final primary = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
+    final screenWidth = context.screenWidth;
+    final isMobile = screenWidth < 800;
+
+    return Container(
+      width: isMobile ? double.infinity : 1050,
+      height: MediaQuery.of(context).size.height * 0.92,
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: border),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.35),
+            blurRadius: 28,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Header Bar
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: border)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    color: primary.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(Icons.print_outlined, color: primary, size: 20),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Row(
+                    children: [
+                      Text(
+                        'Invoice Print & Preview',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: textPrimary,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: Colors.deepPurpleAccent.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          widget.invoice.ticketNumber ?? widget.invoice.invoiceNumber,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.deepPurpleAccent,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: Colors.teal.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          CurrencyFormatter.format(
+                            widget.invoice.totalAmount,
+                            symbol: widget.settings.currencySymbol,
+                          ),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.teal,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.pop(context),
+                  icon: Icon(Icons.close, color: textMuted, size: 20),
+                  tooltip: 'Close',
+                ),
+              ],
+            ),
+          ),
+
+          // Main Body: Side Controls + PDF Preview Canvas
+          Expanded(
+            child: isMobile
+                ? _buildMobileLayout(border, textPrimary, textMuted, isDark)
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Side Controls Panel
+                      SizedBox(
+                        width: 290,
+                        child: _buildControlsPanel(border, textPrimary, textMuted, isDark),
+                      ),
+                      VerticalDivider(width: 1, thickness: 1, color: border),
+
+                      // Live Interactive PDF Preview
+                      Expanded(
+                        child: _buildPreviewCanvas(),
+                      ),
+                    ],
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildControlsPanel(Color border, Color textPrimary, Color textMuted, bool isDark) {
+    return Container(
+      color: isDark ? AppColors.darkBackground : const Color(0xFFF8FAFC),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // 1. Show Disclaimer Toggle (Yes / No)
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: isDark ? AppColors.darkCard : AppColors.lightCard,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: _showDisclaimer
+                            ? Colors.blue.withValues(alpha: 0.4)
+                            : border,
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.shield_outlined,
+                                  size: 16,
+                                  color: _showDisclaimer ? Colors.blue : textMuted,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Show Disclaimer',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: textPrimary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: _showDisclaimer
+                                    ? Colors.blue.withValues(alpha: 0.15)
+                                    : Colors.grey.withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                _showDisclaimer ? 'Yes (ON)' : 'No (OFF)',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: _showDisclaimer ? Colors.blue : textMuted,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Toggle to include or omit the legal warranty and inspection box at the bottom.',
+                          style: TextStyle(fontSize: 10.5, color: textMuted),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: SegmentedButton<bool>(
+                                segments: const [
+                                  ButtonSegment(value: true, label: Text('Yes', style: TextStyle(fontSize: 11))),
+                                  ButtonSegment(value: false, label: Text('No', style: TextStyle(fontSize: 11))),
+                                ],
+                                selected: {_showDisclaimer},
+                                onSelectionChanged: (set) {
+                                  setState(() => _showDisclaimer = set.first);
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // 2. Font Size Controls
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: isDark ? AppColors.darkCard : AppColors.lightCard,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: border),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(Icons.format_size, size: 16, color: Colors.deepPurpleAccent),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Print Font Size',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: textPrimary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: Colors.deepPurpleAccent.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                '${_fontSize.toStringAsFixed(1)} pt',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.deepPurpleAccent,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Adjust text size up or down to enlarge or reduce print text.',
+                          style: TextStyle(fontSize: 10.5, color: textMuted),
+                        ),
+                        const SizedBox(height: 8),
+
+                        // Quick +/- Buttons and Slider
+                        Row(
+                          children: [
+                            IconButton(
+                              onPressed: _fontSize > 7.0
+                                  ? () => setState(() => _fontSize = (_fontSize - 0.5).clamp(7.0, 12.0))
+                                  : null,
+                              icon: const Icon(Icons.remove_circle_outline, size: 20),
+                              tooltip: 'Smaller (-0.5)',
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            Expanded(
+                              child: Slider(
+                                value: _fontSize,
+                                min: 7.0,
+                                max: 12.0,
+                                divisions: 10,
+                                label: '${_fontSize.toStringAsFixed(1)} pt',
+                                onChanged: (val) => setState(() => _fontSize = val),
+                              ),
+                            ),
+                            IconButton(
+                              onPressed: _fontSize < 12.0
+                                  ? () => setState(() => _fontSize = (_fontSize + 0.5).clamp(7.0, 12.0))
+                                  : null,
+                              icon: const Icon(Icons.add_circle_outline, size: 20),
+                              tooltip: 'Larger (+0.5)',
+                              visualDensity: VisualDensity.compact,
+                            ),
+                          ],
+                        ),
+
+                        // Preset Chips
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            _buildPresetChip('Small (7.5)', 7.5),
+                            _buildPresetChip('Normal (8.5)', 8.5),
+                            _buildPresetChip('Large (9.5)', 9.5),
+                            _buildPresetChip('Extra (11.0)', 11.0),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // 3. Template Selection (Classic A4 vs Thermal)
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: isDark ? AppColors.darkCard : AppColors.lightCard,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: border),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'Template Format',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        SegmentedButton<String>(
+                          segments: const [
+                            ButtonSegment(value: 'classic', label: Text('Classic A4', style: TextStyle(fontSize: 11))),
+                            ButtonSegment(value: 'thermal', label: Text('Thermal', style: TextStyle(fontSize: 11))),
+                          ],
+                          selected: {_template},
+                          onSelectionChanged: (set) => setState(() => _template = set.first),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          // Primary Print Button
+          AppButton.primary(
+            label: 'Print Invoice',
+            icon: const Icon(Icons.print, size: 18),
+            onPressed: _handlePrint,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPresetChip(String label, double size) {
+    final isSelected = (_fontSize - size).abs() < 0.25;
+    return ChoiceChip(
+      label: Text(label, style: TextStyle(fontSize: 10, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
+      selected: isSelected,
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      onSelected: (selected) {
+        if (selected) setState(() => _fontSize = size);
+      },
+    );
+  }
+
+  Widget _buildPreviewCanvas() {
+    return PdfPreview(
+      key: ValueKey('$_fontSize-$_showDisclaimer-$_template'),
+      build: (PdfPageFormat format) async {
+        if (_template == 'thermal') {
+          final pdf = await ThermalReceiptTemplate.build(
+            widget.invoice,
+            widget.settings,
+            _fontSize,
+            _showDisclaimer,
+          );
+          return pdf.save();
+        } else {
+          final pdf = await A4InvoiceTemplate.build(
+            widget.invoice,
+            widget.settings,
+            format,
+            _fontSize,
+            _showDisclaimer,
+          );
+          return pdf.save();
+        }
+      },
+      allowPrinting: true,
+      allowSharing: false,
+      canChangePageFormat: false,
+      canChangeOrientation: false,
+      canDebug: false,
+      pdfFileName: 'Invoice_${widget.invoice.ticketNumber ?? widget.invoice.invoiceNumber}.pdf',
+    );
+  }
+
+  Widget _buildMobileLayout(Color border, Color textPrimary, Color textMuted, bool isDark) {
+    return Column(
+      children: [
+        // Collapsible top toolbar for mobile
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: isDark ? AppColors.darkBackground : const Color(0xFFF8FAFC),
+            border: Border(bottom: BorderSide(color: border)),
+          ),
+          child: Row(
+            children: [
+              Text('Disclaimer:', style: TextStyle(fontSize: 11, color: textMuted)),
+              const SizedBox(width: 4),
+              ChoiceChip(
+                label: Text(_showDisclaimer ? 'ON' : 'OFF', style: const TextStyle(fontSize: 10)),
+                selected: _showDisclaimer,
+                onSelected: (val) => setState(() => _showDisclaimer = val),
+              ),
+              const SizedBox(width: 12),
+              Text('Size:', style: TextStyle(fontSize: 11, color: textMuted)),
+              const SizedBox(width: 4),
+              IconButton(
+                onPressed: _fontSize > 7.0 ? () => setState(() => _fontSize -= 0.5) : null,
+                icon: const Icon(Icons.remove, size: 16),
+                visualDensity: VisualDensity.compact,
+              ),
+              Text('${_fontSize.toStringAsFixed(1)}pt', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+              IconButton(
+                onPressed: _fontSize < 12.0 ? () => setState(() => _fontSize += 0.5) : null,
+                icon: const Icon(Icons.add, size: 16),
+                visualDensity: VisualDensity.compact,
+              ),
+              const Spacer(),
+              ElevatedButton.icon(
+                onPressed: _handlePrint,
+                icon: const Icon(Icons.print, size: 14),
+                label: const Text('Print', style: TextStyle(fontSize: 11)),
+              ),
+            ],
+          ),
+        ),
+        Expanded(child: _buildPreviewCanvas()),
+      ],
+    );
+  }
+}

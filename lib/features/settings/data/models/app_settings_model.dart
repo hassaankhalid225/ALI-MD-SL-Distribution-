@@ -11,6 +11,8 @@ class AppSettings {
   String languageCode; // "es", "en"
   String invoiceSection; // "A" to "Z", yearly series
   int sectionBaseYear; // Starting year for Section A, default 2026
+  double invoiceFontSize; // Base font size in points, default 8.5
+  bool showInvoiceDisclaimer; // Whether disclaimer is printed, default true
 
   AppSettings({
     this.shopName = 'ALI MD SL',
@@ -25,6 +27,8 @@ class AppSettings {
     this.languageCode = 'en',
     this.invoiceSection = 'A',
     this.sectionBaseYear = 2026,
+    this.invoiceFontSize = 8.5,
+    this.showInvoiceDisclaimer = true,
   });
 
   /// Computes the active section letter ('A' - 'Z') based on the current year.
@@ -60,6 +64,8 @@ class AppSettings {
     String? languageCode,
     String? invoiceSection,
     int? sectionBaseYear,
+    double? invoiceFontSize,
+    bool? showInvoiceDisclaimer,
   }) {
     return AppSettings(
       shopName: shopName ?? this.shopName,
@@ -74,6 +80,8 @@ class AppSettings {
       languageCode: languageCode ?? this.languageCode,
       invoiceSection: invoiceSection ?? this.invoiceSection,
       sectionBaseYear: sectionBaseYear ?? this.sectionBaseYear,
+      invoiceFontSize: invoiceFontSize ?? this.invoiceFontSize,
+      showInvoiceDisclaimer: showInvoiceDisclaimer ?? this.showInvoiceDisclaimer,
     );
   }
 
@@ -90,6 +98,8 @@ class AppSettings {
         'languageCode': languageCode,
         'invoiceSection': invoiceSection,
         'sectionBaseYear': sectionBaseYear,
+        'invoiceFontSize': invoiceFontSize,
+        'showInvoiceDisclaimer': showInvoiceDisclaimer,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) => AppSettings(
@@ -105,5 +115,7 @@ class AppSettings {
         languageCode: json['languageCode'] as String? ?? 'en',
         invoiceSection: json['invoiceSection'] as String? ?? 'A',
         sectionBaseYear: json['sectionBaseYear'] as int? ?? 2026,
+        invoiceFontSize: (json['invoiceFontSize'] as num?)?.toDouble() ?? 8.5,
+        showInvoiceDisclaimer: json['showInvoiceDisclaimer'] as bool? ?? true,
       );
 }

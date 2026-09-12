@@ -28,6 +28,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   late String _languageCode;
   late String _invoiceSection;
   late TextEditingController _sectionBaseYearController;
+  late double _invoiceFontSize;
+  late bool _showInvoiceDisclaimer;
 
   @override
   void initState() {
@@ -45,6 +47,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     _themeMode = settings.themeMode;
     _languageCode = settings.languageCode;
     _invoiceSection = settings.invoiceSection;
+    _invoiceFontSize = settings.invoiceFontSize;
+    _showInvoiceDisclaimer = settings.showInvoiceDisclaimer;
   }
 
   @override
@@ -76,6 +80,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           languageCode: _languageCode,
           invoiceSection: _invoiceSection,
           sectionBaseYear: baseYear,
+          invoiceFontSize: _invoiceFontSize,
+          showInvoiceDisclaimer: _showInvoiceDisclaimer,
         );
 
     await ref.read(settingsProvider.notifier).updateSettings(newSettings);
@@ -210,6 +216,107 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     selected: {_defaultTemplate},
                     onSelectionChanged: (set) => setState(() => _defaultTemplate = set.first),
                   ),
+                  const SizedBox(height: 18),
+
+                  // Invoice Print Font Size
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('Invoice Print Font Size', style: AppTypography.caption(textMuted).copyWith(fontWeight: FontWeight.w500)),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: isDark ? AppColors.darkCard : AppColors.lightCard,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: border),
+                        ),
+                        child: Text(
+                          '${_invoiceFontSize.toStringAsFixed(1)} pt (${_getFontSizeLabel(_invoiceFontSize)})',
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: textPrimary),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      IconButton(
+                        onPressed: _invoiceFontSize > 7.0
+                            ? () => setState(() => _invoiceFontSize = (_invoiceFontSize - 0.5).clamp(7.0, 12.0))
+                            : null,
+                        icon: const Icon(Icons.remove_circle_outline, size: 20),
+                        tooltip: 'Decrease Font Size',
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      Expanded(
+                        child: Slider(
+                          value: _invoiceFontSize,
+                          min: 7.0,
+                          max: 12.0,
+                          divisions: 10,
+                          label: '${_invoiceFontSize.toStringAsFixed(1)} pt',
+                          onChanged: (val) => setState(() => _invoiceFontSize = val),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: _invoiceFontSize < 12.0
+                            ? () => setState(() => _invoiceFontSize = (_invoiceFontSize + 0.5).clamp(7.0, 12.0))
+                            : null,
+                        icon: const Icon(Icons.add_circle_outline, size: 20),
+                        tooltip: 'Increase Font Size',
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ],
+                  ),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      _buildFontSizeChip('Small (7.5)', 7.5),
+                      _buildFontSizeChip('Normal (8.5)', 8.5),
+                      _buildFontSizeChip('Large (9.5)', 9.5),
+                      _buildFontSizeChip('Extra (11.0)', 11.0),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+
+                  // Show Disclaimer on Invoices Toggle
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: isDark ? AppColors.darkBackground : AppColors.lightBackground,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: border),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Show Disclaimer: ${_showInvoiceDisclaimer ? "Yes (ON)" : "No (OFF)"}',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: textPrimary,
+                                  fontSize: 13,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Print warranty, tax notice, and inspection disclaimer box at the bottom of the invoice.',
+                                style: TextStyle(fontSize: 11, color: textMuted),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Switch(
+                          value: _showInvoiceDisclaimer,
+                          onChanged: (val) => setState(() => _showInvoiceDisclaimer = val),
+                        ),
+                      ],
+                    ),
+                  ),
                   const SizedBox(height: 16),
 
                   // Billing Section / Serie (A to Z)
@@ -306,5 +413,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
       ),
     );
+  }
+
+  Widget _buildFontSizeChip(String label, double size) {
+    final isSelected = (_invoiceFontSize - size).abs() < 0.25;
+    return ChoiceChip(
+      label: Text(label, style: TextStyle(fontSize: 11, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
+      selected: isSelected,
+      onSelected: (selected) {
+        if (selected) setState(() => _invoiceFontSize = size);
+      },
+    );
+  }
+
+  String _getFontSizeLabel(double size) {
+    if (size <= 7.5) return 'Small';
+    if (size <= 8.8) return 'Normal';
+    if (size <= 10.0) return 'Large';
+    return 'Extra Large';
   }
 }

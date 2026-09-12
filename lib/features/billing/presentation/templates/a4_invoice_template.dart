@@ -10,8 +10,24 @@ import '../../data/models/invoice_model.dart';
 class A4InvoiceTemplate {
   A4InvoiceTemplate._();
 
-  static Future<pw.Document> build(DBInvoice invoice, AppSettings settings, [PdfPageFormat? pageFormat]) async {
+  static Future<pw.Document> build(
+    DBInvoice invoice,
+    AppSettings settings, [
+    PdfPageFormat? pageFormat,
+    double? fontSize,
+    bool? showDisclaimer,
+  ]) async {
     final resolvedPageFormat = pageFormat ?? PdfPageFormat.a4;
+    final base = fontSize ?? settings.invoiceFontSize;
+    final displayDisclaimer = showDisclaimer ?? settings.showInvoiceDisclaimer;
+
+    final szTitle = base * 1.6;
+    final szHeader = base * 1.05;
+    final szBody = base * 0.95;
+    final szSmall = base * 0.82;
+    final szTotalLabel = base * 1.25;
+    final szTotalVal = base * 1.45;
+
     pw.Font? ttfBase;
     pw.Font? ttfBold;
     pw.Font? ttfUrdu;
@@ -64,26 +80,26 @@ class A4InvoiceTemplate {
               // ====== 1. TOP HEADER & LOGO ======
               if (logo != null)
                 pw.Center(
-                  child: pw.Image(logo, height: 100),
+                  child: pw.Image(logo, height: 90),
                 )
               else ...[
                 pw.Center(
                   child: pw.Text(
                     settings.shopName,
-                    style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
+                    style: pw.TextStyle(fontSize: szTitle, fontWeight: pw.FontWeight.bold),
                   ),
                 ),
                 if ((settings.shopSubtitle ?? '').isNotEmpty)
                   pw.Center(
                     child: pw.Text(
                       settings.shopSubtitle!,
-                      style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
+                      style: pw.TextStyle(fontSize: szSmall, color: PdfColors.grey700),
                     ),
                   ),
               ],
-              pw.SizedBox(height: 2),
+              pw.SizedBox(height: 3),
 
-              // Full-width horizontal dividing line under logo block
+              // Full-width horizontal dividing line starting directly beneath the logo
               pw.Container(
                 width: double.infinity,
                 height: 0.8,
@@ -111,23 +127,23 @@ class A4InvoiceTemplate {
                           children: [
                             pw.Text(
                               'Invoice:',
-                              style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold),
+                              style: pw.TextStyle(fontSize: szHeader, fontWeight: pw.FontWeight.bold),
                             ),
                             pw.SizedBox(height: 1),
                             pw.Text(
                               'Num.: ${invoice.ticketNumber ?? invoice.invoiceNumber}',
-                              style: const pw.TextStyle(fontSize: 8),
+                              style: pw.TextStyle(fontSize: szBody),
                             ),
                             pw.Text(
                               'Date: ${DateFormatter.formatDateTime(invoice.issueDate)}',
-                              style: const pw.TextStyle(fontSize: 8),
+                              style: pw.TextStyle(fontSize: szBody),
                             ),
                             if (settings.shopNif != null && settings.shopNif!.isNotEmpty)
-                              pw.Text(settings.shopNif!, style: const pw.TextStyle(fontSize: 8)),
+                              pw.Text(settings.shopNif!, style: pw.TextStyle(fontSize: szBody)),
                             if (settings.shopAddress != null && settings.shopAddress!.isNotEmpty)
-                              pw.Text(settings.shopAddress!, style: const pw.TextStyle(fontSize: 8)),
+                              pw.Text(settings.shopAddress!, style: pw.TextStyle(fontSize: szBody)),
                             if (settings.shopContact != null && settings.shopContact!.isNotEmpty)
-                              pw.Text(settings.shopContact!, style: const pw.TextStyle(fontSize: 8)),
+                              pw.Text(settings.shopContact!, style: pw.TextStyle(fontSize: szBody)),
                           ],
                         ),
                       ),
@@ -138,20 +154,20 @@ class A4InvoiceTemplate {
                         child: pw.Column(
                           crossAxisAlignment: pw.CrossAxisAlignment.start,
                           children: [
-                            pw.Text('Customer:', style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold)),
+                            pw.Text('Customer:', style: pw.TextStyle(fontSize: szHeader, fontWeight: pw.FontWeight.bold)),
                             pw.SizedBox(height: 1),
                             if (customer != null) ...[
-                              pw.Text(customer.name, style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold)),
+                              pw.Text(customer.name, style: pw.TextStyle(fontSize: szBody, fontWeight: pw.FontWeight.bold)),
                               if (customer.phoneNumber.isNotEmpty)
-                                pw.Text(customer.phoneNumber, style: const pw.TextStyle(fontSize: 8)),
+                                pw.Text(customer.phoneNumber, style: pw.TextStyle(fontSize: szBody)),
                               if (customer.streetName.isNotEmpty || customer.streetNumber.isNotEmpty)
-                                pw.Text('${customer.streetName} ${customer.streetNumber}'.trim(), style: const pw.TextStyle(fontSize: 8)),
+                                pw.Text('${customer.streetName} ${customer.streetNumber}'.trim(), style: pw.TextStyle(fontSize: szBody)),
                               if (customer.postalCode.isNotEmpty || customer.city.isNotEmpty)
-                                pw.Text('${customer.postalCode} ${customer.city}'.trim(), style: const pw.TextStyle(fontSize: 8)),
+                                pw.Text('${customer.postalCode} ${customer.city}'.trim(), style: pw.TextStyle(fontSize: szBody)),
                               if (customer.province.isNotEmpty)
-                                pw.Text(customer.province, style: const pw.TextStyle(fontSize: 8)),
+                                pw.Text(customer.province, style: pw.TextStyle(fontSize: szBody)),
                             ] else
-                              pw.Text('Walk-in Customer', style: const pw.TextStyle(fontSize: 8)),
+                              pw.Text('Walk-in Customer', style: pw.TextStyle(fontSize: szBody)),
                           ],
                         ),
                       ),
@@ -180,21 +196,21 @@ class A4InvoiceTemplate {
                     pw.TableRow(
                       decoration: const pw.BoxDecoration(color: PdfColors.grey200),
                       children: [
-                        _buildHeaderCell('Product:'),
-                        _buildHeaderCell('Quantity:', align: pw.Alignment.center),
-                        _buildHeaderCell('Price:', align: pw.Alignment.centerRight),
-                        _buildHeaderCell('Disc.:', align: pw.Alignment.center),
-                        _buildHeaderCell('Total:', align: pw.Alignment.centerRight),
+                        _buildHeaderCell('Product:', fontSize: szHeader),
+                        _buildHeaderCell('Quantity:', align: pw.Alignment.center, fontSize: szHeader),
+                        _buildHeaderCell('Price:', align: pw.Alignment.centerRight, fontSize: szHeader),
+                        _buildHeaderCell('Disc.:', align: pw.Alignment.center, fontSize: szHeader),
+                        _buildHeaderCell('Total:', align: pw.Alignment.centerRight, fontSize: szHeader),
                       ],
                     ),
                     ...invoice.items.map((item) {
                       return pw.TableRow(
                         children: [
-                          _buildCell(item.productName),
-                          _buildCell('${item.quantity}', align: pw.Alignment.center),
-                          _buildCell(CurrencyFormatter.format(item.unitPrice, symbol: settings.currencySymbol), align: pw.Alignment.centerRight),
-                          _buildCell(item.discount > 0 ? CurrencyFormatter.format(item.discount, symbol: settings.currencySymbol) : '-', align: pw.Alignment.center),
-                          _buildCell(CurrencyFormatter.format(item.totalPrice, symbol: settings.currencySymbol), align: pw.Alignment.centerRight),
+                          _buildCell(item.productName, fontSize: szBody),
+                          _buildCell('${item.quantity}', align: pw.Alignment.center, fontSize: szBody),
+                          _buildCell(CurrencyFormatter.format(item.unitPrice, symbol: settings.currencySymbol), align: pw.Alignment.centerRight, fontSize: szBody),
+                          _buildCell(item.discount > 0 ? CurrencyFormatter.format(item.discount, symbol: settings.currencySymbol) : '-', align: pw.Alignment.center, fontSize: szBody),
+                          _buildCell(CurrencyFormatter.format(item.totalPrice, symbol: settings.currencySymbol), align: pw.Alignment.centerRight, fontSize: szBody),
                         ],
                       );
                     }),
@@ -208,11 +224,11 @@ class A4InvoiceTemplate {
                 children: [
                   pw.Text(
                     'Total to pay:  ',
-                    style: pw.TextStyle(fontSize: 10.5, fontWeight: pw.FontWeight.bold),
+                    style: pw.TextStyle(fontSize: szTotalLabel, fontWeight: pw.FontWeight.bold),
                   ),
                   pw.Text(
                     CurrencyFormatter.format(invoice.totalAmount, symbol: settings.currencySymbol),
-                    style: pw.TextStyle(fontSize: 12.5, fontWeight: pw.FontWeight.bold),
+                    style: pw.TextStyle(fontSize: szTotalVal, fontWeight: pw.FontWeight.bold),
                   ),
                 ],
               ),
@@ -229,12 +245,12 @@ class A4InvoiceTemplate {
                     children: [
                       pw.Text(
                         'Pending Payment: ${CurrencyFormatter.format(invoice.totalAmount, symbol: settings.currencySymbol)}',
-                        style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold),
+                        style: pw.TextStyle(fontSize: szHeader, fontWeight: pw.FontWeight.bold),
                       ),
                       pw.SizedBox(height: 1),
                       pw.Text(
                         'This amount represents the total pending balance',
-                        style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey700),
+                        style: pw.TextStyle(fontSize: szSmall, color: PdfColors.grey700),
                       ),
                     ],
                   ),
@@ -243,50 +259,53 @@ class A4InvoiceTemplate {
 
               pw.Spacer(),
 
-              pw.Text('Employee: ________________________', style: const pw.TextStyle(fontSize: 8.5)),
+              pw.Text('Employee: ________________________', style: pw.TextStyle(fontSize: szBody)),
               pw.SizedBox(height: 5),
 
-              pw.Container(
-                width: double.infinity,
-                padding: const pw.EdgeInsets.all(5),
-                decoration: pw.BoxDecoration(
-                  border: pw.Border.all(color: PdfColors.black, width: 0.5),
+              // ====== 4. DISCLAIMER BOX (Show Disclaimer Toggle) ======
+              if (displayDisclaimer) ...[
+                pw.Container(
+                  width: double.infinity,
+                  padding: const pw.EdgeInsets.all(5),
+                  decoration: pw.BoxDecoration(
+                    border: pw.Border.all(color: PdfColors.black, width: 0.5),
+                  ),
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Text(
+                        'All expenses and taxes are included in the total.',
+                        style: pw.TextStyle(fontSize: szSmall),
+                      ),
+                      pw.SizedBox(height: 2),
+                      pw.Text(
+                        '- Please inspect all products carefully before signing. If anything is broken or missing, note it on the receipt. Otherwise, we cannot be held responsible.',
+                        style: pw.TextStyle(fontSize: szSmall),
+                      ),
+                    ],
+                  ),
                 ),
-                child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
-                  children: [
-                    pw.Text(
-                      'All expenses and taxes are included in the total.',
-                      style: const pw.TextStyle(fontSize: 7),
-                    ),
-                    pw.SizedBox(height: 2),
-                    pw.Text(
-                      '- Please inspect all products carefully before signing. If anything is broken or missing, note it on the receipt. Otherwise, we cannot be held responsible.',
-                      style: const pw.TextStyle(fontSize: 7),
-                    ),
-                  ],
-                ),
-              ),
-              pw.SizedBox(height: 8),
+                pw.SizedBox(height: 8),
+              ],
 
               pw.Row(
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                 children: [
                   pw.Row(
                     children: [
-                      pw.Text('Customer ', style: const pw.TextStyle(fontSize: 8.5)),
+                      pw.Text('Customer ', style: pw.TextStyle(fontSize: szBody)),
                       pw.Container(width: 110, height: 0.5, color: PdfColors.black),
                     ],
                   ),
                   pw.Row(
                     children: [
-                      pw.Text('Delivery ', style: const pw.TextStyle(fontSize: 8.5)),
+                      pw.Text('Delivery ', style: pw.TextStyle(fontSize: szBody)),
                       pw.Container(width: 110, height: 0.5, color: PdfColors.black),
                     ],
                   ),
                   pw.Row(
                     children: [
-                      pw.Text('Paid ', style: const pw.TextStyle(fontSize: 8.5)),
+                      pw.Text('Paid ', style: pw.TextStyle(fontSize: szBody)),
                       pw.Container(width: 110, height: 0.5, color: PdfColors.black),
                     ],
                   ),
@@ -301,22 +320,22 @@ class A4InvoiceTemplate {
     return pdf;
   }
 
-  static pw.Widget _buildHeaderCell(String text, {pw.Alignment align = pw.Alignment.centerLeft}) {
+  static pw.Widget _buildHeaderCell(String text, {pw.Alignment align = pw.Alignment.centerLeft, double fontSize = 9.0}) {
     return pw.Padding(
       padding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 3.5),
       child: pw.Align(
         alignment: align,
-        child: pw.Text(text, style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
+        child: pw.Text(text, style: pw.TextStyle(fontSize: fontSize, fontWeight: pw.FontWeight.bold)),
       ),
     );
   }
 
-  static pw.Widget _buildCell(String text, {pw.Alignment align = pw.Alignment.centerLeft}) {
+  static pw.Widget _buildCell(String text, {pw.Alignment align = pw.Alignment.centerLeft, double fontSize = 8.5}) {
     return pw.Padding(
       padding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 3.5),
       child: pw.Align(
         alignment: align,
-        child: pw.Text(text, style: const pw.TextStyle(fontSize: 8.5)),
+        child: pw.Text(text, style: pw.TextStyle(fontSize: fontSize)),
       ),
     );
   }
