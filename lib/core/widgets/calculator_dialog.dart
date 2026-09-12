@@ -141,10 +141,38 @@ class _CalculatorDialogState extends State<CalculatorDialog> {
       _onCancelPress();
     } else if (key == LogicalKeyboardKey.backspace) {
       _onBackspacePress();
-    } else if (key == LogicalKeyboardKey.period || key == LogicalKeyboardKey.numpadDecimal) {
+    } else if (key == LogicalKeyboardKey.period ||
+        key == LogicalKeyboardKey.numpadDecimal ||
+        key == LogicalKeyboardKey.comma) {
       _onDecimalPress();
-    } else if (key.keyLabel.length == 1 && RegExp(r'^[0-9]$').hasMatch(key.keyLabel)) {
-      _onDigitPress(key.keyLabel);
+    } else {
+      String? digit;
+      if (key == LogicalKeyboardKey.digit0 || key == LogicalKeyboardKey.numpad0) {
+        digit = '0';
+      } else if (key == LogicalKeyboardKey.digit1 || key == LogicalKeyboardKey.numpad1) {
+        digit = '1';
+      } else if (key == LogicalKeyboardKey.digit2 || key == LogicalKeyboardKey.numpad2) {
+        digit = '2';
+      } else if (key == LogicalKeyboardKey.digit3 || key == LogicalKeyboardKey.numpad3) {
+        digit = '3';
+      } else if (key == LogicalKeyboardKey.digit4 || key == LogicalKeyboardKey.numpad4) {
+        digit = '4';
+      } else if (key == LogicalKeyboardKey.digit5 || key == LogicalKeyboardKey.numpad5) {
+        digit = '5';
+      } else if (key == LogicalKeyboardKey.digit6 || key == LogicalKeyboardKey.numpad6) {
+        digit = '6';
+      } else if (key == LogicalKeyboardKey.digit7 || key == LogicalKeyboardKey.numpad7) {
+        digit = '7';
+      } else if (key == LogicalKeyboardKey.digit8 || key == LogicalKeyboardKey.numpad8) {
+        digit = '8';
+      } else if (key == LogicalKeyboardKey.digit9 || key == LogicalKeyboardKey.numpad9) {
+        digit = '9';
+      } else if (event.character != null && RegExp(r'^[0-9]$').hasMatch(event.character!)) {
+        digit = event.character;
+      }
+      if (digit != null) {
+        _onDigitPress(digit);
+      }
     }
   }
 

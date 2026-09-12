@@ -29,7 +29,7 @@ class OrderSummaryCard extends ConsumerWidget {
     final isCartEmpty = posState.cartItems.isEmpty;
 
     return Container(
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: cardBg,
         borderRadius: AppRadiiShadows.borderRadiusMd,
@@ -62,13 +62,13 @@ class OrderSummaryCard extends ConsumerWidget {
                   },
           ),
 
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           Divider(height: 1, color: border.withValues(alpha: 0.5)),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
 
           // Net Total - highlighted box
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
               color: (isDark ? AppColors.darkPrimary : AppColors.lightPrimary).withValues(alpha: 0.12),
               borderRadius: AppRadiiShadows.borderRadiusMd,
@@ -82,7 +82,7 @@ class OrderSummaryCard extends ConsumerWidget {
               children: [
                 Text(
                   'TOTAL',
-                  style: AppTypography.body(textPrimary).copyWith(fontWeight: FontWeight.bold, fontSize: 14),
+                  style: AppTypography.body(textPrimary).copyWith(fontWeight: FontWeight.bold, fontSize: 13),
                 ),
                 Flexible(
                   child: FittedBox(
@@ -92,7 +92,7 @@ class OrderSummaryCard extends ConsumerWidget {
                       CurrencyFormatter.format(posState.netTotalPayable, symbol: settings.currencySymbol),
                       style: AppTypography.mono(
                         isDark ? AppColors.darkPrimary : AppColors.lightPrimary,
-                        fontSize: 22,
+                        fontSize: 19,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -101,17 +101,17 @@ class OrderSummaryCard extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 6),
 
           // Action buttons - 2x2 full-width grid with clear semantics
           Row(
             children: [
               Expanded(
                 child: SizedBox(
-                  height: 42,
+                  height: 36,
                   child: AppButton.outline(
                     label: 'Cancel Sale',
-                    icon: const Icon(Icons.cancel_outlined, size: 16),
+                    icon: const Icon(Icons.cancel_outlined, size: 15),
                     fullWidth: true,
                     onPressed: isCartEmpty
                         ? null
@@ -136,13 +136,13 @@ class OrderSummaryCard extends ConsumerWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
               Expanded(
                 child: SizedBox(
-                  height: 42,
+                  height: 36,
                   child: AppButton.warning(
                     label: 'Hold Sale (Pending)',
-                    icon: const Icon(Icons.pause_circle_outline, size: 16),
+                    icon: const Icon(Icons.pause_circle_outline, size: 15),
                     fullWidth: true,
                     onPressed: isCartEmpty
                         ? null
@@ -170,15 +170,15 @@ class OrderSummaryCard extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Row(
             children: [
               Expanded(
                 child: SizedBox(
-                  height: 42,
+                  height: 36,
                   child: AppButton.outline(
                     label: 'Finalize w/ Invoice',
-                    icon: const Icon(Icons.receipt_long_outlined, size: 16),
+                    icon: const Icon(Icons.receipt_long_outlined, size: 15),
                     fullWidth: true,
                     onPressed: isCartEmpty
                         ? null
@@ -186,13 +186,13 @@ class OrderSummaryCard extends ConsumerWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
               Expanded(
                 child: SizedBox(
-                  height: 42,
+                  height: 36,
                   child: AppButton.primary(
                     label: 'Finalize Sale',
-                    icon: const Icon(Icons.print_outlined, size: 16),
+                    icon: const Icon(Icons.print_outlined, size: 15),
                     fullWidth: true,
                     onPressed: isCartEmpty
                         ? null
