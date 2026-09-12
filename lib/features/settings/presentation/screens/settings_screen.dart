@@ -30,6 +30,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   late TextEditingController _sectionBaseYearController;
   late double _invoiceFontSize;
   late bool _showInvoiceDisclaimer;
+  late bool _enableInvoiceEditEveryTime;
 
   @override
   void initState() {
@@ -49,6 +50,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     _invoiceSection = settings.invoiceSection;
     _invoiceFontSize = settings.invoiceFontSize;
     _showInvoiceDisclaimer = settings.showInvoiceDisclaimer;
+    _enableInvoiceEditEveryTime = settings.enableInvoiceEditEveryTime;
   }
 
   @override
@@ -82,6 +84,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           sectionBaseYear: baseYear,
           invoiceFontSize: _invoiceFontSize,
           showInvoiceDisclaimer: _showInvoiceDisclaimer,
+          enableInvoiceEditEveryTime: _enableInvoiceEditEveryTime,
         );
 
     await ref.read(settingsProvider.notifier).updateSettings(newSettings);
@@ -313,6 +316,55 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         Switch(
                           value: _showInvoiceDisclaimer,
                           onChanged: (val) => setState(() => _showInvoiceDisclaimer = val),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // Every Time Invoice Edit Toggle (Enable / Disable)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: isDark ? AppColors.darkBackground : AppColors.lightBackground,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: _enableInvoiceEditEveryTime ? Colors.blue.withValues(alpha: 0.5) : border,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.edit_document,
+                          size: 22,
+                          color: _enableInvoiceEditEveryTime ? Colors.blueAccent : textMuted,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Every Time Invoice Edit: ${_enableInvoiceEditEveryTime ? "Enabled" : "Disabled"}',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: textPrimary,
+                                  fontSize: 13,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                _enableInvoiceEditEveryTime
+                                    ? 'Active: Every time an invoice is created, opens the preview dialog so you can edit font size and disclaimer before printing.'
+                                    : 'Disabled: Automatically generates and prints invoices immediately using the font size (${_invoiceFontSize.toStringAsFixed(1)} pt) and disclaimer (${_showInvoiceDisclaimer ? "Yes" : "No"}) selected above.',
+                                style: TextStyle(fontSize: 11, color: textMuted),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Switch(
+                          value: _enableInvoiceEditEveryTime,
+                          onChanged: (val) => setState(() => _enableInvoiceEditEveryTime = val),
                         ),
                       ],
                     ),

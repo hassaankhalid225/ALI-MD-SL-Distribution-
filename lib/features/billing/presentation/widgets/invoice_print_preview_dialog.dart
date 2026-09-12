@@ -7,6 +7,7 @@ import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/extensions/build_context_extensions.dart';
 import '../../../settings/data/models/app_settings_model.dart';
+import '../../../settings/presentation/controllers/settings_controller.dart';
 import '../../data/models/invoice_model.dart';
 import '../templates/a4_invoice_template.dart';
 import '../templates/thermal_receipt_template.dart';
@@ -52,12 +53,14 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
   late double _fontSize;
   late bool _showDisclaimer;
   late String _template;
+  late bool _enableInvoiceEditEveryTime;
 
   @override
   void initState() {
     super.initState();
     _fontSize = widget.settings.invoiceFontSize;
     _showDisclaimer = widget.settings.showInvoiceDisclaimer;
+    _enableInvoiceEditEveryTime = widget.settings.enableInvoiceEditEveryTime;
     _template = widget.preferredTemplate ?? widget.invoice.templateStyle;
     if (_template.isEmpty) _template = 'classic';
   }
@@ -440,6 +443,53 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
                           ],
                           selected: {_template},
                           onSelectionChanged: (set) => setState(() => _template = set.first),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // 4. Always Show Edit Dialog (Every Time Invoice Edit)
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: isDark ? AppColors.darkCard : AppColors.lightCard,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: border),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Always Show Edit Popup: ${_enableInvoiceEditEveryTime ? "Yes" : "No"}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                _enableInvoiceEditEveryTime
+                                    ? 'Show this edit popup on every invoice create.'
+                                    : 'Directly print future invoices using saved font & disclaimer.',
+                                style: TextStyle(fontSize: 10.5, color: textMuted),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Switch(
+                          value: _enableInvoiceEditEveryTime,
+                          onChanged: (val) {
+                            setState(() => _enableInvoiceEditEveryTime = val);
+                            final current = ref.read(settingsProvider);
+                            ref.read(settingsProvider.notifier).updateSettings(
+                                  current.copyWith(enableInvoiceEditEveryTime: val),
+                                );
+                          },
                         ),
                       ],
                     ),

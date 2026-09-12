@@ -15,7 +15,21 @@ class PrinterHelper {
     required DBInvoice invoice,
     required AppSettings settings,
     String? preferredTemplate,
+    bool forcePreview = false,
   }) async {
+    // If every-time edit is disabled and forcePreview is not explicitly set,
+    // print directly using the saved settings (font size and disclaimer preference)
+    if (!forcePreview && !settings.enableInvoiceEditEveryTime) {
+      await printDirect(
+        invoice: invoice,
+        settings: settings,
+        preferredTemplate: preferredTemplate,
+        fontSize: settings.invoiceFontSize,
+        showDisclaimer: settings.showInvoiceDisclaimer,
+      );
+      return;
+    }
+
     await InvoicePrintPreviewDialog.show(
       context,
       invoice: invoice,
@@ -33,6 +47,8 @@ class PrinterHelper {
   }) async {
     final template = preferredTemplate ?? invoice.templateStyle;
     final isThermal = template == 'thermal';
+    final effectiveFontSize = fontSize ?? settings.invoiceFontSize;
+    final effectiveDisclaimer = showDisclaimer ?? settings.showInvoiceDisclaimer;
 
     await Printing.layoutPdf(
       onLayout: (PdfPageFormat format) async {
@@ -40,8 +56,8 @@ class PrinterHelper {
           final pdfDoc = await ThermalReceiptTemplate.build(
             invoice,
             settings,
-            fontSize,
-            showDisclaimer,
+            effectiveFontSize,
+            effectiveDisclaimer,
           );
           return pdfDoc.save();
         } else {
@@ -49,8 +65,8 @@ class PrinterHelper {
             invoice,
             settings,
             format,
-            fontSize,
-            showDisclaimer,
+            effectiveFontSize,
+            effectiveDisclaimer,
           );
           return pdfDoc.save();
         }

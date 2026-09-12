@@ -13,6 +13,7 @@ class AppSettings {
   int sectionBaseYear; // Starting year for Section A, default 2026
   double invoiceFontSize; // Base font size in points, default 8.5
   bool showInvoiceDisclaimer; // Whether disclaimer is printed, default true
+  bool enableInvoiceEditEveryTime; // Whether to show edit preview dialog on every print/checkout, default true
 
   AppSettings({
     this.shopName = 'ALI MD SL',
@@ -29,6 +30,7 @@ class AppSettings {
     this.sectionBaseYear = 2026,
     this.invoiceFontSize = 8.5,
     this.showInvoiceDisclaimer = true,
+    this.enableInvoiceEditEveryTime = true,
   });
 
   /// Computes the active section letter ('A' - 'Z') based on the current year.
@@ -66,6 +68,7 @@ class AppSettings {
     int? sectionBaseYear,
     double? invoiceFontSize,
     bool? showInvoiceDisclaimer,
+    bool? enableInvoiceEditEveryTime,
   }) {
     return AppSettings(
       shopName: shopName ?? this.shopName,
@@ -82,6 +85,7 @@ class AppSettings {
       sectionBaseYear: sectionBaseYear ?? this.sectionBaseYear,
       invoiceFontSize: invoiceFontSize ?? this.invoiceFontSize,
       showInvoiceDisclaimer: showInvoiceDisclaimer ?? this.showInvoiceDisclaimer,
+      enableInvoiceEditEveryTime: enableInvoiceEditEveryTime ?? this.enableInvoiceEditEveryTime,
     );
   }
 
@@ -100,6 +104,7 @@ class AppSettings {
         'sectionBaseYear': sectionBaseYear,
         'invoiceFontSize': invoiceFontSize,
         'showInvoiceDisclaimer': showInvoiceDisclaimer,
+        'enableInvoiceEditEveryTime': enableInvoiceEditEveryTime,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) => AppSettings(
@@ -117,5 +122,6 @@ class AppSettings {
         sectionBaseYear: json['sectionBaseYear'] as int? ?? 2026,
         invoiceFontSize: (json['invoiceFontSize'] as num?)?.toDouble() ?? 8.5,
         showInvoiceDisclaimer: json['showInvoiceDisclaimer'] as bool? ?? true,
+        enableInvoiceEditEveryTime: json['enableInvoiceEditEveryTime'] as bool? ?? true,
       );
 }
