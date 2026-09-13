@@ -157,7 +157,7 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
-                          widget.invoice.ticketNumber ?? widget.invoice.invoiceNumber,
+                          'Invoice: ${widget.invoice.invoiceNumber}',
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
@@ -165,6 +165,24 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
                           ),
                         ),
                       ),
+                      if (widget.invoice.ticketNumber != null) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: Colors.amber.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            'Ticket: ${widget.invoice.ticketNumber}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.amber,
+                            ),
+                          ),
+                        ),
+                      ],
                       const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),

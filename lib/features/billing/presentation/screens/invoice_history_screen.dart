@@ -206,9 +206,20 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
                 Icon(Icons.receipt_long_outlined, size: 18, color: isPending ? AppColors.warning : (isDark ? AppColors.darkPrimary : AppColors.lightPrimary)),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
-                    isPending ? invoice.invoiceNumber : (invoice.ticketNumber ?? invoice.invoiceNumber),
-                    style: AppTypography.body(textPrimary).copyWith(fontWeight: FontWeight.bold),
+                  child: Row(
+                    children: [
+                      Text(
+                        invoice.invoiceNumber,
+                        style: AppTypography.body(textPrimary).copyWith(fontWeight: FontWeight.bold),
+                      ),
+                      if (invoice.ticketNumber != null) ...[
+                        const SizedBox(width: 6),
+                        Text(
+                          '(${invoice.ticketNumber})',
+                          style: const TextStyle(fontSize: 11, color: Colors.amber, fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
                 AppBadge(
@@ -290,9 +301,24 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
                   Row(
                     children: [
                       Text(
-                        isPending ? invoice.invoiceNumber : (invoice.ticketNumber ?? invoice.invoiceNumber),
+                        invoice.invoiceNumber,
                         style: AppTypography.body(textPrimary).copyWith(fontWeight: FontWeight.bold),
                       ),
+                      if (invoice.ticketNumber != null) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: Colors.amber.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(4),
+                            border: Border.all(color: Colors.amber.withValues(alpha: 0.4)),
+                          ),
+                          child: Text(
+                            invoice.ticketNumber!,
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.amber),
+                          ),
+                        ),
+                      ],
                       const SizedBox(width: 8),
                       AppBadge(
                         label: isPending ? 'PENDING' : 'COMPLETED',

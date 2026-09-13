@@ -265,7 +265,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                                             context,
                                             invoice: ticket,
                                             settings: settings,
-                                            preferredTemplate: 'thermal',
+                                            preferredTemplate: settings.defaultTemplate,
                                           );
                                         },
                                       ),
@@ -398,7 +398,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
           ElevatedButton.icon(
             onPressed: () {
               Navigator.pop(context);
-              PrinterHelper.showPrintPreview(context, invoice: ticket, settings: settings, preferredTemplate: 'thermal');
+              PrinterHelper.showPrintPreview(context, invoice: ticket, settings: settings, preferredTemplate: settings.defaultTemplate);
             },
             icon: const Icon(Icons.print, size: 16),
             label: const Text('Print Ticket'),

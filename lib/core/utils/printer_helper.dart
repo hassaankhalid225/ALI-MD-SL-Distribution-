@@ -17,13 +17,14 @@ class PrinterHelper {
     String? preferredTemplate,
     bool forcePreview = false,
   }) async {
+    final resolvedTemplate = preferredTemplate ?? settings.defaultTemplate;
     // If every-time edit is disabled and forcePreview is not explicitly set,
     // print directly using the saved settings (font size and disclaimer preference)
     if (!forcePreview && !settings.enableInvoiceEditEveryTime) {
       await printDirect(
         invoice: invoice,
         settings: settings,
-        preferredTemplate: preferredTemplate,
+        preferredTemplate: resolvedTemplate,
         fontSize: settings.invoiceFontSize,
         showDisclaimer: settings.showInvoiceDisclaimer,
       );
@@ -34,7 +35,7 @@ class PrinterHelper {
       context,
       invoice: invoice,
       settings: settings,
-      preferredTemplate: preferredTemplate,
+      preferredTemplate: resolvedTemplate,
     );
   }
 
@@ -45,7 +46,7 @@ class PrinterHelper {
     double? fontSize,
     bool? showDisclaimer,
   }) async {
-    final template = preferredTemplate ?? invoice.templateStyle;
+    final template = preferredTemplate ?? settings.defaultTemplate;
     final isThermal = template == 'thermal';
     final effectiveFontSize = fontSize ?? settings.invoiceFontSize;
     final effectiveDisclaimer = showDisclaimer ?? settings.showInvoiceDisclaimer;
@@ -71,7 +72,7 @@ class PrinterHelper {
           return pdfDoc.save();
         }
       },
-      name: 'Invoice_${invoice.ticketNumber ?? invoice.invoiceNumber}',
+      name: 'Invoice_${invoice.invoiceNumber}${invoice.ticketNumber != null ? "_${invoice.ticketNumber}" : ""}',
     );
   }
 }

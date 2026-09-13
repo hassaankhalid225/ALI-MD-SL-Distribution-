@@ -314,7 +314,7 @@ class PosController extends StateNotifier<PosCheckoutState> {
     }
   }
 
-  Future<void> finalizePendingOrder(BuildContext context, DBInvoice pendingInvoice, {List<DBInvoiceItem>? revisedItems}) async {
+  Future<void> finalizePendingOrder(BuildContext? context, DBInvoice pendingInvoice, {List<DBInvoiceItem>? revisedItems}) async {
     try {
       final db = ref.read(dbServiceProvider);
       final settings = ref.read(settingsProvider);
@@ -336,7 +336,7 @@ class PosController extends StateNotifier<PosCheckoutState> {
 
       await db.updateInvoice(pendingInvoice);
 
-      if (context.mounted) {
+      if (context != null && context.mounted) {
         await PrinterHelper.showPrintPreview(
           context,
           invoice: pendingInvoice,
@@ -344,7 +344,7 @@ class PosController extends StateNotifier<PosCheckoutState> {
         );
       }
     } catch (e) {
-      if (context.mounted) {
+      if (context != null && context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error finalizing order: $e'),

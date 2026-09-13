@@ -56,6 +56,8 @@ class ThermalReceiptTemplate {
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
                     pw.Text('Invoice: ${invoice.invoiceNumber}', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
+                    if (invoice.ticketNumber != null)
+                      pw.Text('Ticket: ${invoice.ticketNumber}', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
                     pw.Text('Date: ${DateFormatter.formatDateTime(invoice.issueDate)}', style: const pw.TextStyle(fontSize: 8)),
                     if (invoice.client != null)
                       pw.Text('Client: ${invoice.client!.name} (${invoice.client!.phoneNumber})', style: const pw.TextStyle(fontSize: 8)),

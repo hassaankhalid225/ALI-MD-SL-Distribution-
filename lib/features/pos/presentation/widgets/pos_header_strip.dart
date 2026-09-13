@@ -64,9 +64,11 @@ class PosHeaderStrip extends ConsumerWidget {
               ),
             ),
             _buildBadge(
-              label: 'Inv: $nextInvoiceNo',
+              label: posState.editingPendingInvoice != null
+                  ? 'Inv: ${posState.editingPendingInvoice!.invoiceNumber}'
+                  : 'Inv: $nextInvoiceNo',
               icon: Icons.receipt_outlined,
-              color: primary,
+              color: posState.editingPendingInvoice != null ? Colors.orange : primary,
               isDark: isDark,
             ),
             _buildBadge(
@@ -146,10 +148,14 @@ class PosHeaderStrip extends ConsumerWidget {
           // Invoice / Venta Info
           _buildInfoItem(
             icon: Icons.receipt_long_outlined,
-            title: 'Next Invoice',
-            value: nextInvoiceNo,
-            extraBadge: 'Sec $currentSection: $sectionInvoicesCount · Total: $totalInvoicesCount',
-            primaryColor: primary,
+            title: posState.editingPendingInvoice != null ? 'Active Invoice' : 'Next Invoice',
+            value: posState.editingPendingInvoice != null
+                ? posState.editingPendingInvoice!.invoiceNumber
+                : nextInvoiceNo,
+            extraBadge: posState.editingPendingInvoice != null
+                ? 'Editing Pending · Same Invoice Finalizes'
+                : 'Sec $currentSection: $sectionInvoicesCount · Total: $totalInvoicesCount',
+            primaryColor: posState.editingPendingInvoice != null ? Colors.orange : primary,
             isDark: isDark,
             textPrimary: textPrimary,
             textMuted: textMuted,

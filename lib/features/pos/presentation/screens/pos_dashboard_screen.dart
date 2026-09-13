@@ -27,7 +27,7 @@ class PosDashboardScreen extends ConsumerWidget {
     final posNotifier = ref.read(posControllerProvider.notifier);
 
     void onF1() => posNotifier.commitCheckout(context, markPending: true);
-    void onF2() => posNotifier.commitCheckout(context, templateStyle: 'thermal');
+    void onF2() => posNotifier.commitCheckout(context, templateStyle: 'classic');
     void onF3() => posNotifier.commitCheckout(context, templateStyle: 'classic');
     void onF5() => posNotifier.clearCart();
 

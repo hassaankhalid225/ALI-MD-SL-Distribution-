@@ -191,5 +191,48 @@ void main() {
       expect(state.cartItems.first.overridePrice, equals(55.0));
       expect(state.grossSubtotal, equals(165.0));
     });
+
+    test('Finalizing a pending order keeps the EXACT SAME invoice number and does not create a new one', () async {
+      final db = container.read(dbServiceProvider);
+      final controller = container.read(posControllerProvider.notifier);
+
+      final client = DBClient(id: 200, name: 'Tapas Bar', phoneNumber: '611222333');
+      final originalInvoice = DBInvoice(
+        id: 201,
+        section: 'A',
+        sectionSequence: 5,
+        invoiceNumber: 'A-5',
+        status: 'pending',
+        client: client,
+        subtotal: 50.0,
+        tax: 0.0,
+        totalAmount: 50.0,
+        items: [
+          DBInvoiceItem(
+            productName: 'Sample Tapas',
+            unitPrice: 25.0,
+            quantity: 2,
+            totalPrice: 50.0,
+          ),
+        ],
+      );
+      await db.createInvoice(originalInvoice);
+      final initialCount = db.getInvoices().length;
+
+      // Finalize the pending order
+      await controller.finalizePendingOrder(
+        null as dynamic, // BuildContext is only used for showSnackBar/showPrintPreview if mounted
+        originalInvoice,
+      );
+
+      // Verify: Total invoices in database did not increase (same invoice)
+      expect(db.getInvoices().length, equals(initialCount));
+
+      // Verify: Invoice number remained identical ('A-5'), status became 'completed', and ticketNumber assigned
+      final updated = db.getInvoices().firstWhere((i) => i.id == 201);
+      expect(updated.invoiceNumber, equals('A-5'));
+      expect(updated.status, equals('completed'));
+      expect(updated.ticketNumber, startsWith('T-'));
+    });
   });
 }

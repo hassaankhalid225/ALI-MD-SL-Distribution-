@@ -196,7 +196,7 @@ class OrderSummaryCard extends ConsumerWidget {
                     fullWidth: true,
                     onPressed: isCartEmpty
                         ? null
-                        : () => posNotifier.commitCheckout(context, templateStyle: 'thermal'),
+                        : () => posNotifier.commitCheckout(context, templateStyle: 'classic'),
                   ),
                 ),
               ),

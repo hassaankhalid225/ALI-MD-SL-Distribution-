@@ -126,14 +126,38 @@ class A4InvoiceTemplate {
                           crossAxisAlignment: pw.CrossAxisAlignment.start,
                           children: [
                             pw.Text(
-                              'Invoice:',
+                              'Invoice Details:',
                               style: pw.TextStyle(fontSize: szHeader, fontWeight: pw.FontWeight.bold),
                             ),
-                            pw.SizedBox(height: 1),
-                            pw.Text(
-                              'Num.: ${invoice.ticketNumber ?? invoice.invoiceNumber}',
-                              style: pw.TextStyle(fontSize: szBody),
+                            pw.SizedBox(height: 2),
+                            pw.Row(
+                              children: [
+                                pw.Text(
+                                  'Invoice No: ',
+                                  style: pw.TextStyle(fontSize: szBody, fontWeight: pw.FontWeight.bold),
+                                ),
+                                pw.Text(
+                                  invoice.invoiceNumber,
+                                  style: pw.TextStyle(fontSize: szBody, fontWeight: pw.FontWeight.bold),
+                                ),
+                              ],
                             ),
+                            if (invoice.ticketNumber != null) ...[
+                              pw.SizedBox(height: 1),
+                              pw.Row(
+                                children: [
+                                  pw.Text(
+                                    'Ticket No: ',
+                                    style: pw.TextStyle(fontSize: szBody, fontWeight: pw.FontWeight.bold),
+                                  ),
+                                  pw.Text(
+                                    invoice.ticketNumber!,
+                                    style: pw.TextStyle(fontSize: szBody, fontWeight: pw.FontWeight.bold),
+                                  ),
+                                ],
+                              ),
+                            ],
+                            pw.SizedBox(height: 1),
                             pw.Text(
                               'Date: ${DateFormatter.formatDateTime(invoice.issueDate)}',
                               style: pw.TextStyle(fontSize: szBody),
