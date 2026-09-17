@@ -219,33 +219,34 @@ class PosController extends StateNotifier<PosCheckoutState> {
 
         final updatedInvoice = await db.updateInvoice(existing);
 
-        clearCart();
-
         if (context.mounted) {
-          if (!markPending) {
-            await PrinterHelper.showPrintPreview(
-              context,
-              invoice: updatedInvoice,
-              settings: settings,
-              preferredTemplate: templateStyle,
-            );
-            if (context.mounted) {
+          await PrinterHelper.showPrintPreview(
+            context,
+            invoice: updatedInvoice,
+            settings: settings,
+            preferredTemplate: templateStyle,
+          );
+
+          if (context.mounted) {
+            if (!markPending) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text('Order finalized: ${updatedInvoice.invoiceNumber} (${updatedInvoice.ticketNumber})'),
                   backgroundColor: Colors.green,
                 ),
               );
+            } else {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Pending order updated: ${updatedInvoice.invoiceNumber}'),
+                  backgroundColor: Colors.orange,
+                ),
+              );
             }
-          } else {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('Pending order updated: ${updatedInvoice.invoiceNumber}'),
-                backgroundColor: Colors.orange,
-              ),
-            );
           }
         }
+
+        clearCart();
 
         return updatedInvoice;
       }
@@ -280,8 +281,6 @@ class PosController extends StateNotifier<PosCheckoutState> {
 
       final savedInvoice = await db.createInvoice(invoice);
 
-      clearCart();
-
       if (context.mounted) {
         await PrinterHelper.showPrintPreview(
           context,
@@ -299,6 +298,8 @@ class PosController extends StateNotifier<PosCheckoutState> {
           );
         }
       }
+
+      clearCart();
 
       return savedInvoice;
     } catch (e) {

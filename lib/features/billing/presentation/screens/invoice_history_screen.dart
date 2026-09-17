@@ -699,7 +699,7 @@ class FinalizeOrderSheetState extends ConsumerState<FinalizeOrderSheet> {
                   child: AppButton.primary(
                     label: 'Confirm & Finalize',
                     icon: const Icon(Icons.check, size: 16),
-                    onPressed: () {
+                    onPressed: () async {
                       final revisedItems = _items
                           .where((ei) => ei.keep)
                           .map((ei) => DBInvoiceItem(
@@ -721,12 +721,14 @@ class FinalizeOrderSheetState extends ConsumerState<FinalizeOrderSheet> {
                         return;
                       }
 
-                      ref.read(posControllerProvider.notifier).finalizePendingOrder(
+                      await ref.read(posControllerProvider.notifier).finalizePendingOrder(
                             context,
                             widget.invoice,
                             revisedItems: revisedItems,
                           );
-                      Navigator.pop(context);
+                      if (context.mounted) {
+                        Navigator.pop(context);
+                      }
                     },
                   ),
                 ),

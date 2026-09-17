@@ -162,7 +162,6 @@ class OrderSummaryCard extends ConsumerWidget {
                             );
                             if (confirm == true && context.mounted) {
                               await posNotifier.commitCheckout(context, markPending: true);
-                              posNotifier.clearCart();
                             }
                           },
                   ),
@@ -182,7 +181,7 @@ class OrderSummaryCard extends ConsumerWidget {
                     fullWidth: true,
                     onPressed: isCartEmpty
                         ? null
-                        : () => posNotifier.commitCheckout(context, templateStyle: 'classic'),
+                        : () async => await posNotifier.commitCheckout(context, templateStyle: 'classic'),
                   ),
                 ),
               ),
@@ -196,7 +195,7 @@ class OrderSummaryCard extends ConsumerWidget {
                     fullWidth: true,
                     onPressed: isCartEmpty
                         ? null
-                        : () => posNotifier.commitCheckout(context, templateStyle: 'classic'),
+                        : () async => await posNotifier.commitCheckout(context, templateStyle: 'classic'),
                   ),
                 ),
               ),
