@@ -35,7 +35,6 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
     final cardBg = isDark ? AppColors.darkCard : AppColors.lightCard;
     final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
     final textMuted = isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted;
-    final primary = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
 
     final allInvoices = db.getInvoices();
     final allTickets = allInvoices.where((inv) => inv.ticketNumber != null).toList().reversed.toList();
@@ -75,10 +74,11 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                         Container(
                           padding: const EdgeInsets.all(6),
                           decoration: BoxDecoration(
-                            color: Colors.amber.withValues(alpha: 0.15),
+                            color: const Color(0xFFF6CA38),
                             borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: const Color(0xFFD97706), width: 1.0),
                           ),
-                          child: const Icon(Icons.confirmation_number_outlined, color: Colors.amber, size: 22),
+                          child: const Icon(Icons.confirmation_number_outlined, color: Color(0xFF111827), size: 22),
                         ),
                         const SizedBox(width: 10),
                         Text(
@@ -116,36 +116,135 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
             const SizedBox(height: 16),
 
             // Metrics Summary Bar
+            // Spanish POS Metrics Summary Bar
             Wrap(
               spacing: 12,
               runSpacing: 12,
               children: [
-                _buildMetricCard(
-                  title: 'Total Tickets',
-                  value: '$totalTicketsCount',
-                  icon: Icons.confirmation_number_outlined,
-                  color: Colors.amber,
-                  isDark: isDark,
-                  cardBg: cardBg,
-                  border: border,
+                Container(
+                  width: 190,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFEF3C7),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFF6CA38), width: 1.0),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: const Color(0xFFF6CA38)),
+                        ),
+                        child: const Icon(Icons.confirmation_number_outlined, size: 18, color: Color(0xFF92400E)),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text('Total Tickets', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF92400E))),
+                            Text(
+                              '$totalTicketsCount',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF78350F),
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                _buildMetricCard(
-                  title: "Today's Tickets",
-                  value: '${todayTickets.length}',
-                  icon: Icons.today_outlined,
-                  color: primary,
-                  isDark: isDark,
-                  cardBg: cardBg,
-                  border: border,
+                Container(
+                  width: 190,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFEDD5),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFFDBA74), width: 1.0),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: const Color(0xFFFDBA74)),
+                        ),
+                        child: const Icon(Icons.today_outlined, size: 18, color: Color(0xFF9A3412)),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text("Today's Tickets", style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF9A3412))),
+                            Text(
+                              '${todayTickets.length}',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF7C2D12),
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                _buildMetricCard(
-                  title: 'Total Ticket Sales',
-                  value: CurrencyFormatter.format(totalRevenue, symbol: settings.currencySymbol),
-                  icon: Icons.payments_outlined,
-                  color: Colors.green,
-                  isDark: isDark,
-                  cardBg: cardBg,
-                  border: border,
+                Container(
+                  width: 230,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0F172A),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF1E293B),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Icon(Icons.payments_outlined, size: 18, color: Color(0xFF4ADE80)),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text('Total Ticket Sales', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF94A3B8))),
+                            Text(
+                              CurrencyFormatter.format(totalRevenue, symbol: settings.currencySymbol),
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                fontFamily: 'monospace',
+                                color: Color(0xFF4ADE80),
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -169,117 +268,143 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                         final itemsCount = ticket.items.fold(0, (sum, i) => sum + i.quantity);
 
                         return Container(
-                          padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
                             color: cardBg,
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(color: border),
                           ),
-                          child: Row(
-                            children: [
-                              // Ticket Number Badge
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                                decoration: BoxDecoration(
-                                  color: Colors.amber.withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: Colors.amber.withValues(alpha: 0.4)),
+                          clipBehavior: Clip.antiAlias,
+                          child: IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                // Spanish POS Yellow Accent Stripe
+                                Container(
+                                  width: 5,
+                                  color: const Color(0xFFF6CA38),
                                 ),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Text(
-                                      'TICKET',
-                                      style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.amber),
-                                    ),
-                                    Text(
-                                      ticket.ticketNumber ?? '---',
-                                      style: const TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.amber,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 14),
-
-                              // Ticket Details
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
+                                Expanded(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(14),
+                                    child: Row(
                                       children: [
-                                        Text(
-                                          ticket.client?.name ?? 'General Customer',
-                                          style: AppTypography.heading(textPrimary).copyWith(fontSize: 14),
-                                        ),
-                                        if (ticket.client?.shopName != null && ticket.client!.shopName!.isNotEmpty) ...[
-                                          const SizedBox(width: 8),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                                            decoration: BoxDecoration(
-                                              color: primary.withValues(alpha: 0.1),
-                                              borderRadius: BorderRadius.circular(4),
-                                            ),
-                                            child: Text(
-                                              ticket.client!.shopName!,
-                                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: primary),
-                                            ),
+                                        // Ticket Number Badge
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFF6CA38),
+                                            borderRadius: BorderRadius.circular(8),
+                                            border: Border.all(color: const Color(0xFFD97706), width: 1.0),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: const Color(0xFFF6CA38).withValues(alpha: 0.3),
+                                                blurRadius: 4,
+                                                offset: const Offset(0, 1),
+                                              ),
+                                            ],
                                           ),
-                                        ],
+                                          child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Text(
+                                                'TICKET',
+                                                style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Color(0xFF78350F)),
+                                              ),
+                                              Text(
+                                                ticket.ticketNumber ?? '---',
+                                                style: const TextStyle(
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: Color(0xFF111827),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        const SizedBox(width: 14),
+
+                                        // Ticket Details
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Row(
+                                                children: [
+                                                  Text(
+                                                    ticket.client?.name ?? 'General Customer',
+                                                    style: AppTypography.heading(textPrimary).copyWith(fontSize: 14),
+                                                  ),
+                                                  if (ticket.client?.shopName != null && ticket.client!.shopName!.isNotEmpty) ...[
+                                                    const SizedBox(width: 8),
+                                                    Container(
+                                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                                                      decoration: BoxDecoration(
+                                                        color: const Color(0xFFFFEDD5),
+                                                        borderRadius: BorderRadius.circular(4),
+                                                        border: Border.all(color: const Color(0xFFFDBA74), width: 0.8),
+                                                      ),
+                                                      child: Text(
+                                                        ticket.client!.shopName!,
+                                                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF9A3412)),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ],
+                                              ),
+                                              const SizedBox(height: 4),
+                                              Text(
+                                                'Ref: ${ticket.invoiceNumber}  ·  ${DateFormatter.formatDateTime(ticket.issueDate)}  ·  $itemsCount items',
+                                                style: AppTypography.caption(textMuted).copyWith(fontSize: 11),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+
+                                        // Amount & Actions
+                                        Column(
+                                          crossAxisAlignment: CrossAxisAlignment.end,
+                                          children: [
+                                            Text(
+                                              CurrencyFormatter.format(ticket.totalAmount, symbol: settings.currencySymbol),
+                                              style: const TextStyle(
+                                                fontFamily: 'monospace',
+                                                color: Color(0xFF1E3A8A),
+                                                fontSize: 16.5,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 6),
+                                            Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                AppButton.outline(
+                                                  label: 'Print',
+                                                  icon: const Icon(Icons.print_outlined, size: 14),
+                                                  onPressed: () {
+                                                    PrinterHelper.showPrintPreview(
+                                                      context,
+                                                      invoice: ticket,
+                                                      settings: settings,
+                                                      preferredTemplate: settings.defaultTemplate,
+                                                    );
+                                                  },
+                                                ),
+                                                const SizedBox(width: 6),
+                                                AppButton.ghost(
+                                                  label: 'Details',
+                                                  icon: const Icon(Icons.info_outline, size: 14),
+                                                  onPressed: () => _showTicketDetailsModal(context, ticket, settings),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
+                                        ),
                                       ],
                                     ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      'Ref: ${ticket.invoiceNumber}  ·  ${DateFormatter.formatDateTime(ticket.issueDate)}  ·  $itemsCount items',
-                                      style: AppTypography.caption(textMuted).copyWith(fontSize: 11),
-                                    ),
-                                  ],
+                                  ),
                                 ),
-                              ),
-
-                              // Amount & Actions
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Text(
-                                    CurrencyFormatter.format(ticket.totalAmount, symbol: settings.currencySymbol),
-                                    style: AppTypography.mono(
-                                      primary,
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      AppButton.outline(
-                                        label: 'Print',
-                                        icon: const Icon(Icons.print_outlined, size: 14),
-                                        onPressed: () {
-                                          PrinterHelper.showPrintPreview(
-                                            context,
-                                            invoice: ticket,
-                                            settings: settings,
-                                            preferredTemplate: settings.defaultTemplate,
-                                          );
-                                        },
-                                      ),
-                                      const SizedBox(width: 6),
-                                      AppButton.ghost(
-                                        label: 'Details',
-                                        icon: const Icon(Icons.info_outline, size: 14),
-                                        onPressed: () => _showTicketDetailsModal(context, ticket, settings),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         );
                       },
@@ -287,58 +412,6 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildMetricCard({
-    required String title,
-    required String value,
-    required IconData icon,
-    required Color color,
-    required bool isDark,
-    required Color cardBg,
-    required Color border,
-  }) {
-    return Container(
-      width: 200,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: border),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(icon, size: 18, color: color),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(title, style: TextStyle(fontSize: 11, color: isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted)),
-                Text(
-                  value,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

@@ -469,9 +469,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Widget _buildFontSizeChip(String label, double size) {
     final isSelected = (_invoiceFontSize - size).abs() < 0.25;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return ChoiceChip(
-      label: Text(label, style: TextStyle(fontSize: 11, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
+      label: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+          color: isSelected ? (isDark ? AppColors.darkOnSecondary : Colors.white) : null,
+        ),
+      ),
       selected: isSelected,
+      selectedColor: isDark ? AppColors.darkSecondary : const Color(0xFF18181B),
       onSelected: (selected) {
         if (selected) setState(() => _invoiceFontSize = size);
       },

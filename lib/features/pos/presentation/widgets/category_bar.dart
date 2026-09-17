@@ -38,9 +38,9 @@ class CategoryBar extends ConsumerWidget {
             bg = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
             fg = isDark ? AppColors.darkOnPrimary : AppColors.lightOnPrimary;
           } else {
-            bg = Colors.transparent;
-            fg = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
-            border = BorderSide(color: isDark ? AppColors.darkBorder : AppColors.lightBorder, width: 1.0);
+            bg = isDark ? const Color(0xFF27272A) : const Color(0xFFFFEDD5);
+            fg = isDark ? AppColors.darkTextPrimary : const Color(0xFF7C2D12);
+            border = BorderSide(color: isDark ? AppColors.darkBorder : const Color(0xFFFDBA74), width: 1.0);
           }
 
           return InkWell(

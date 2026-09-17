@@ -69,9 +69,72 @@ class ProductManagementScreen extends ConsumerWidget {
                 ],
               ),
             ],
-            const SizedBox(height: 20),
+            // Top Metric Bar matching the Spanish POS info strip
+            Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFEF3C7),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: const Color(0xFFF6CA38), width: 1.0),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.inventory_2_outlined, size: 16, color: Color(0xFF92400E)),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Total Products: ${products.length}',
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF92400E)),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFEDD5),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: const Color(0xFFFDBA74), width: 1.0),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.label_outlined, size: 16, color: Color(0xFF9A3412)),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Categories: ${ref.watch(categoryListProvider).length}',
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF9A3412)),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0F172A),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.check_circle_outline, size: 16, color: Color(0xFF4ADE80)),
+                      const SizedBox(width: 6),
+                      Text(
+                        'In Stock: ${products.where((p) => p.quantity > 0).length}',
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
             Divider(height: 1, color: border),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
 
             Expanded(
               child: products.isEmpty
@@ -85,24 +148,90 @@ class ProductManagementScreen extends ConsumerWidget {
                           separatorBuilder: (_, __) => const SizedBox(height: 8),
                           itemBuilder: (context, index) {
                     final prod = products[index];
-                    return Card(
-                      child: ListTile(
-                        title: Text(prod.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-                        subtitle: Text(
-                          '${prod.category?.name ?? "Uncategorized"}${prod.company != null ? " · ${prod.company}" : ""}',
-                        ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
+                    final inStock = prod.quantity > 0;
+                    return Container(
+                      decoration: BoxDecoration(
+                        color: isDark ? AppColors.darkCard : Colors.white,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: border),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: IntrinsicHeight(
+                        child: Row(
                           children: [
-                            Text(CurrencyFormatter.format(prod.price, symbol: settings.currencySymbol)),
-                            const SizedBox(width: 4),
-                            IconButton(
-                              icon: const Icon(Icons.edit_outlined, size: 16),
-                              onPressed: () => _showProductDialog(context, ref, product: prod),
+                            // Spanish POS Yellow Accent Bar
+                            Container(
+                              width: 5,
+                              color: const Color(0xFFF6CA38),
                             ),
-                            IconButton(
-                              icon: const Icon(Icons.delete_outline, size: 16, color: AppColors.destructive),
-                              onPressed: () => _confirmDelete(context, ref, prod),
+                            Expanded(
+                              child: ListTile(
+                                leading: Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFEF3C7),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(color: const Color(0xFFF6CA38).withValues(alpha: 0.5)),
+                                  ),
+                                  child: const Icon(Icons.inventory_2_outlined, size: 20, color: Color(0xFF92400E)),
+                                ),
+                                title: Text(prod.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+                                subtitle: Wrap(
+                                  spacing: 6,
+                                  runSpacing: 4,
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFFFEDD5),
+                                        borderRadius: BorderRadius.circular(4),
+                                        border: Border.all(color: const Color(0xFFFDBA74), width: 0.8),
+                                      ),
+                                      child: Text(
+                                        prod.category?.name ?? 'Uncategorized',
+                                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF9A3412)),
+                                      ),
+                                    ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                                      decoration: BoxDecoration(
+                                        color: inStock ? const Color(0xFFDCFCE7) : const Color(0xFFFEE2E2),
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      child: Text(
+                                        inStock ? 'Stock: ${prod.quantity}' : 'Out of stock',
+                                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: inStock ? const Color(0xFF15803D) : const Color(0xFFB91C1C)),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFEFF6FF),
+                                        borderRadius: BorderRadius.circular(6),
+                                        border: Border.all(color: const Color(0xFFBFDBFE)),
+                                      ),
+                                      child: Text(
+                                        CurrencyFormatter.format(prod.price, symbol: settings.currencySymbol),
+                                        style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1E3A8A)),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    IconButton(
+                                      icon: const Icon(Icons.edit_outlined, size: 16),
+                                      onPressed: () => _showProductDialog(context, ref, product: prod),
+                                    ),
+                                    IconButton(
+                                      icon: const Icon(Icons.delete_outline, size: 16, color: AppColors.destructive),
+                                      onPressed: () => _confirmDelete(context, ref, prod),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -110,49 +239,106 @@ class ProductManagementScreen extends ConsumerWidget {
                     );
                           },
                         )
-                      : SingleChildScrollView(
-                          child: DataTable(
-                            columnSpacing: 24,
-                            columns: const [
-                              DataColumn(label: Text('#')),
-                              DataColumn(label: Text('Product Name')),
-                              DataColumn(label: Text('Company')),
-                              DataColumn(label: Text('Category')),
-                              DataColumn(label: Text('Purchase')),
-                              DataColumn(label: Text('Sale')),
-                              DataColumn(label: Text('Qty')),
-                              DataColumn(label: Text('Actions')),
-                            ],
-                            rows: products.asMap().entries.map((entry) {
-                              final idx = entry.key + 1;
-                              final prod = entry.value;
-                              return DataRow(
-                                cells: [
-                                  DataCell(Text('$idx')),
-                                  DataCell(Text(prod.name, style: const TextStyle(fontWeight: FontWeight.w600))),
-                                  DataCell(Text(prod.company ?? 'N/A')),
-                                  DataCell(Text(prod.category?.name ?? 'Uncategorized')),
-                                  DataCell(Text(CurrencyFormatter.format(prod.purchasePrice, symbol: settings.currencySymbol))),
-                                  DataCell(Text(CurrencyFormatter.format(prod.price, symbol: settings.currencySymbol))),
-                                  DataCell(Text('${prod.quantity}')),
-                                  DataCell(
-                                    Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        IconButton(
-                                          icon: const Icon(Icons.edit_outlined, size: 16),
-                                          onPressed: () => _showProductDialog(context, ref, product: prod),
+                      : Container(
+                          decoration: BoxDecoration(
+                            color: isDark ? AppColors.darkCard : Colors.white,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: border),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: SingleChildScrollView(
+                            child: DataTable(
+                              headingRowColor: WidgetStateProperty.all(const Color(0xFF334155)),
+                              headingTextStyle: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                              ),
+                              columnSpacing: 24,
+                              columns: const [
+                                DataColumn(label: Text('#')),
+                                DataColumn(label: Text('Product Name')),
+                                DataColumn(label: Text('Company')),
+                                DataColumn(label: Text('Category')),
+                                DataColumn(label: Text('Purchase')),
+                                DataColumn(label: Text('Sale')),
+                                DataColumn(label: Text('Stock')),
+                                DataColumn(label: Text('Actions')),
+                              ],
+                              rows: products.asMap().entries.map((entry) {
+                                final idx = entry.key + 1;
+                                final prod = entry.value;
+                                final inStock = prod.quantity > 0;
+                                return DataRow(
+                                  cells: [
+                                    DataCell(Text('$idx', style: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF64748B)))),
+                                    DataCell(Text(prod.name, style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF0F172A)))),
+                                    DataCell(Text(prod.company ?? 'N/A')),
+                                    DataCell(
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFFFEDD5),
+                                          borderRadius: BorderRadius.circular(6),
+                                          border: Border.all(color: const Color(0xFFFDBA74), width: 1.0),
                                         ),
-                                        IconButton(
-                                          icon: const Icon(Icons.delete_outline, size: 16, color: AppColors.destructive),
-                                          onPressed: () => _confirmDelete(context, ref, prod),
+                                        child: Text(
+                                          prod.category?.name ?? 'Uncategorized',
+                                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF9A3412)),
                                         ),
-                                      ],
+                                      ),
                                     ),
-                                  ),
-                                ],
-                              );
-                            }).toList(),
+                                    DataCell(Text(CurrencyFormatter.format(prod.purchasePrice, symbol: settings.currencySymbol))),
+                                    DataCell(
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFEFF6FF),
+                                          borderRadius: BorderRadius.circular(6),
+                                          border: Border.all(color: const Color(0xFFBFDBFE)),
+                                        ),
+                                        child: Text(
+                                          CurrencyFormatter.format(prod.price, symbol: settings.currencySymbol),
+                                          style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1E3A8A)),
+                                        ),
+                                      ),
+                                    ),
+                                    DataCell(
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: inStock ? const Color(0xFFDCFCE7) : const Color(0xFFFEE2E2),
+                                          borderRadius: BorderRadius.circular(6),
+                                          border: Border.all(color: inStock ? const Color(0xFF86EFAC) : const Color(0xFFFCA5A5)),
+                                        ),
+                                        child: Text(
+                                          '${prod.quantity}',
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            color: inStock ? const Color(0xFF15803D) : const Color(0xFFB91C1C),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    DataCell(
+                                      Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          IconButton(
+                                            icon: const Icon(Icons.edit_outlined, size: 16),
+                                            onPressed: () => _showProductDialog(context, ref, product: prod),
+                                          ),
+                                          IconButton(
+                                            icon: const Icon(Icons.delete_outline, size: 16, color: AppColors.destructive),
+                                            onPressed: () => _confirmDelete(context, ref, prod),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              }).toList(),
+                            ),
                           ),
                         ),
             ),

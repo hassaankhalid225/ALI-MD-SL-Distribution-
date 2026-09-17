@@ -90,6 +90,7 @@ class AppShell extends ConsumerWidget {
         ),
         body: child,
         bottomNavigationBar: NavigationBar(
+          indicatorColor: const Color(0xFFF6CA38),
           selectedIndex: selectedIndex,
           onDestinationSelected: (index) => _onDestinationSelected(context, index),
           destinations: const [
@@ -152,13 +153,21 @@ class AppShell extends ConsumerWidget {
                         Container(
                           padding: const EdgeInsets.all(6),
                           decoration: BoxDecoration(
-                            color: (isDark ? AppColors.darkPrimary : AppColors.lightPrimary).withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(6),
+                            color: const Color(0xFFF6CA38),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: const Color(0xFFD97706), width: 1.0),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFFF6CA38).withValues(alpha: 0.3),
+                                blurRadius: 4,
+                                offset: const Offset(0, 1),
+                              ),
+                            ],
                           ),
-                          child: Icon(
+                          child: const Icon(
                             Icons.storefront_outlined,
                             size: 20,
-                            color: isDark ? AppColors.darkPrimary : AppColors.lightPrimary,
+                            color: Color(0xFF111827),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -301,21 +310,32 @@ class AppShell extends ConsumerWidget {
     int? badgeCount,
   }) {
     final primary = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
-    final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
-    final textMuted = isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted;
+    final onPrimary = isDark ? AppColors.darkOnPrimary : AppColors.lightOnPrimary;
+    final textPrimary = isDark ? AppColors.darkTextPrimary : const Color(0xFF1E293B);
+    final textMuted = isDark ? AppColors.darkTextMuted : const Color(0xFF64748B);
 
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
+      hoverColor: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? primary.withValues(alpha: 0.12) : Colors.transparent,
+          color: isSelected ? primary : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
           border: isSelected
-              ? Border.all(color: primary.withValues(alpha: 0.4), width: 1.0)
+              ? Border.all(color: isDark ? AppColors.darkBorder : AppColors.lightBorder, width: 1.0)
               : Border.all(color: Colors.transparent, width: 1.0),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.12),
+                    blurRadius: 4,
+                    offset: const Offset(0, 1.5),
+                  ),
+                ]
+              : null,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -323,7 +343,7 @@ class AppShell extends ConsumerWidget {
             Icon(
               icon,
               size: 18,
-              color: isSelected ? primary : textMuted,
+              color: isSelected ? onPrimary : textMuted,
             ),
             const SizedBox(width: 8),
             Text(
@@ -331,7 +351,7 @@ class AppShell extends ConsumerWidget {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                color: isSelected ? primary : textPrimary,
+                color: isSelected ? onPrimary : textPrimary,
               ),
             ),
             if (badgeCount != null && badgeCount > 0) ...[
@@ -339,15 +359,16 @@ class AppShell extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                 decoration: BoxDecoration(
-                  color: Colors.amber,
+                  color: const Color(0xFFF6CA38),
                   borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFD97706), width: 0.8),
                 ),
                 child: Text(
                   '$badgeCount',
                   style: const TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
-                    color: Colors.black,
+                    color: Color(0xFF111827),
                   ),
                 ),
               ),

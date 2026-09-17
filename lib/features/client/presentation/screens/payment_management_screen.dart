@@ -122,24 +122,36 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
             ),
             const SizedBox(height: 14),
 
-            // Summary Card
+            // Spanish POS Summary Bar
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
               decoration: BoxDecoration(
-                color: (totalOutstanding > 0 ? Colors.redAccent : Colors.green).withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(12),
+                color: const Color(0xFF0F172A),
+                borderRadius: BorderRadius.circular(10),
                 border: Border.all(
-                  color: (totalOutstanding > 0 ? Colors.redAccent : Colors.green).withValues(alpha: 0.3),
+                  color: totalOutstanding > 0 ? const Color(0xFFEF4444) : const Color(0xFF22C55E),
+                  width: 1.5,
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.15),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
               child: Row(
                 children: [
-                  CircleAvatar(
-                    backgroundColor: totalOutstanding > 0 ? Colors.redAccent : Colors.green,
-                    radius: 22,
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: totalOutstanding > 0 ? const Color(0xFFEF4444) : const Color(0xFF22C55E),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
                     child: Icon(
                       totalOutstanding > 0 ? Icons.account_balance_wallet_outlined : Icons.check_circle_outline,
                       color: Colors.white,
+                      size: 22,
                     ),
                   ),
                   const SizedBox(width: 14),
@@ -149,7 +161,7 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
                       children: [
                         Text(
                           _selectedTab == 1 ? 'TOTAL PENDING RECEIVABLES / DEBT' : 'TOTAL CUSTOMER OUTSTANDING BALANCE',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: textMuted),
+                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF94A3B8), letterSpacing: 0.5),
                         ),
                         const SizedBox(height: 2),
                         Text(
@@ -157,28 +169,36 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
                           style: TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.bold,
-                            color: totalOutstanding > 0 ? Colors.redAccent : Colors.green,
+                            fontFamily: 'monospace',
+                            color: totalOutstanding > 0 ? const Color(0xFFF87171) : const Color(0xFF4ADE80),
                           ),
                         ),
                       ],
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                     decoration: BoxDecoration(
-                      color: isDark ? AppColors.darkCard : AppColors.lightCard,
+                      color: const Color(0xFF1E293B),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: border),
+                      border: Border.all(color: const Color(0xFF334155)),
                     ),
-                    child: Text(
-                      '$totalDebtorsCount Customers with Debt',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: textPrimary),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.people_outline, size: 16, color: Color(0xFFF6CA38)),
+                        const SizedBox(width: 6),
+                        Text(
+                          '$totalDebtorsCount Debtors',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             Divider(height: 1, color: border),
             const SizedBox(height: 12),
 
@@ -197,104 +217,153 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
                         final client = filteredClients[index];
                         final clientInvoices = db.getInvoicesForClient(client.id);
                         final pendingInvoices = clientInvoices.where((inv) => inv.status == 'pending').toList();
+                        final hasDebt = client.balance > 0;
 
-                        return Card(
-                          elevation: 1,
-                          shape: RoundedRectangleBorder(
+                        return Container(
+                          decoration: BoxDecoration(
+                            color: isDark ? AppColors.darkCard : Colors.white,
                             borderRadius: BorderRadius.circular(10),
-                            side: BorderSide(
-                              color: client.balance > 0 ? Colors.amber.withValues(alpha: 0.6) : border,
+                            border: Border.all(
+                              color: hasDebt ? const Color(0xFFFCA5A5) : border,
+                              width: hasDebt ? 1.2 : 1.0,
                             ),
                           ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(14.0),
-                            child: Column(
+                          clipBehavior: Clip.antiAlias,
+                          child: IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Row(
-                                  children: [
-                                    CircleAvatar(
-                                      backgroundColor: isDark ? AppColors.darkSecondary : AppColors.lightSecondary,
-                                      child: Text(
-                                        client.name.isNotEmpty ? client.name[0].toUpperCase() : 'C',
-                                        style: TextStyle(fontWeight: FontWeight.bold, color: textPrimary),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Row(
-                                            children: [
-                                              Text(
-                                                client.name,
-                                                style: AppTypography.body(textPrimary).copyWith(fontWeight: FontWeight.bold, fontSize: 15),
-                                              ),
-                                              if (client.shopName != null && client.shopName!.isNotEmpty) ...[
-                                                const SizedBox(width: 8),
-                                                AppBadge(label: client.shopName!, variant: AppBadgeVariant.secondary),
-                                              ],
-                                            ],
-                                          ),
-                                          const SizedBox(height: 3),
-                                          Text(
-                                            'Tel: ${client.phoneNumber} \u00b7 ${client.fullAddress}',
-                                            style: AppTypography.caption(textMuted),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    Column(
-                                      crossAxisAlignment: CrossAxisAlignment.end,
-                                      children: [
-                                        Text(
-                                          'Pending',
-                                          style: AppTypography.caption(textMuted).copyWith(fontSize: 10),
-                                        ),
-                                        Text(
-                                          CurrencyFormatter.format(client.balance, symbol: settings.currencySymbol),
-                                          style: TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.bold,
-                                            color: client.balance > 0 ? Colors.redAccent : Colors.green,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
+                                // Spanish POS Left Accent Stripe
+                                Container(
+                                  width: 5,
+                                  color: hasDebt ? const Color(0xFFEF4444) : const Color(0xFFF6CA38),
                                 ),
-                                const Divider(height: 18),
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      'Pending Orders: ${pendingInvoices.length}  |  Total Orders: ${clientInvoices.length}',
-                                      style: AppTypography.caption(textMuted),
-                                    ),
-                                    Row(
+                                Expanded(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(14.0),
+                                    child: Column(
                                       children: [
-                                        AppButton.ghost(
-                                          label: 'History',
-                                          icon: const Icon(Icons.history, size: 14),
-                                          onPressed: () => ClientHistoryDialog.show(context, client),
+                                        Row(
+                                          children: [
+                                            Container(
+                                              width: 38,
+                                              height: 38,
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFFFEF3C7),
+                                                borderRadius: BorderRadius.circular(8),
+                                                border: Border.all(color: const Color(0xFFF6CA38), width: 1.0),
+                                              ),
+                                              alignment: Alignment.center,
+                                              child: Text(
+                                                client.name.isNotEmpty ? client.name[0].toUpperCase() : 'C',
+                                                style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF92400E), fontSize: 16),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 12),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  Row(
+                                                    children: [
+                                                      Text(
+                                                        client.name,
+                                                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF0F172A)),
+                                                      ),
+                                                      if (client.shopName != null && client.shopName!.isNotEmpty) ...[
+                                                        const SizedBox(width: 8),
+                                                        AppBadge(label: client.shopName!, variant: AppBadgeVariant.secondary),
+                                                      ],
+                                                    ],
+                                                  ),
+                                                  const SizedBox(height: 3),
+                                                  Text(
+                                                    'Tel: ${client.phoneNumber} \u00b7 ${client.fullAddress}',
+                                                    style: AppTypography.caption(textMuted),
+                                                    maxLines: 1,
+                                                    overflow: TextOverflow.ellipsis,
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                              decoration: BoxDecoration(
+                                                color: hasDebt ? const Color(0xFFFEE2E2) : const Color(0xFFDCFCE7),
+                                                borderRadius: BorderRadius.circular(6),
+                                                border: Border.all(
+                                                  color: hasDebt ? const Color(0xFFFCA5A5) : const Color(0xFF86EFAC),
+                                                  width: 0.8,
+                                                ),
+                                              ),
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.end,
+                                                children: [
+                                                  Text(
+                                                    hasDebt ? 'PENDING DEBT' : 'BALANCE CLEAR',
+                                                    style: TextStyle(
+                                                      fontSize: 9,
+                                                      fontWeight: FontWeight.bold,
+                                                      color: hasDebt ? const Color(0xFFB91C1C) : const Color(0xFF15803D),
+                                                      letterSpacing: 0.3,
+                                                    ),
+                                                  ),
+                                                  Text(
+                                                    CurrencyFormatter.format(client.balance, symbol: settings.currencySymbol),
+                                                    style: TextStyle(
+                                                      fontSize: 15,
+                                                      fontWeight: FontWeight.bold,
+                                                      fontFamily: 'monospace',
+                                                      color: hasDebt ? const Color(0xFFDC2626) : const Color(0xFF166534),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
                                         ),
-                                        const SizedBox(width: 8),
-                                        AppButton.outline(
-                                          label: 'Adjust',
-                                          icon: const Icon(Icons.edit_note, size: 14),
-                                          onPressed: () => _showAdjustBalanceDialog(context, client),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        AppButton.primary(
-                                          label: 'Record Payment',
-                                          icon: const Icon(Icons.payment, size: 14),
-                                          onPressed: () => _showRecordPaymentDialog(context, client),
+                                        const Divider(height: 18),
+                                        Row(
+                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFFFFEDD5),
+                                                borderRadius: BorderRadius.circular(5),
+                                                border: Border.all(color: const Color(0xFFFDBA74), width: 0.8),
+                                              ),
+                                              child: Text(
+                                                'Pending Orders: ${pendingInvoices.length}  |  Total: ${clientInvoices.length}',
+                                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF9A3412)),
+                                              ),
+                                            ),
+                                            Row(
+                                              children: [
+                                                AppButton.ghost(
+                                                  label: 'History',
+                                                  icon: const Icon(Icons.history, size: 14),
+                                                  onPressed: () => ClientHistoryDialog.show(context, client),
+                                                ),
+                                                const SizedBox(width: 8),
+                                                AppButton.outline(
+                                                  label: 'Adjust',
+                                                  icon: const Icon(Icons.edit_note, size: 14),
+                                                  onPressed: () => _showAdjustBalanceDialog(context, client),
+                                                ),
+                                                const SizedBox(width: 8),
+                                                AppButton.primary(
+                                                  label: 'Record Payment',
+                                                  icon: const Icon(Icons.payment, size: 14),
+                                                  onPressed: () => _showRecordPaymentDialog(context, client),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
                                         ),
                                       ],
                                     ),
-                                  ],
+                                  ),
                                 ),
                               ],
                             ),
@@ -320,7 +389,10 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
     required Color border,
     bool isWarning = false,
   }) {
-    final activeColor = isWarning ? Colors.amber[800] ?? Colors.amber : primary;
+    final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
+    final textMuted = isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted;
+    final onPrimary = isDark ? AppColors.darkOnPrimary : AppColors.lightOnPrimary;
+
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
@@ -328,14 +400,20 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected
-              ? (isWarning ? Colors.amber.withValues(alpha: 0.15) : primary.withValues(alpha: 0.12))
-              : Colors.transparent,
+          color: isSelected ? primary : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: isSelected ? activeColor : border,
-            width: isSelected ? 1.4 : 1.0,
-          ),
+          border: isSelected
+              ? null
+              : Border.all(color: border, width: 1.0),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.12),
+                    blurRadius: 4,
+                    offset: const Offset(0, 1.5),
+                  ),
+                ]
+              : null,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -343,19 +421,15 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
             Icon(
               icon,
               size: 16,
-              color: isSelected
-                  ? activeColor
-                  : (isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted),
+              color: isSelected ? onPrimary : textMuted,
             ),
             const SizedBox(width: 8),
             Text(
               title,
               style: TextStyle(
                 fontSize: 13,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                color: isSelected
-                    ? activeColor
-                    : (isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary),
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                color: isSelected ? onPrimary : textPrimary,
               ),
             ),
             if (badgeCount != null && badgeCount > 0) ...[
@@ -363,15 +437,15 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: isWarning ? Colors.amber : primary,
+                  color: isSelected ? const Color(0xFFF6CA38) : primary,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   '$badgeCount',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
-                    color: Colors.black,
+                    color: isSelected ? const Color(0xFF111827) : onPrimary,
                   ),
                 ),
               ),
@@ -556,4 +630,4 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
       },
     );
   }
-}
+}      

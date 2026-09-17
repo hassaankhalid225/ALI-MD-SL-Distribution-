@@ -55,7 +55,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: AppRadiiShadows.borderRadiusMd,
-          borderSide: const BorderSide(color: AppColors.lightPrimary, width: 1.5),
+          borderSide: const BorderSide(color: AppColors.brandYellowBorder, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: AppRadiiShadows.borderRadiusMd,

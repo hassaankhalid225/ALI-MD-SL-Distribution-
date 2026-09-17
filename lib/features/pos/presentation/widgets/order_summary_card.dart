@@ -67,22 +67,19 @@ class OrderSummaryCard extends ConsumerWidget {
           const SizedBox(height: 4),
 
           // Net Total - highlighted box
+          // Net Total - dark high-contrast bar from reference photo
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: (isDark ? AppColors.darkPrimary : AppColors.lightPrimary).withValues(alpha: 0.12),
+              color: const Color(0xFF0F172A),
               borderRadius: AppRadiiShadows.borderRadiusMd,
-              border: Border.all(
-                color: (isDark ? AppColors.darkPrimary : AppColors.lightPrimary).withValues(alpha: 0.4),
-                width: 1.0,
-              ),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
+                const Text(
                   'TOTAL',
-                  style: AppTypography.body(textPrimary).copyWith(fontWeight: FontWeight.bold, fontSize: 13),
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF94A3B8)),
                 ),
                 Flexible(
                   child: FittedBox(
@@ -90,10 +87,11 @@ class OrderSummaryCard extends ConsumerWidget {
                     alignment: Alignment.centerRight,
                     child: Text(
                       CurrencyFormatter.format(posState.netTotalPayable, symbol: settings.currencySymbol),
-                      style: AppTypography.mono(
-                        isDark ? AppColors.darkPrimary : AppColors.lightPrimary,
-                        fontSize: 19,
+                      style: const TextStyle(
+                        fontSize: 22,
                         fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                        fontFamily: 'monospace',
                       ),
                     ),
                   ),

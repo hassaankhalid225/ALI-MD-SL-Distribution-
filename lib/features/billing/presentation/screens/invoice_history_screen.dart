@@ -5,7 +5,6 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../../../core/utils/printer_helper.dart';
-import '../../../../core/widgets/app_badge.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/empty_state.dart';
@@ -114,39 +113,133 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
             ],
             const SizedBox(height: 12),
 
+            // Spanish POS Metrics Bar
+            Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFEF3C7),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: const Color(0xFFF6CA38), width: 1.0),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.receipt_long_outlined, size: 16, color: Color(0xFF92400E)),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Total Orders: ${allInvoices.length}',
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF92400E)),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFEDD5),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: const Color(0xFFFDBA74), width: 1.0),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.pending_actions_outlined, size: 16, color: Color(0xFF9A3412)),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Pending: ${allInvoices.where((i) => i.status == "pending").length}',
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF9A3412)),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0F172A),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.payments_outlined, size: 16, color: Color(0xFF4ADE80)),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Total Sales: ${CurrencyFormatter.format(allInvoices.fold(0.0, (sum, i) => sum + i.totalAmount), symbol: settings.currencySymbol)}',
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+
             // Filter toggles: Status + Sections
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
                   FilterChip(
-                    label: Text(_showPendingOnly ? 'Pending Orders' : 'All Statuses'),
+                    label: Text(
+                      _showPendingOnly ? 'Pending Orders' : 'All Statuses',
+                      style: TextStyle(
+                        fontWeight: _showPendingOnly ? FontWeight.bold : FontWeight.w500,
+                        color: _showPendingOnly ? (isDark ? AppColors.darkOnSecondary : Colors.white) : null,
+                      ),
+                    ),
                     selected: _showPendingOnly,
                     onSelected: (selected) {
                       setState(() => _showPendingOnly = selected);
                     },
-                    selectedColor: AppColors.warning.withValues(alpha: 0.2),
+                    selectedColor: isDark ? AppColors.darkSecondary : const Color(0xFF18181B),
+                    side: _showPendingOnly
+                        ? null
+                        : BorderSide(color: border),
                   ),
                   if (sortedSections.isNotEmpty) ...[
                     const SizedBox(width: 8),
                     Container(height: 20, width: 1, color: border),
                     const SizedBox(width: 8),
                     ChoiceChip(
-                      label: const Text('All Sections'),
+                      label: Text(
+                        'All Sections',
+                        style: TextStyle(
+                          fontWeight: _selectedSection == null ? FontWeight.bold : FontWeight.w500,
+                          color: _selectedSection == null ? (isDark ? AppColors.darkOnSecondary : Colors.white) : null,
+                        ),
+                      ),
                       selected: _selectedSection == null,
                       onSelected: (selected) {
                         if (selected) setState(() => _selectedSection = null);
                       },
+                      selectedColor: isDark ? AppColors.darkSecondary : const Color(0xFF18181B),
+                      side: _selectedSection == null
+                          ? null
+                          : BorderSide(color: border),
                       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
                     ),
                     for (final sec in sortedSections) ...[
                       const SizedBox(width: 6),
                       ChoiceChip(
-                        label: Text('Section $sec'),
+                        label: Text(
+                          'Section $sec',
+                          style: TextStyle(
+                            fontWeight: _selectedSection == sec ? FontWeight.bold : FontWeight.w500,
+                            color: _selectedSection == sec ? (isDark ? AppColors.darkOnSecondary : Colors.white) : null,
+                          ),
+                        ),
                         selected: _selectedSection == sec,
                         onSelected: (selected) {
                           setState(() => _selectedSection = selected ? sec : null);
                         },
+                        selectedColor: isDark ? AppColors.darkSecondary : const Color(0xFF18181B),
+                        side: _selectedSection == sec
+                            ? null
+                            : BorderSide(color: border),
                         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
                       ),
                     ],
@@ -182,9 +275,9 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
                         final isPending = invoice.status == 'pending';
 
                         if (isMobile) {
-                          return _buildMobileCard(context, ref, invoice, clientName, itemCount, isPending, settings, isDark, textPrimary, textMuted);
+                          return _buildMobileCard(context, ref, invoice, clientName, itemCount, isPending, settings, isDark, textPrimary, textMuted, border);
                         }
-                        return _buildDesktopCard(context, ref, invoice, clientName, itemCount, isPending, settings, isDark, textPrimary, textMuted);
+                        return _buildDesktopCard(context, ref, invoice, clientName, itemCount, isPending, settings, isDark, textPrimary, textMuted, border);
                       },
                     ),
             ),
@@ -194,57 +287,252 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
     );
   }
 
-  Widget _buildMobileCard(BuildContext context, WidgetRef ref, DBInvoice invoice, String clientName, int itemCount, bool isPending, dynamic settings, bool isDark, Color textPrimary, Color textMuted) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildMobileCard(BuildContext context, WidgetRef ref, DBInvoice invoice, String clientName, int itemCount, bool isPending, dynamic settings, bool isDark, Color textPrimary, Color textMuted, Color border) {
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkCard : Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: isPending ? const Color(0xFFF6CA38) : border,
+          width: isPending ? 1.2 : 1.0,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Icon(Icons.receipt_long_outlined, size: 18, color: isPending ? AppColors.warning : (isDark ? AppColors.darkPrimary : AppColors.lightPrimary)),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Row(
-                    children: [
-                      Text(
-                        invoice.invoiceNumber,
-                        style: AppTypography.body(textPrimary).copyWith(fontWeight: FontWeight.bold),
-                      ),
-                      if (invoice.ticketNumber != null) ...[
-                        const SizedBox(width: 6),
-                        Text(
-                          '(${invoice.ticketNumber})',
-                          style: const TextStyle(fontSize: 11, color: Colors.amber, fontWeight: FontWeight.bold),
+            // Spanish POS Accent Bar
+            Container(
+              width: 5,
+              color: isPending ? const Color(0xFFF6CA38) : const Color(0xFF334155),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(12.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.receipt_long_outlined,
+                          size: 18,
+                          color: isPending ? const Color(0xFFD97706) : const Color(0xFF334155),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Text(
+                                invoice.invoiceNumber,
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A)),
+                              ),
+                              if (invoice.ticketNumber != null) ...[
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF6CA38),
+                                    borderRadius: BorderRadius.circular(4),
+                                    border: Border.all(color: const Color(0xFFD97706), width: 0.8),
+                                  ),
+                                  child: Text(
+                                    invoice.ticketNumber!,
+                                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF111827)),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: isPending ? const Color(0xFFFEF3C7) : const Color(0xFFDCFCE7),
+                            borderRadius: BorderRadius.circular(4),
+                            border: Border.all(
+                              color: isPending ? const Color(0xFFF6CA38) : const Color(0xFF86EFAC),
+                              width: 0.8,
+                            ),
+                          ),
+                          child: Text(
+                            isPending ? 'PENDING' : 'COMPLETED',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: isPending ? const Color(0xFF92400E) : const Color(0xFF166534),
+                            ),
+                          ),
                         ),
                       ],
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text('$clientName \u00b7 $itemCount items', style: AppTypography.caption(textMuted)),
+                    Text(DateFormatter.formatDateTime(invoice.issueDate), style: AppTypography.caption(textMuted)),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          CurrencyFormatter.format(invoice.totalAmount, symbol: settings.currencySymbol),
+                          style: const TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF1E3A8A),
+                          ),
+                        ),
+                        Row(
+                          children: [
+                            if (isPending) ...[
+                              AppButton.outline(
+                                label: 'Reprint',
+                                icon: const Icon(Icons.print_outlined, size: 16),
+                                onPressed: () {
+                                  PrinterHelper.showPrintPreview(
+                                    context,
+                                    invoice: invoice,
+                                    settings: settings,
+                                  );
+                                },
+                              ),
+                              const SizedBox(width: 8),
+                              AppButton.primary(
+                                label: 'Edit in POS',
+                                icon: const Icon(Icons.edit_note_outlined, size: 16),
+                                onPressed: () => _finalizeOrder(context, ref, invoice),
+                              ),
+                            ] else ...[
+                              AppButton.outline(
+                                label: 'Reprint',
+                                icon: const Icon(Icons.print_outlined, size: 16),
+                                onPressed: () {
+                                  PrinterHelper.showPrintPreview(
+                                    context,
+                                    invoice: invoice,
+                                    settings: settings,
+                                  );
+                                },
+                              ),
+                            ],
+                          ],
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-                AppBadge(
-                  label: isPending ? 'PENDING' : 'COMPLETED',
-                  variant: isPending ? AppBadgeVariant.warning : AppBadgeVariant.secondary,
-                ),
-              ],
+              ),
             ),
-            const SizedBox(height: 6),
-            Text('$clientName \u00b7 $itemCount items', style: AppTypography.caption(textMuted)),
-            Text(DateFormatter.formatDateTime(invoice.issueDate), style: AppTypography.caption(textMuted)),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  CurrencyFormatter.format(invoice.totalAmount, symbol: settings.currencySymbol),
-                  style: AppTypography.mono(
-                    isDark ? AppColors.darkPrimary : AppColors.lightPrimary,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                Row(
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDesktopCard(BuildContext context, WidgetRef ref, DBInvoice invoice, String clientName, int itemCount, bool isPending, dynamic settings, bool isDark, Color textPrimary, Color textMuted, Color border) {
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkCard : Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: isPending ? const Color(0xFFF6CA38) : border,
+          width: isPending ? 1.2 : 1.0,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Spanish POS Accent Bar
+            Container(
+              width: 5,
+              color: isPending ? const Color(0xFFF6CA38) : const Color(0xFF334155),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 12.0),
+                child: Row(
                   children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: isPending ? const Color(0xFFFEF3C7) : const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Icon(
+                        Icons.receipt_long_outlined,
+                        size: 20,
+                        color: isPending ? const Color(0xFFD97706) : const Color(0xFF334155),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                invoice.invoiceNumber,
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF0F172A)),
+                              ),
+                              if (invoice.ticketNumber != null) ...[
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF6CA38),
+                                    borderRadius: BorderRadius.circular(5),
+                                    border: Border.all(color: const Color(0xFFD97706), width: 0.8),
+                                  ),
+                                  child: Text(
+                                    invoice.ticketNumber!,
+                                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF111827)),
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: isPending ? const Color(0xFFFEF3C7) : const Color(0xFFDCFCE7),
+                                  borderRadius: BorderRadius.circular(4),
+                                  border: Border.all(
+                                    color: isPending ? const Color(0xFFF6CA38) : const Color(0xFF86EFAC),
+                                    width: 0.8,
+                                  ),
+                                ),
+                                child: Text(
+                                  isPending ? 'PENDING' : 'COMPLETED',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: isPending ? const Color(0xFF92400E) : const Color(0xFF166534),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Customer: $clientName \u00b7 $itemCount items \u00b7 ${DateFormatter.formatDateTime(invoice.issueDate)}',
+                            style: AppTypography.caption(textMuted),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Text(
+                      CurrencyFormatter.format(invoice.totalAmount, symbol: settings.currencySymbol),
+                      style: const TextStyle(
+                        fontFamily: 'monospace',
+                        color: Color(0xFF1E3A8A),
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
                     if (isPending) ...[
                       AppButton.outline(
                         label: 'Reprint',
@@ -259,8 +547,8 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
                       ),
                       const SizedBox(width: 8),
                       AppButton.primary(
-                        label: 'Finalize',
-                        icon: const Icon(Icons.check_circle_outline, size: 16),
+                        label: 'Edit in POS',
+                        icon: const Icon(Icons.edit_note_outlined, size: 16),
                         onPressed: () => _finalizeOrder(context, ref, invoice),
                       ),
                     ] else ...[
@@ -278,102 +566,8 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
                     ],
                   ],
                 ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDesktopCard(BuildContext context, WidgetRef ref, DBInvoice invoice, String clientName, int itemCount, bool isPending, dynamic settings, bool isDark, Color textPrimary, Color textMuted) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12.0),
-        child: Row(
-          children: [
-            Icon(Icons.receipt_long_outlined, color: isPending ? AppColors.warning : (isDark ? AppColors.darkPrimary : AppColors.lightPrimary)),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        invoice.invoiceNumber,
-                        style: AppTypography.body(textPrimary).copyWith(fontWeight: FontWeight.bold),
-                      ),
-                      if (invoice.ticketNumber != null) ...[
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: Colors.amber.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(4),
-                            border: Border.all(color: Colors.amber.withValues(alpha: 0.4)),
-                          ),
-                          child: Text(
-                            invoice.ticketNumber!,
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.amber),
-                          ),
-                        ),
-                      ],
-                      const SizedBox(width: 8),
-                      AppBadge(
-                        label: isPending ? 'PENDING' : 'COMPLETED',
-                        variant: isPending ? AppBadgeVariant.warning : AppBadgeVariant.secondary,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Customer: $clientName \u00b7 $itemCount items \u00b7 ${DateFormatter.formatDateTime(invoice.issueDate)}',
-                    style: AppTypography.caption(textMuted),
-                  ),
-                ],
               ),
             ),
-            Text(
-              CurrencyFormatter.format(invoice.totalAmount, symbol: settings.currencySymbol),
-              style: AppTypography.mono(
-                isDark ? AppColors.darkPrimary : AppColors.lightPrimary,
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(width: 16),
-            if (isPending) ...[
-              AppButton.outline(
-                label: 'Reprint',
-                icon: const Icon(Icons.print_outlined, size: 16),
-                onPressed: () {
-                  PrinterHelper.showPrintPreview(
-                    context,
-                    invoice: invoice,
-                    settings: settings,
-                  );
-                },
-              ),
-              const SizedBox(width: 8),
-              AppButton.primary(
-                label: 'Edit in POS',
-                icon: const Icon(Icons.edit_note_outlined, size: 16),
-                onPressed: () => _finalizeOrder(context, ref, invoice),
-              ),
-            ] else ...[
-              AppButton.outline(
-                label: 'Reprint',
-                icon: const Icon(Icons.print_outlined, size: 16),
-                onPressed: () {
-                  PrinterHelper.showPrintPreview(
-                    context,
-                    invoice: invoice,
-                    settings: settings,
-                  );
-                },
-              ),
-            ],
           ],
         ),
       ),
