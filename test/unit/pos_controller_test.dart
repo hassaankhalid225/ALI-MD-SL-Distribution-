@@ -82,17 +82,17 @@ void main() {
       final defaultSettings = AppSettings();
       expect(defaultSettings.shopName, equals('ALI MD SL'));
       expect(defaultSettings.currencySymbol, equals('€'));
-      expect(defaultSettings.enableInvoiceEditEveryTime, isTrue);
+      expect(defaultSettings.enableInvoiceEditEveryTime, isFalse);
 
       final jsonDefault = AppSettings.fromJson({});
       expect(jsonDefault.shopName, equals('ALI MD SL'));
       expect(jsonDefault.currencySymbol, equals('€'));
-      expect(jsonDefault.enableInvoiceEditEveryTime, isTrue);
+      expect(jsonDefault.enableInvoiceEditEveryTime, isFalse);
 
-      final disabledSetting = defaultSettings.copyWith(enableInvoiceEditEveryTime: false);
-      expect(disabledSetting.enableInvoiceEditEveryTime, isFalse);
-      final jsonDisabled = AppSettings.fromJson(disabledSetting.toJson());
-      expect(jsonDisabled.enableInvoiceEditEveryTime, isFalse);
+      final enabledSetting = defaultSettings.copyWith(enableInvoiceEditEveryTime: true);
+      expect(enabledSetting.enableInvoiceEditEveryTime, isTrue);
+      final jsonEnabled = AppSettings.fromJson(enabledSetting.toJson());
+      expect(jsonEnabled.enableInvoiceEditEveryTime, isTrue);
     });
 
     test('setDiscount clamps discount so it never exceeds Gross Subtotal', () {

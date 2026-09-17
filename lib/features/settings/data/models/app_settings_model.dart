@@ -13,7 +13,7 @@ class AppSettings {
   int sectionBaseYear; // Starting year for Section A, default 2026
   double invoiceFontSize; // Base font size in points, default 8.5
   bool showInvoiceDisclaimer; // Whether disclaimer is printed, default true
-  bool enableInvoiceEditEveryTime; // Whether to show edit preview dialog on every print/checkout, default true
+  bool enableInvoiceEditEveryTime; // Whether to show edit preview dialog on every print/checkout, default false
 
   AppSettings({
     this.shopName = 'ALI MD SL',
@@ -30,7 +30,7 @@ class AppSettings {
     this.sectionBaseYear = 2026,
     this.invoiceFontSize = 8.5,
     this.showInvoiceDisclaimer = true,
-    this.enableInvoiceEditEveryTime = true,
+    this.enableInvoiceEditEveryTime = false,
   });
 
   /// Computes the active section letter ('A' - 'Z') based on the current year.
@@ -122,6 +122,6 @@ class AppSettings {
         sectionBaseYear: json['sectionBaseYear'] as int? ?? 2026,
         invoiceFontSize: (json['invoiceFontSize'] as num?)?.toDouble() ?? 8.5,
         showInvoiceDisclaimer: json['showInvoiceDisclaimer'] as bool? ?? true,
-        enableInvoiceEditEveryTime: json['enableInvoiceEditEveryTime'] as bool? ?? true,
+        enableInvoiceEditEveryTime: json['enableInvoiceEditEveryTime'] as bool? ?? false,
       );
 }
