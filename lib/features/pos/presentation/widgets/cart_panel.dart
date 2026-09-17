@@ -19,8 +19,6 @@ class CartPanel extends ConsumerWidget {
     final isDark = context.isDarkMode;
     final cardBg = isDark ? AppColors.darkCard : AppColors.lightCard;
     final border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
-    final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
-    final textMuted = isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted;
     final screenWidth = context.screenWidth;
     final isMobile = screenWidth < 800;
 
@@ -83,15 +81,15 @@ class CartPanel extends ConsumerWidget {
               Divider(height: 1, color: border),
               if (!isMobile)
                 Container(
-                  color: (isDark ? AppColors.darkPrimary : AppColors.lightPrimary).withValues(alpha: 0.08),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                  color: const Color(0xFF334155),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                   child: Row(
                     children: [
-                      _headerCell('Product', flex: 3, isDark: isDark),
-                      _headerCell('Price', flex: 2, align: TextAlign.right, isDark: isDark),
-                      _headerCell('Qty', flex: 1, align: TextAlign.center, isDark: isDark),
-                      _headerCell('Total', flex: 2, align: TextAlign.right, isDark: isDark),
-                      _headerCell('', flex: 1, isDark: isDark),
+                      _headerCell('Producto', flex: 4),
+                      _headerCell('Precio', flex: 2, align: TextAlign.right),
+                      _headerCell('Cant', flex: 2, align: TextAlign.center),
+                      _headerCell('Total', flex: 2, align: TextAlign.right),
+                      _headerCell('', flex: 1),
                     ],
                   ),
                 ),
@@ -99,37 +97,52 @@ class CartPanel extends ConsumerWidget {
             ],
           );
 
-          Widget cartItemsView = posState.cartItems.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12.0),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.shopping_bag_outlined, size: 32, color: textMuted),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Cart is empty',
-                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: textPrimary),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Tap products on the right to add items',
-                          style: TextStyle(fontSize: 10.5, color: textMuted),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
+          Widget cartItemsView = Container(
+            color: const Color(0xFFF6CA38), // Classic Spanish POS yellow ticket background
+            child: posState.cartItems.isEmpty
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.receipt_long, size: 40, color: const Color(0xFF78350F).withValues(alpha: 0.6)),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Carrito Vacío (Empty Cart)',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF78350F),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'Selecciona productos a la derecha para añadir',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF92400E),
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
                     ),
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    itemCount: posState.cartItems.length,
+                    separatorBuilder: (_, __) => const Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: Color(0xFFE5B836),
+                    ),
+                    itemBuilder: (context, index) {
+                      return CartItemRow(item: posState.cartItems[index]);
+                    },
                   ),
-                )
-              : ListView.separated(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  itemCount: posState.cartItems.length,
-                  separatorBuilder: (_, __) => Divider(height: 1, color: border.withValues(alpha: 0.5)),
-                  itemBuilder: (context, index) {
-                    return CartItemRow(item: posState.cartItems[index]);
-                  },
-                );
+          );
 
           Widget footerSection = Column(
             mainAxisSize: MainAxisSize.min,
@@ -177,17 +190,17 @@ class CartPanel extends ConsumerWidget {
     );
   }
 
-  Widget _headerCell(String text, {int flex = 1, TextAlign align = TextAlign.left, required bool isDark}) {
+  Widget _headerCell(String text, {int flex = 1, TextAlign align = TextAlign.left}) {
     return Expanded(
       flex: flex,
       child: Text(
         text,
         textAlign: align,
-        style: TextStyle(
-          fontSize: 11,
+        style: const TextStyle(
+          fontSize: 12,
           fontWeight: FontWeight.bold,
           letterSpacing: 0.3,
-          color: (isDark ? AppColors.darkPrimary : AppColors.lightPrimary),
+          color: Colors.white,
         ),
       ),
     );

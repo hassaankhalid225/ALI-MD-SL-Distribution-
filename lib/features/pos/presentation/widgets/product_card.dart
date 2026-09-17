@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii_shadows.dart';
-import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/currency_formatter.dart';
-import '../../../../core/widgets/app_badge.dart';
 import '../../../../core/extensions/build_context_extensions.dart';
 import '../../../product/data/models/product_model.dart';
 import '../../../settings/presentation/controllers/settings_controller.dart';
@@ -28,7 +26,6 @@ class _ProductCardState extends ConsumerState<ProductCard> {
     final isDark = context.isDarkMode;
     final cardBg = isDark ? AppColors.darkCard : AppColors.lightCard;
     final border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
-    final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
 
     final formattedPrice = CurrencyFormatter.format(
       widget.product.price,
@@ -64,9 +61,20 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
-                      child: AppBadge(
-                        label: widget.product.category!.name,
-                        variant: AppBadgeVariant.outline,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: (isDark ? AppColors.darkPrimary : const Color(0xFF2563EB)).withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          widget.product.category!.name,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: isDark ? AppColors.darkPrimary : const Color(0xFF1D4ED8),
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -74,39 +82,28 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                   Expanded(
                     child: Text(
                       widget.product.name,
-                      style: AppTypography.body(textPrimary).copyWith(fontWeight: FontWeight.w600, fontSize: 11),
-                      maxLines: 2,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: isDark ? Colors.white : const Color(0xFF0F172A),
+                        height: 1.25,
+                      ),
+                      maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            formattedPrice,
-                            style: AppTypography.mono(
-                              isDark ? AppColors.darkPrimary : AppColors.lightPrimary,
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
+                  const SizedBox(height: 4),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      formattedPrice,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        fontFamily: 'monospace',
+                        color: isDark ? const Color(0xFF60A5FA) : const Color(0xFF1E3A8A),
                       ),
-                      const SizedBox(width: 4),
-                      Container(
-                        width: 24,
-                        height: 24,
-                        decoration: BoxDecoration(
-                          color: (isDark ? AppColors.darkPrimary : AppColors.lightPrimary),
-                          borderRadius: AppRadiiShadows.borderRadiusFull,
-                        ),
-                        child: const Icon(Icons.add, size: 15, color: Colors.white),
-                      ),
-                    ],
+                    ),
                   ),
                 ],
               ),
