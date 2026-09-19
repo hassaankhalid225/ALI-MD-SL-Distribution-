@@ -3,12 +3,15 @@ from sqlalchemy import or_, func
 from typing import List, Optional
 from datetime import datetime, date
 from app.models.invoice import Invoice, InvoiceItem
+from app.models.product import Product
+from app.models.client import Client
 from app.schemas.invoice import InvoiceCreate, InvoiceUpdate
 
 def get_invoices(
     db: Session,
     client_id: Optional[int] = None,
     status: Optional[str] = None,
+    section: Optional[str] = None,
     skip: int = 0,
     limit: int = 100
 ) -> List[Invoice]:
@@ -17,10 +20,36 @@ def get_invoices(
         query = query.filter(Invoice.client_id == client_id)
     if status is not None:
         query = query.filter(Invoice.status == status)
+    if section is not None:
+        clean = section.strip().upper()
+        query = query.filter(
+            or_(
+                Invoice.section == clean,
+                Invoice.invoice_number.ilike(f"{clean}-%")
+            )
+        )
     return query.order_by(Invoice.issue_date.desc()).offset(skip).limit(limit).all()
 
 def get_invoice_by_id(db: Session, invoice_id: int) -> Optional[Invoice]:
     return db.query(Invoice).filter(Invoice.id == invoice_id).first()
+
+def get_invoices_for_section(db: Session, section: str) -> List[Invoice]:
+    clean = section.strip().upper() if section else "A"
+    return db.query(Invoice).filter(
+        or_(
+            Invoice.section == clean,
+            Invoice.invoice_number.ilike(f"{clean}-%")
+        )
+    ).order_by(Invoice.issue_date.desc()).all()
+
+def get_invoice_count_for_section(db: Session, section: str) -> int:
+    clean = section.strip().upper() if section else "A"
+    return db.query(Invoice).filter(
+        or_(
+            Invoice.section == clean,
+            Invoice.invoice_number.ilike(f"{clean}-%")
+        )
+    ).count()
 
 def search_invoices(db: Session, query: str) -> List[Invoice]:
     q = f"%{query.strip()}%"
@@ -43,14 +72,66 @@ def get_next_ticket_sequence(db: Session) -> int:
     count = db.query(Invoice).filter(Invoice.ticket_number.isnot(None)).count()
     return count + 1
 
+def get_next_section_sequence(db: Session, section: str) -> int:
+    clean = section.strip().upper() if section else "A"
+    invoices = db.query(Invoice).filter(
+        or_(
+            Invoice.section == clean,
+            Invoice.invoice_number.ilike(f"{clean}-%")
+        )
+    ).all()
+    if not invoices:
+        return 0
+    max_seq = max([inv.section_sequence for inv in invoices] + [-1])
+    return max_seq + 1
+
+def deduct_stock_for_invoice(db: Session, invoice: Invoice):
+    """
+    Deducts stock for all items in the invoice.
+    Supports negative stock inventory without restriction.
+    """
+    for item in invoice.items:
+        clean_name = item.product_name.strip()
+        product = db.query(Product).filter(
+            func.lower(Product.name) == func.lower(clean_name)
+        ).first()
+        if product:
+            product.previous_quantity = product.quantity
+            product.quantity -= item.quantity
+            product.new_quantity = product.quantity
+
+def update_client_balance_for_invoice(db: Session, invoice: Invoice):
+    """
+    Updates client debt ledger when invoice is finalized.
+    If unpaid portion exists, it increases client's balance.
+    If surplus was paid, it decreases prior debt.
+    """
+    if not invoice.client_id:
+        return
+    client = db.query(Client).filter(Client.id == invoice.client_id).first()
+    if not client:
+        return
+    if invoice.paid_amount < invoice.total_amount:
+        client.balance = round(client.balance + invoice.balance_due, 2)
+    else:
+        surplus = invoice.paid_amount - invoice.total_amount
+        client.balance = max(0.0, round(client.balance - surplus, 2))
+
 def create_invoice(db: Session, invoice_in: InvoiceCreate) -> Invoice:
     db_invoice = Invoice(
         invoice_number=invoice_in.invoice_number.strip(),
+        section=invoice_in.section.strip().upper() if invoice_in.section else "A",
+        section_sequence=invoice_in.section_sequence,
         issue_date=invoice_in.issue_date or datetime.utcnow(),
         subtotal=invoice_in.subtotal,
         discount=invoice_in.discount,
         tax=invoice_in.tax,
         total_amount=invoice_in.total_amount,
+        paid_amount=invoice_in.paid_amount,
+        balance_due=invoice_in.balance_due,
+        previous_balance=invoice_in.previous_balance,
+        total_outstanding=invoice_in.total_outstanding,
+        payment_method=invoice_in.payment_method,
         template_style=invoice_in.template_style,
         status=invoice_in.status,
         ticket_number=invoice_in.ticket_number.strip() if invoice_in.ticket_number else None,
@@ -73,6 +154,13 @@ def create_invoice(db: Session, invoice_in: InvoiceCreate) -> Invoice:
     
     db.commit()
     db.refresh(db_invoice)
+
+    if db_invoice.status == "completed":
+        deduct_stock_for_invoice(db, db_invoice)
+        update_client_balance_for_invoice(db, db_invoice)
+        db.commit()
+        db.refresh(db_invoice)
+
     return db_invoice
 
 def update_invoice(db: Session, invoice_id: int, invoice_in: InvoiceUpdate) -> Optional[Invoice]:
@@ -80,9 +168,16 @@ def update_invoice(db: Session, invoice_id: int, invoice_in: InvoiceUpdate) -> O
     if not db_obj:
         return None
 
+    was_completed = (db_obj.status == "completed")
     update_data = invoice_in.model_dump(exclude_unset=True)
     for field, value in update_data.items():
+        if field == "section" and isinstance(value, str):
+            value = value.strip().upper()
         setattr(db_obj, field, value)
+
+    if not was_completed and db_obj.status == "completed":
+        deduct_stock_for_invoice(db, db_obj)
+        update_client_balance_for_invoice(db, db_obj)
 
     db.commit()
     db.refresh(db_obj)
@@ -95,3 +190,4 @@ def delete_invoice(db: Session, invoice_id: int) -> bool:
     db.delete(db_obj)
     db.commit()
     return True
+

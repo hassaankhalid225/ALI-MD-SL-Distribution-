@@ -12,6 +12,12 @@ class AppSettingsBase(BaseModel):
     default_template: str = "classic"
     theme_mode: str = "light"
     language_code: str = "es"
+    invoice_section: str = "A"
+    section_base_year: int = 2026
+    invoice_font_size: float = 8.0
+    invoice_product_font_size: float = 11.0
+    show_invoice_disclaimer: bool = True
+    enable_invoice_edit_every_time: bool = False
 
 class AppSettingsUpdate(BaseModel):
     shop_name: Optional[str] = None
@@ -24,8 +30,15 @@ class AppSettingsUpdate(BaseModel):
     default_template: Optional[str] = None
     theme_mode: Optional[str] = None
     language_code: Optional[str] = None
+    invoice_section: Optional[str] = None
+    section_base_year: Optional[int] = None
+    invoice_font_size: Optional[float] = None
+    invoice_product_font_size: Optional[float] = None
+    show_invoice_disclaimer: Optional[bool] = None
+    enable_invoice_edit_every_time: Optional[bool] = None
 
 class AppSettingsResponse(AppSettingsBase):
     id: int
 
     model_config = ConfigDict(from_attributes=True)
+

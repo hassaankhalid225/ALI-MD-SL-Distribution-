@@ -11,15 +11,20 @@ router = APIRouter()
 def read_invoices(
     client_id: Optional[int] = Query(None, description="Filter invoices by client ID"),
     status: Optional[str] = Query(None, description="Filter invoices by status (pending / completed)"),
+    section: Optional[str] = Query(None, description="Filter invoices by section letter (e.g. A, B)"),
     skip: int = 0,
     limit: int = 100,
     db: Session = Depends(get_db)
 ):
-    return crud_invoice.get_invoices(db, client_id=client_id, status=status, skip=skip, limit=limit)
+    return crud_invoice.get_invoices(db, client_id=client_id, status=status, section=section, skip=skip, limit=limit)
 
 @router.get("/search", response_model=List[InvoiceResponse])
 def search_invoices(q: str = Query(..., min_length=1), db: Session = Depends(get_db)):
     return crud_invoice.search_invoices(db, query=q)
+
+@router.get("/section/{section}", response_model=List[InvoiceResponse])
+def read_invoices_for_section(section: str, db: Session = Depends(get_db)):
+    return crud_invoice.get_invoices_for_section(db, section=section)
 
 @router.get("/sequence/next-ticket")
 def get_next_ticket_number(db: Session = Depends(get_db)):
@@ -30,6 +35,14 @@ def get_next_ticket_number(db: Session = Depends(get_db)):
 def get_next_daily_sequence(db: Session = Depends(get_db)):
     seq = crud_invoice.get_next_daily_sequence(db)
     return {"next_daily_sequence": seq}
+
+@router.get("/sequence/next-section/{section}")
+def get_next_section_sequence(section: str, db: Session = Depends(get_db)):
+    clean = section.strip().upper()
+    seq = crud_invoice.get_next_section_sequence(db, section=clean)
+    count = crud_invoice.get_invoice_count_for_section(db, section=clean)
+    return {"section": clean, "next_section_sequence": seq, "total_section_invoices": count}
+
 
 @router.get("/{invoice_id}", response_model=InvoiceResponse)
 def read_invoice(invoice_id: int, db: Session = Depends(get_db)):

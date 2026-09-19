@@ -38,9 +38,23 @@ def create_client(client_in: ClientCreate, db: Session = Depends(get_db)):
 
 @router.put("/{client_id}", response_model=ClientResponse)
 def update_client(client_id: int, client_in: ClientUpdate, db: Session = Depends(get_db)):
+    if client_in.phone_number:
+        existing = crud_client.get_client_by_phone(db, phone_number=client_in.phone_number)
+        if existing and existing.id != client_id:
+            raise HTTPException(status_code=400, detail=f"A client with phone number '{client_in.phone_number}' already exists.")
     client = crud_client.update_client(db, client_id=client_id, client_in=client_in)
     if not client:
         raise HTTPException(status_code=404, detail=f"Client with ID {client_id} not found.")
+    return client
+
+@router.patch("/{client_id}/balance", response_model=ClientResponse)
+def update_client_balance(client_id: int, new_balance: float = Query(..., description="New customer balance"), db: Session = Depends(get_db)):
+    client = crud_client.get_client_by_id(db, client_id=client_id)
+    if not client:
+        raise HTTPException(status_code=404, detail=f"Client with ID {client_id} not found.")
+    client.balance = new_balance
+    db.commit()
+    db.refresh(client)
     return client
 
 @router.delete("/{client_id}", status_code=status.HTTP_204_NO_CONTENT)

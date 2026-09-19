@@ -21,10 +21,17 @@ class InvoiceItemResponse(InvoiceItemBase):
 
 class InvoiceBase(BaseModel):
     invoice_number: str
+    section: str = "A"
+    section_sequence: int = 0
     subtotal: float
     discount: float = 0.0
     tax: float
     total_amount: float
+    paid_amount: float = 0.0
+    balance_due: float = 0.0
+    previous_balance: float = 0.0
+    total_outstanding: float = 0.0
+    payment_method: str = "Cash"
     template_style: str = "classic"
     status: str = "pending"
     ticket_number: Optional[str] = None
@@ -41,6 +48,13 @@ class InvoiceUpdate(BaseModel):
     discount: Optional[float] = None
     tax: Optional[float] = None
     total_amount: Optional[float] = None
+    paid_amount: Optional[float] = None
+    balance_due: Optional[float] = None
+    previous_balance: Optional[float] = None
+    total_outstanding: Optional[float] = None
+    payment_method: Optional[str] = None
+    section: Optional[str] = None
+    section_sequence: Optional[int] = None
 
 class InvoiceResponse(InvoiceBase):
     id: int
