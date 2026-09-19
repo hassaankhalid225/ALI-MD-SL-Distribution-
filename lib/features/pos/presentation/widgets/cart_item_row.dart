@@ -9,8 +9,13 @@ import '../controllers/pos_controller.dart';
 
 class CartItemRow extends ConsumerWidget {
   final CartItem item;
+  final int index;
 
-  const CartItemRow({super.key, required this.item});
+  const CartItemRow({
+    super.key,
+    required this.item,
+    this.index = 0,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -48,125 +53,59 @@ class CartItemRow extends ConsumerWidget {
     dynamic settings,
     bool isSelected,
   ) {
+    final currency = settings.currencySymbol;
     return InkWell(
       onTap: () => posNotifier.selectCartItem(item.product.id),
       child: Container(
-        color: isSelected ? const Color(0xFFFFF8CC) : Colors.transparent,
-        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        color: isSelected ? const Color(0xFFFFF9DB) : Colors.transparent,
+        padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 8),
+        child: Row(
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        item.product.name,
-                        style: const TextStyle(
-                          color: Color(0xFF111827),
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      if (item.product.sku != null && item.product.sku!.isNotEmpty)
-                        Text(
-                          'SKU: ${item.product.sku}',
-                          style: const TextStyle(
-                            color: Color(0xFF4B5563),
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                Text(
-                  CurrencyFormatter.format(item.subtotal, symbol: settings.currencySymbol),
-                  style: const TextStyle(
-                    color: Color(0xFF111827),
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w800,
-                    fontFamily: 'monospace',
-                  ),
-                ),
-                const SizedBox(width: 4),
-                GestureDetector(
-                  onTap: () => posNotifier.removeProduct(item.product.id),
-                  child: const Icon(Icons.close, size: 18, color: Color(0xFFDC2626)),
-                ),
-              ],
+            SizedBox(
+              width: 22,
+              child: Text(
+                '${index + 1}',
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF78350F)),
+              ),
             ),
-            const SizedBox(height: 5),
-            Row(
-              children: [
-                InkWell(
-                  onTap: () async {
-                    final newPrice = await CalculatorDialog.show(
-                      context,
-                      title: 'New Price: ${item.product.name}',
-                      initialValue: item.overridePrice,
-                      isInteger: false,
-                    );
-                    if (newPrice != null) {
-                      posNotifier.updateProductPrice(item.product.id, newPrice);
-                    }
-                  },
-                  borderRadius: BorderRadius.circular(4),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.95),
-                      borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: const Color(0xFFB45309), width: 1.0),
-                    ),
-                    child: Text(
-                      CurrencyFormatter.format(item.overridePrice, symbol: settings.currencySymbol),
-                      style: const TextStyle(
-                        color: Color(0xFF111827),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        fontFamily: 'monospace',
-                      ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    item.product.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Color(0xFF0F172A),
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                InkWell(
-                  onTap: () async {
-                    final newQty = await CalculatorDialog.show(
-                      context,
-                      title: 'Quantity: ${item.product.name}',
-                      initialValue: item.quantity.toDouble(),
-                      isInteger: true,
-                    );
-                    if (newQty != null) {
-                      posNotifier.updateProductQuantity(item.product.id, newQty.toInt());
-                    }
-                  },
-                  borderRadius: BorderRadius.circular(4),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.95),
-                      borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: const Color(0xFFB45309), width: 1.0),
-                    ),
-                    child: Text(
-                      'x${item.quantity}',
-                      style: const TextStyle(
-                        color: Color(0xFF1E3A8A),
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w800,
-                        fontFamily: 'monospace',
-                      ),
-                    ),
+                  Text(
+                    '${CurrencyFormatter.format(item.overridePrice, symbol: currency)} × ${item.quantity}',
+                    style: const TextStyle(fontSize: 11, color: Color(0xFF78350F), fontWeight: FontWeight.w600),
                   ),
-                ),
-              ],
+                ],
+              ),
+            ),
+            Text(
+              CurrencyFormatter.format(item.subtotal, symbol: currency),
+              style: const TextStyle(
+                color: Color(0xFF0F172A),
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                fontFamily: 'monospace',
+              ),
+            ),
+            const SizedBox(width: 6),
+            InkWell(
+              onTap: () => posNotifier.removeProduct(item.product.id),
+              child: const Padding(
+                padding: EdgeInsets.all(4.0),
+                child: Icon(Icons.close, size: 16, color: Color(0xFFDC2626)),
+              ),
             ),
           ],
         ),
@@ -180,6 +119,8 @@ class CartItemRow extends ConsumerWidget {
     dynamic settings,
     bool isSelected,
   ) {
+    final currency = settings.currencySymbol;
+
     // Clickable cell for Price override -> instant numpad popup
     Widget priceCell = InkWell(
       onTap: () async {
@@ -193,20 +134,20 @@ class CartItemRow extends ConsumerWidget {
           posNotifier.updateProductPrice(item.product.id, newPrice);
         }
       },
-      borderRadius: BorderRadius.circular(5),
+      borderRadius: BorderRadius.circular(3),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
         decoration: BoxDecoration(
           color: Colors.white.withValues(alpha: 0.95),
-          borderRadius: BorderRadius.circular(5),
-          border: Border.all(color: const Color(0xFFB45309), width: 1.1),
+          borderRadius: BorderRadius.circular(3),
+          border: Border.all(color: const Color(0xFFB45309), width: 0.8),
         ),
         child: Text(
-          CurrencyFormatter.format(item.overridePrice, symbol: settings.currencySymbol),
+          CurrencyFormatter.format(item.overridePrice, symbol: currency),
           textAlign: TextAlign.right,
           style: const TextStyle(
             color: Color(0xFF111827),
-            fontSize: 13.5,
+            fontSize: 11.5,
             fontWeight: FontWeight.w700,
             fontFamily: 'monospace',
           ),
@@ -227,20 +168,20 @@ class CartItemRow extends ConsumerWidget {
           posNotifier.updateProductQuantity(item.product.id, newQty.toInt());
         }
       },
-      borderRadius: BorderRadius.circular(5),
+      borderRadius: BorderRadius.circular(3),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
         decoration: BoxDecoration(
           color: Colors.white.withValues(alpha: 0.95),
-          borderRadius: BorderRadius.circular(5),
-          border: Border.all(color: const Color(0xFFB45309), width: 1.1),
+          borderRadius: BorderRadius.circular(3),
+          border: Border.all(color: const Color(0xFFB45309), width: 0.8),
         ),
         child: Text(
-          'x${item.quantity}',
+          '${item.quantity}',
           textAlign: TextAlign.center,
           style: const TextStyle(
             color: Color(0xFF1E3A8A),
-            fontSize: 14,
+            fontSize: 12,
             fontWeight: FontWeight.w800,
             fontFamily: 'monospace',
           ),
@@ -248,73 +189,94 @@ class CartItemRow extends ConsumerWidget {
       ),
     );
 
+    final isEven = index % 2 == 0;
+    final rowBg = isSelected
+        ? const Color(0xFFFFF9DB)
+        : (isEven ? Colors.transparent : const Color(0xFFF1C332).withValues(alpha: 0.25));
+
     Widget rowContent = Container(
-      color: isSelected ? const Color(0xFFFFF8CC) : Colors.transparent,
-      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 10),
+      color: rowBg,
+      padding: const EdgeInsets.symmetric(vertical: 3.5, horizontal: 6),
       child: Row(
         children: [
-          // Blue selection marker space
-          Container(
-            width: 3.5,
-            height: 32,
-            margin: const EdgeInsets.only(right: 8),
-            decoration: BoxDecoration(
-              color: isSelected ? const Color(0xFF1E3A8A) : Colors.transparent,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          Expanded(
-            flex: 4,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
+          // Row index number (1, 2, 3...)
+          SizedBox(
+            width: 22,
+            child: Row(
               children: [
-                Text(
-                  item.product.name,
-                  style: const TextStyle(
-                    color: Color(0xFF111827), // high-contrast dark black
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.2,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                if (item.product.sku != null && item.product.sku!.isNotEmpty)
-                  Text(
-                    'SKU: ${item.product.sku}',
-                    style: const TextStyle(
-                      color: Color(0xFF4B5563),
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
+                if (isSelected)
+                  Container(
+                    width: 3,
+                    height: 14,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1E3A8A),
+                      borderRadius: BorderRadius.circular(1.5),
                     ),
                   ),
+                Expanded(
+                  child: Text(
+                    '${index + 1}',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      color: isSelected ? const Color(0xFF1E3A8A) : const Color(0xFF78350F),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          Expanded(flex: 2, child: priceCell),
-          const SizedBox(width: 8),
-          Expanded(flex: 2, child: qtyCell),
-          const SizedBox(width: 8),
-          SizedBox(
-            width: 76,
+          const SizedBox(width: 4),
+
+          // Product Name (Single line, compact, bold)
+          Expanded(
             child: Text(
-              CurrencyFormatter.format(item.subtotal, symbol: settings.currencySymbol),
+              item.product.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Color(0xFF0F172A),
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.1,
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+
+          // Price cell
+          SizedBox(width: 64, child: priceCell),
+          const SizedBox(width: 4),
+
+          // Qty cell
+          SizedBox(width: 42, child: qtyCell),
+          const SizedBox(width: 4),
+
+          // Subtotal
+          SizedBox(
+            width: 66,
+            child: Text(
+              CurrencyFormatter.format(item.subtotal, symbol: currency),
               textAlign: TextAlign.right,
               style: const TextStyle(
-                color: Color(0xFF111827),
-                fontSize: 15,
+                color: Color(0xFF0F172A),
+                fontSize: 12.5,
                 fontWeight: FontWeight.w800,
                 fontFamily: 'monospace',
               ),
             ),
           ),
           const SizedBox(width: 4),
-          IconButton(
-            icon: const Icon(Icons.delete_outline, size: 20, color: Color(0xFFDC2626)),
-            onPressed: () => posNotifier.removeProduct(item.product.id),
-            tooltip: 'Remove item',
+
+          // Quick Delete action
+          InkWell(
+            onTap: () => posNotifier.removeProduct(item.product.id),
+            borderRadius: BorderRadius.circular(3),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 2.0, vertical: 2.0),
+              child: Icon(Icons.close, size: 15, color: Color(0xFFDC2626)),
+            ),
           ),
         ],
       ),

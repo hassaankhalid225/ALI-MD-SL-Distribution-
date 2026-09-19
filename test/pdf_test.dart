@@ -341,6 +341,27 @@ void main() {
     // PDF without disclaimer should be smaller in byte size than with disclaimer
     expect(bytesWithout.length, lessThan(bytesWith.length));
   });
+
+  test('A4 invoice template renders partial payment, previous balance, and total outstanding', () async {
+    final inv = _testInvoice();
+    inv.totalAmount = 76.00;
+    inv.paidAmount = 50.00;
+    inv.balanceDue = 26.00;
+    inv.previousBalance = 50.00;
+    inv.totalOutstanding = 76.00;
+    inv.paymentMethod = 'Cash';
+
+    final pdf = await A4InvoiceTemplate.build(
+      inv,
+      _testSettings(),
+      PdfPageFormat.a4,
+      8.5,
+      false,
+    );
+    expect(pdf, isNotNull);
+    final bytes = await pdf.save();
+    expect(bytes, isNotEmpty);
+  });
 }
 
 pw.Widget _cell(String text, {pw.Alignment align = pw.Alignment.centerLeft}) {

@@ -6,15 +6,19 @@ import '../../../../core/widgets/app_text_field.dart';
 import '../../../pos/presentation/controllers/pos_controller.dart';
 import '../controllers/client_controller.dart';
 
-class RegisterClientDialog extends ConsumerStatefulWidget {
-  const RegisterClientDialog({super.key});
+import '../../data/models/client_model.dart';
 
-  static Future<void> show(BuildContext context) {
+class RegisterClientDialog extends ConsumerStatefulWidget {
+  final DBClient? clientToEdit;
+
+  const RegisterClientDialog({super.key, this.clientToEdit});
+
+  static Future<void> show(BuildContext context, {DBClient? clientToEdit}) {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => const RegisterClientDialog(),
+      builder: (context) => RegisterClientDialog(clientToEdit: clientToEdit),
     );
   }
 
@@ -40,6 +44,26 @@ class _RegisterClientDialogState extends ConsumerState<RegisterClientDialog> {
   String? _phoneError;
   String? _addressError;
   bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.clientToEdit != null) {
+      final c = widget.clientToEdit!;
+      _nameController.text = c.name;
+      _phoneController.text = c.phoneNumber;
+      _emailController.text = c.email ?? '';
+      _streetNameController.text = c.streetName;
+      _streetNumberController.text = c.streetNumber;
+      _postalCodeController.text = c.postalCode;
+      _cityController.text = c.city;
+      _provinceController.text = c.province;
+      _cnicController.text = c.cnic ?? '';
+      _shopNameController.text = c.shopName ?? '';
+      _balanceController.text = c.balance.toStringAsFixed(2);
+      _notesController.text = c.notes ?? '';
+    }
+  }
 
   @override
   void dispose() {
@@ -96,28 +120,60 @@ class _RegisterClientDialogState extends ConsumerState<RegisterClientDialog> {
 
     try {
       final clientNotifier = ref.read(clientListProvider.notifier);
-      final newClient = await clientNotifier.registerClient(
-        name: name,
-        phoneNumber: phone,
-        streetName: street,
-        streetNumber: streetNum,
-        postalCode: postal,
-        city: city,
-        province: province,
-        email: _emailController.text.trim().isEmpty ? null : _emailController.text.trim(),
-        cnic: _cnicController.text.trim().isEmpty ? null : _cnicController.text.trim(),
-        shopName: _shopNameController.text.trim().isEmpty ? null : _shopNameController.text.trim(),
-        balance: double.tryParse(_balanceController.text.trim()) ?? 0.0,
-        notes: _notesController.text.trim().isEmpty ? null : _notesController.text.trim(),
-      );
 
-      ref.read(posControllerProvider.notifier).selectClient(newClient);
-
-      if (mounted) {
-        Navigator.of(context).pop();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Customer registered: ${newClient.name}')),
+      if (widget.clientToEdit != null) {
+        final updatedClient = widget.clientToEdit!.copyWith(
+          name: name,
+          phoneNumber: phone,
+          streetName: street,
+          streetNumber: streetNum,
+          postalCode: postal,
+          city: city,
+          province: province,
+          email: _emailController.text.trim().isEmpty ? null : _emailController.text.trim(),
+          cnic: _cnicController.text.trim().isEmpty ? null : _cnicController.text.trim(),
+          shopName: _shopNameController.text.trim().isEmpty ? null : _shopNameController.text.trim(),
+          balance: double.tryParse(_balanceController.text.trim()) ?? widget.clientToEdit!.balance,
+          notes: _notesController.text.trim().isEmpty ? null : _notesController.text.trim(),
         );
+
+        await clientNotifier.updateClient(updatedClient);
+
+        final posState = ref.read(posControllerProvider);
+        if (posState.selectedClient?.id == updatedClient.id) {
+          ref.read(posControllerProvider.notifier).selectClient(updatedClient);
+        }
+
+        if (mounted) {
+          Navigator.of(context).pop();
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Customer updated: ${updatedClient.name}')),
+          );
+        }
+      } else {
+        final newClient = await clientNotifier.registerClient(
+          name: name,
+          phoneNumber: phone,
+          streetName: street,
+          streetNumber: streetNum,
+          postalCode: postal,
+          city: city,
+          province: province,
+          email: _emailController.text.trim().isEmpty ? null : _emailController.text.trim(),
+          cnic: _cnicController.text.trim().isEmpty ? null : _cnicController.text.trim(),
+          shopName: _shopNameController.text.trim().isEmpty ? null : _shopNameController.text.trim(),
+          balance: double.tryParse(_balanceController.text.trim()) ?? 0.0,
+          notes: _notesController.text.trim().isEmpty ? null : _notesController.text.trim(),
+        );
+
+        ref.read(posControllerProvider.notifier).selectClient(newClient);
+
+        if (mounted) {
+          Navigator.of(context).pop();
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Customer registered: ${newClient.name}')),
+          );
+        }
       }
     } catch (e) {
       setState(() {
@@ -130,7 +186,7 @@ class _RegisterClientDialogState extends ConsumerState<RegisterClientDialog> {
   @override
   Widget build(BuildContext context) {
     return AppBottomSheet(
-      title: 'Register New Customer',
+      title: widget.clientToEdit == null ? 'Register New Customer' : 'Edit Customer',
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -249,7 +305,7 @@ class _RegisterClientDialogState extends ConsumerState<RegisterClientDialog> {
         ),
         const SizedBox(width: 8),
         AppButton.primary(
-          label: 'Register & Select',
+          label: widget.clientToEdit == null ? 'Register & Select' : 'Save Changes',
           isLoading: _isLoading,
           onPressed: _handleRegister,
         ),

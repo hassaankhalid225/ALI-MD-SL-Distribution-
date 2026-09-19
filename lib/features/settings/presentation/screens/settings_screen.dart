@@ -29,6 +29,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   late String _invoiceSection;
   late TextEditingController _sectionBaseYearController;
   late double _invoiceFontSize;
+  late double _invoiceProductFontSize;
   late bool _showInvoiceDisclaimer;
   late bool _enableInvoiceEditEveryTime;
 
@@ -49,6 +50,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     _languageCode = settings.languageCode;
     _invoiceSection = settings.invoiceSection;
     _invoiceFontSize = settings.invoiceFontSize;
+    _invoiceProductFontSize = settings.invoiceProductFontSize;
     _showInvoiceDisclaimer = settings.showInvoiceDisclaimer;
     _enableInvoiceEditEveryTime = settings.enableInvoiceEditEveryTime;
   }
@@ -83,6 +85,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           invoiceSection: _invoiceSection,
           sectionBaseYear: baseYear,
           invoiceFontSize: _invoiceFontSize,
+          invoiceProductFontSize: _invoiceProductFontSize,
           showInvoiceDisclaimer: _showInvoiceDisclaimer,
           enableInvoiceEditEveryTime: _enableInvoiceEditEveryTime,
         );
@@ -221,11 +224,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   const SizedBox(height: 18),
 
-                  // Invoice Print Font Size
+                  // 1. Invoice Header & Customer Details Font Size (Compact)
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Invoice Print Font Size', style: AppTypography.caption(textMuted).copyWith(fontWeight: FontWeight.w500)),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Header & Customer Info Size', style: AppTypography.caption(textMuted).copyWith(fontWeight: FontWeight.w600)),
+                          Text('Top invoice metadata & customer box (compact)', style: TextStyle(fontSize: 10.5, color: textMuted)),
+                        ],
+                      ),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
@@ -234,7 +243,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           border: Border.all(color: border),
                         ),
                         child: Text(
-                          '${_invoiceFontSize.toStringAsFixed(1)} pt (${_getFontSizeLabel(_invoiceFontSize)})',
+                          '${_invoiceFontSize.toStringAsFixed(1)} pt',
                           style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: textPrimary),
                         ),
                       ),
@@ -244,8 +253,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   Row(
                     children: [
                       IconButton(
-                        onPressed: _invoiceFontSize > 7.0
-                            ? () => setState(() => _invoiceFontSize = (_invoiceFontSize - 0.5).clamp(7.0, 12.0))
+                        onPressed: _invoiceFontSize > 6.5
+                            ? () => setState(() => _invoiceFontSize = (_invoiceFontSize - 0.5).clamp(6.5, 11.0))
                             : null,
                         icon: const Icon(Icons.remove_circle_outline, size: 20),
                         tooltip: 'Decrease Font Size',
@@ -254,16 +263,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       Expanded(
                         child: Slider(
                           value: _invoiceFontSize,
-                          min: 7.0,
-                          max: 12.0,
-                          divisions: 10,
+                          min: 6.5,
+                          max: 11.0,
+                          divisions: 9,
                           label: '${_invoiceFontSize.toStringAsFixed(1)} pt',
                           onChanged: (val) => setState(() => _invoiceFontSize = val),
                         ),
                       ),
                       IconButton(
-                        onPressed: _invoiceFontSize < 12.0
-                            ? () => setState(() => _invoiceFontSize = (_invoiceFontSize + 0.5).clamp(7.0, 12.0))
+                        onPressed: _invoiceFontSize < 11.0
+                            ? () => setState(() => _invoiceFontSize = (_invoiceFontSize + 0.5).clamp(6.5, 11.0))
                             : null,
                         icon: const Icon(Icons.add_circle_outline, size: 20),
                         tooltip: 'Increase Font Size',
@@ -275,10 +284,78 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     spacing: 8,
                     runSpacing: 6,
                     children: [
-                      _buildFontSizeChip('Small (7.5)', 7.5),
-                      _buildFontSizeChip('Normal (8.5)', 8.5),
+                      _buildFontSizeChip('Compact (7.5)', 7.5),
+                      _buildFontSizeChip('Normal (8.0)', 8.0),
+                      _buildFontSizeChip('Medium (8.5)', 8.5),
                       _buildFontSizeChip('Large (9.5)', 9.5),
-                      _buildFontSizeChip('Extra (11.0)', 11.0),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+
+                  // 2. Invoice Products Table Font Size (Large & Readable)
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Products Table Font Size', style: AppTypography.caption(textMuted).copyWith(fontWeight: FontWeight.w600)),
+                          Text('Product names, quantities, and prices (large & readable)', style: TextStyle(fontSize: 10.5, color: textMuted)),
+                        ],
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFEF3C7),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: const Color(0xFFF6CA38)),
+                        ),
+                        child: Text(
+                          '${_invoiceProductFontSize.toStringAsFixed(1)} pt',
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF92400E)),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      IconButton(
+                        onPressed: _invoiceProductFontSize > 8.5
+                            ? () => setState(() => _invoiceProductFontSize = (_invoiceProductFontSize - 0.5).clamp(8.5, 15.0))
+                            : null,
+                        icon: const Icon(Icons.remove_circle_outline, size: 20),
+                        tooltip: 'Decrease Product Font Size',
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      Expanded(
+                        child: Slider(
+                          value: _invoiceProductFontSize,
+                          min: 8.5,
+                          max: 15.0,
+                          divisions: 13,
+                          label: '${_invoiceProductFontSize.toStringAsFixed(1)} pt',
+                          onChanged: (val) => setState(() => _invoiceProductFontSize = val),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: _invoiceProductFontSize < 15.0
+                            ? () => setState(() => _invoiceProductFontSize = (_invoiceProductFontSize + 0.5).clamp(8.5, 15.0))
+                            : null,
+                        icon: const Icon(Icons.add_circle_outline, size: 20),
+                        tooltip: 'Increase Product Font Size',
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ],
+                  ),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      _buildProductFontSizeChip('Medium (10.0)', 10.0),
+                      _buildProductFontSizeChip('Large (11.0)', 11.0),
+                      _buildProductFontSizeChip('Extra (12.0)', 12.0),
+                      _buildProductFontSizeChip('Super (13.5)', 13.5),
                     ],
                   ),
                   const SizedBox(height: 18),
@@ -487,10 +564,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  String _getFontSizeLabel(double size) {
-    if (size <= 7.5) return 'Small';
-    if (size <= 8.8) return 'Normal';
-    if (size <= 10.0) return 'Large';
-    return 'Extra Large';
+  Widget _buildProductFontSizeChip(String label, double size) {
+    final isSelected = (_invoiceProductFontSize - size).abs() < 0.25;
+    return ChoiceChip(
+      label: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+          color: isSelected ? const Color(0xFF78350F) : null,
+        ),
+      ),
+      selected: isSelected,
+      selectedColor: const Color(0xFFFDE68A),
+      onSelected: (selected) {
+        if (selected) setState(() => _invoiceProductFontSize = size);
+      },
+    );
   }
 }

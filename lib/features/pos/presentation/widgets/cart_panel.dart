@@ -82,14 +82,52 @@ class CartPanel extends ConsumerWidget {
               if (!isMobile)
                 Container(
                   color: const Color(0xFF334155),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                  child: Row(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+                  child: const Row(
                     children: [
-                      _headerCell('Producto', flex: 4),
-                      _headerCell('Precio', flex: 2, align: TextAlign.right),
-                      _headerCell('Cant', flex: 2, align: TextAlign.center),
-                      _headerCell('Total', flex: 2, align: TextAlign.right),
-                      _headerCell('', flex: 1),
+                      SizedBox(
+                        width: 22,
+                        child: Text(
+                          '#',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white),
+                        ),
+                      ),
+                      SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          'Producto',
+                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.white),
+                        ),
+                      ),
+                      SizedBox(width: 6),
+                      SizedBox(
+                        width: 64,
+                        child: Text(
+                          'Precio',
+                          textAlign: TextAlign.right,
+                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.white),
+                        ),
+                      ),
+                      SizedBox(width: 4),
+                      SizedBox(
+                        width: 42,
+                        child: Text(
+                          'Cant',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.white),
+                        ),
+                      ),
+                      SizedBox(width: 4),
+                      SizedBox(
+                        width: 66,
+                        child: Text(
+                          'Total',
+                          textAlign: TextAlign.right,
+                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.white),
+                        ),
+                      ),
+                      SizedBox(width: 23),
                     ],
                   ),
                 ),
@@ -131,15 +169,18 @@ class CartPanel extends ConsumerWidget {
                     ),
                   )
                 : ListView.separated(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    padding: EdgeInsets.zero,
                     itemCount: posState.cartItems.length,
                     separatorBuilder: (_, __) => const Divider(
                       height: 1,
-                      thickness: 1,
+                      thickness: 0.5,
                       color: Color(0xFFE5B836),
                     ),
                     itemBuilder: (context, index) {
-                      return CartItemRow(item: posState.cartItems[index]);
+                      return CartItemRow(
+                        item: posState.cartItems[index],
+                        index: index,
+                      );
                     },
                   ),
           );
@@ -186,22 +227,6 @@ class CartPanel extends ConsumerWidget {
             ],
           );
         },
-      ),
-    );
-  }
-
-  Widget _headerCell(String text, {int flex = 1, TextAlign align = TextAlign.left}) {
-    return Expanded(
-      flex: flex,
-      child: Text(
-        text,
-        textAlign: align,
-        style: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 0.3,
-          color: Colors.white,
-        ),
       ),
     );
   }

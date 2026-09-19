@@ -189,16 +189,37 @@ class LocalDatabaseService {
     return client;
   }
 
-  Future<DBClient> updateClientBalance(int clientId, double newBalance) async {
+  Future<DBClient> updateClient(DBClient client) async {
+    final index = _clients.indexWhere((c) => c.id == client.id);
+    if (index == -1) {
+      throw Exception('Customer with ID ${client.id} not found.');
+    }
+    final cleanPhone = client.phoneNumber.trim();
+    final conflict = _clients.any(
+      (c) => c.id != client.id && c.phoneNumber.trim().toLowerCase() == cleanPhone.toLowerCase(),
+    );
+    if (conflict) {
+      throw Exception('Another customer with phone number "$cleanPhone" already exists.');
+    }
+    _clients[index] = client;
+    for (final inv in _invoices) {
+      if (inv.client?.id == client.id) {
+        inv.client = client;
+      }
+    }
+    return client;
+  }
+
+  Future<DBClient?> updateClientBalance(int clientId, double newBalance) async {
     final index = _clients.indexWhere((c) => c.id == clientId);
-    if (index == -1) throw Exception('Client not found');
+    if (index == -1) return null;
     _clients[index].balance = newBalance;
     return _clients[index];
   }
 
-  Future<DBClient> recordClientPayment(int clientId, double amount) async {
+  Future<DBClient?> recordClientPayment(int clientId, double amount) async {
     final index = _clients.indexWhere((c) => c.id == clientId);
-    if (index == -1) throw Exception('Client not found');
+    if (index == -1) return null;
     final current = _clients[index].balance;
     final updated = (current - amount).clamp(0.0, double.infinity);
     _clients[index].balance = updated;
@@ -297,18 +318,38 @@ class LocalDatabaseService {
     return completed + 1;
   }
 
+  void deductStockForInvoice(DBInvoice invoice) {
+    for (final item in invoice.items) {
+      final pIndex = _products.indexWhere(
+        (p) => p.name.trim().toLowerCase() == item.productName.trim().toLowerCase(),
+      );
+      if (pIndex != -1) {
+        _products[pIndex].previousQuantity = _products[pIndex].quantity;
+        _products[pIndex].quantity -= item.quantity;
+        _products[pIndex].newQuantity = _products[pIndex].quantity;
+      }
+    }
+  }
+
   Future<DBInvoice> createInvoice(DBInvoice invoice) async {
     if (invoice.id == 0) {
       invoice.id = _invoices.isEmpty ? 1 : (_invoices.map((i) => i.id).reduce((a, b) => a > b ? a : b) + 1);
     }
     _invoices.add(invoice);
+    if (invoice.status == 'completed') {
+      deductStockForInvoice(invoice);
+    }
     return invoice;
   }
 
   Future<DBInvoice> updateInvoice(DBInvoice invoice) async {
     final index = _invoices.indexWhere((i) => i.id == invoice.id);
     if (index == -1) throw Exception('Factura con ID ${invoice.id} no encontrada.');
+    final wasCompleted = _invoices[index].status == 'completed';
     _invoices[index] = invoice;
+    if (!wasCompleted && invoice.status == 'completed') {
+      deductStockForInvoice(invoice);
+    }
     return invoice;
   }
 

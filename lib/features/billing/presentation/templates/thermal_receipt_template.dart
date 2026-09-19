@@ -111,6 +111,19 @@ class ThermalReceiptTemplate {
                     CurrencyFormatter.format(invoice.totalAmount, symbol: settings.currencySymbol),
                     isBold: true,
                   ),
+                  if (invoice.paidAmount > 0) ...[
+                    pw.SizedBox(height: 2),
+                    _buildSummaryRow('PAGADO (${invoice.paymentMethod}):', CurrencyFormatter.format(invoice.paidAmount, symbol: settings.currencySymbol)),
+                  ],
+                  if (invoice.balanceDue > 0) ...[
+                    pw.SizedBox(height: 2),
+                    _buildSummaryRow('PENDIENTE FACTURA:', CurrencyFormatter.format(invoice.balanceDue, symbol: settings.currencySymbol), isBold: true),
+                  ],
+                  if (invoice.client != null && (invoice.previousBalance > 0 || invoice.totalOutstanding > 0)) ...[
+                    pw.SizedBox(height: 4),
+                    _buildSummaryRow('SALDO ANTERIOR:', CurrencyFormatter.format(invoice.previousBalance, symbol: settings.currencySymbol)),
+                    _buildSummaryRow('TOTAL PENDIENTE:', CurrencyFormatter.format(invoice.totalOutstanding, symbol: settings.currencySymbol), isBold: true),
+                  ],
                 ],
               ),
 

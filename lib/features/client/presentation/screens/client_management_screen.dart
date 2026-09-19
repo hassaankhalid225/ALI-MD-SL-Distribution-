@@ -208,9 +208,20 @@ class ClientManagementScreen extends ConsumerWidget {
                                           ],
                                         ),
                                         isThreeLine: true,
-                                        trailing: Text(
-                                          DateFormatter.formatDateOnly(client.createdAt),
-                                          style: AppTypography.caption(textMuted),
+                                        trailing: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              DateFormatter.formatDateOnly(client.createdAt),
+                                              style: AppTypography.caption(textMuted),
+                                            ),
+                                            const SizedBox(width: 4),
+                                            IconButton(
+                                              icon: const Icon(Icons.edit_outlined, size: 18),
+                                              tooltip: 'Editar Cliente',
+                                              onPressed: () => RegisterClientDialog.show(context, clientToEdit: client),
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     ),
@@ -245,6 +256,7 @@ class ClientManagementScreen extends ConsumerWidget {
                                 DataColumn(label: Text('Provincia')),
                                 DataColumn(label: Text('Saldo')),
                                 DataColumn(label: Text('Registro')),
+                                DataColumn(label: Text('Acciones')),
                               ],
                               rows: clients.asMap().entries.map((entry) {
                                 final idx = entry.key + 1;
@@ -287,6 +299,13 @@ class ClientManagementScreen extends ConsumerWidget {
                                       ),
                                     ),
                                     DataCell(Text(DateFormatter.formatDateOnly(client.createdAt), style: const TextStyle(color: Color(0xFF64748B)))),
+                                    DataCell(
+                                      IconButton(
+                                        icon: const Icon(Icons.edit_outlined, size: 18),
+                                        tooltip: 'Editar Cliente',
+                                        onPressed: () => RegisterClientDialog.show(context, clientToEdit: client),
+                                      ),
+                                    ),
                                   ],
                                 );
                               }).toList(),

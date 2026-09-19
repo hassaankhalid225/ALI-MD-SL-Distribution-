@@ -7,9 +7,11 @@ import '../../../billing/data/models/invoice_item_model.dart';
 import '../../../billing/data/models/invoice_model.dart';
 import '../../../client/data/models/client_model.dart';
 import '../../../product/data/models/product_model.dart';
+import '../../../product/presentation/controllers/product_controller.dart';
 import '../../../settings/presentation/controllers/settings_controller.dart';
 import '../../data/models/cart_item.dart';
 import '../../data/models/pos_checkout_state.dart';
+import '../widgets/payment_collection_dialog.dart';
 import '../widgets/select_customer_dialog.dart';
 
 class PosController extends StateNotifier<PosCheckoutState> {
@@ -161,11 +163,16 @@ class PosController extends StateNotifier<PosCheckoutState> {
     clearCart();
   }
 
-  Future<DBInvoice?> commitCheckout(BuildContext context, {String? templateStyle, bool markPending = false}) async {
+  Future<DBInvoice?> commitCheckout(
+    BuildContext context, {
+    String? templateStyle,
+    bool markPending = false,
+    PaymentCollectionResult? paymentDetails,
+  }) async {
     if (state.cartItems.isEmpty) return null;
 
     // STRICT REQUIREMENT: Prompt cashier to select or register a customer if not already selected
-    if (state.selectedClient == null) {
+    if (state.selectedClient == null && state.editingPendingInvoice?.client == null) {
       final selected = await SelectCustomerDialog.show(context);
       if (!selected || state.selectedClient == null) {
         if (context.mounted) {
@@ -181,11 +188,58 @@ class PosController extends StateNotifier<PosCheckoutState> {
       }
     }
 
+    if (!context.mounted) return null;
+
+    // If finalizing the sale, prompt the cashier to collect/enter payment received
+    PaymentCollectionResult? payment = paymentDetails;
+    if (!markPending && payment == null) {
+      payment = await PaymentCollectionDialog.show(
+        context,
+        orderTotal: state.netTotalPayable,
+        itemCount: state.cartItems.length,
+        initialClient: state.selectedClient ?? state.editingPendingInvoice?.client,
+      );
+      if (payment == null) {
+        // Cashier canceled checkout dialog
+        return null;
+      }
+    }
+
     try {
       final db = ref.read(dbServiceProvider);
       final settings = ref.read(settingsProvider);
       final now = DateTime.now();
-      final clientToUse = state.selectedClient;
+      final clientToUse = payment?.client ?? state.selectedClient ?? state.editingPendingInvoice?.client;
+      final totalPayable = state.netTotalPayable;
+      final paidAmount = payment?.paidAmount ?? (markPending ? 0.0 : totalPayable);
+      final paymentMethod = payment?.paymentMethod ?? 'Cash';
+      final balanceDue = (totalPayable - paidAmount).clamp(0.0, totalPayable);
+
+      double previousBalance = 0.0;
+      double newCustomerBalance = 0.0;
+
+      if (clientToUse != null) {
+        // Fetch up-to-date live balance from DB
+        final allClients = db.getClients();
+        final liveClient = allClients.firstWhere((c) => c.id == clientToUse.id, orElse: () => clientToUse);
+        previousBalance = liveClient.balance;
+
+        if (!markPending) {
+          if (paidAmount < totalPayable) {
+            // Unpaid balance added to customer ledger
+            newCustomerBalance = previousBalance + balanceDue;
+          } else {
+            // Paid in full or surplus reduces prior debt
+            final surplus = paidAmount - totalPayable;
+            newCustomerBalance = (previousBalance - surplus).clamp(0.0, double.infinity);
+          }
+          // Automatically update client balance in database
+          await db.updateClientBalance(clientToUse.id, newCustomerBalance);
+          clientToUse.balance = newCustomerBalance;
+        } else {
+          newCustomerBalance = previousBalance + balanceDue;
+        }
+      }
 
       final invoiceItems = state.cartItems.map((cartItem) {
         return DBInvoiceItem(
@@ -203,9 +257,14 @@ class PosController extends StateNotifier<PosCheckoutState> {
         existing.subtotal = state.grossSubtotal;
         existing.discount = state.discount;
         existing.tax = state.taxAmount;
-        existing.totalAmount = state.netTotalPayable;
+        existing.totalAmount = totalPayable;
         existing.client = clientToUse;
         existing.templateStyle = templateStyle ?? settings.defaultTemplate;
+        existing.paidAmount = paidAmount;
+        existing.balanceDue = balanceDue;
+        existing.previousBalance = previousBalance;
+        existing.totalOutstanding = newCustomerBalance;
+        existing.paymentMethod = paymentMethod;
 
         if (!markPending) {
           existing.status = 'completed';
@@ -247,6 +306,7 @@ class PosController extends StateNotifier<PosCheckoutState> {
         }
 
         clearCart();
+        ref.read(productCatalogProvider.notifier).loadProducts();
 
         return updatedInvoice;
       }
@@ -272,11 +332,16 @@ class PosController extends StateNotifier<PosCheckoutState> {
         subtotal: state.grossSubtotal,
         discount: state.discount,
         tax: state.taxAmount,
-        totalAmount: state.netTotalPayable,
+        totalAmount: totalPayable,
         templateStyle: templateStyle ?? settings.defaultTemplate,
         status: markPending ? 'pending' : 'completed',
         client: clientToUse,
         items: invoiceItems,
+        paidAmount: paidAmount,
+        balanceDue: balanceDue,
+        previousBalance: previousBalance,
+        totalOutstanding: newCustomerBalance,
+        paymentMethod: paymentMethod,
       );
 
       final savedInvoice = await db.createInvoice(invoice);
@@ -324,6 +389,42 @@ class PosController extends StateNotifier<PosCheckoutState> {
       final newSubtotal = itemsToUse.fold(0.0, (sum, item) => sum + item.totalPrice);
       final newTax = newSubtotal * (pendingInvoice.tax / (pendingInvoice.subtotal > 0 ? pendingInvoice.subtotal : 1));
       final newTotal = newSubtotal + newTax - pendingInvoice.discount;
+      final effectiveTotal = newTotal > 0 ? newTotal : 0.0;
+
+      PaymentCollectionResult? payment;
+      if (context != null) {
+        payment = await PaymentCollectionDialog.show(
+          context,
+          orderTotal: effectiveTotal,
+          itemCount: itemsToUse.length,
+          initialClient: pendingInvoice.client,
+        );
+        if (payment == null) return; // Cashier canceled
+      }
+
+      final paidAmount = payment?.paidAmount ?? effectiveTotal;
+      final paymentMethod = payment?.paymentMethod ?? 'Cash';
+      final clientToUse = payment?.client ?? pendingInvoice.client;
+      final balanceDue = (effectiveTotal - paidAmount).clamp(0.0, effectiveTotal);
+
+      double previousBalance = 0.0;
+      double newCustomerBalance = 0.0;
+
+      if (clientToUse != null) {
+        final allClients = db.getClients();
+        final liveClient = allClients.firstWhere((c) => c.id == clientToUse.id, orElse: () => clientToUse);
+        previousBalance = liveClient.balance;
+
+        if (paidAmount < effectiveTotal) {
+          newCustomerBalance = previousBalance + balanceDue;
+        } else {
+          final surplus = paidAmount - effectiveTotal;
+          newCustomerBalance = (previousBalance - surplus).clamp(0.0, double.infinity);
+        }
+
+        await db.updateClientBalance(clientToUse.id, newCustomerBalance);
+        clientToUse.balance = newCustomerBalance;
+      }
 
       final ticketSeq = db.getNextTicketSequence();
       final ticketNum = 'T-${ticketSeq.toString().padLeft(4, '0')}';
@@ -331,11 +432,18 @@ class PosController extends StateNotifier<PosCheckoutState> {
       pendingInvoice.items = itemsToUse;
       pendingInvoice.subtotal = newSubtotal;
       pendingInvoice.tax = newTax;
-      pendingInvoice.totalAmount = newTotal > 0 ? newTotal : 0;
+      pendingInvoice.totalAmount = effectiveTotal;
       pendingInvoice.status = 'completed';
       pendingInvoice.ticketNumber = ticketNum;
+      pendingInvoice.client = clientToUse;
+      pendingInvoice.paidAmount = paidAmount;
+      pendingInvoice.balanceDue = balanceDue;
+      pendingInvoice.previousBalance = previousBalance;
+      pendingInvoice.totalOutstanding = newCustomerBalance;
+      pendingInvoice.paymentMethod = paymentMethod;
 
       await db.updateInvoice(pendingInvoice);
+      ref.read(productCatalogProvider.notifier).loadProducts();
 
       if (context != null && context.mounted) {
         await PrinterHelper.showPrintPreview(

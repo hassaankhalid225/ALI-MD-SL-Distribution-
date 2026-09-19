@@ -11,7 +11,8 @@ class AppSettings {
   String languageCode; // "es", "en"
   String invoiceSection; // "A" to "Z", yearly series
   int sectionBaseYear; // Starting year for Section A, default 2026
-  double invoiceFontSize; // Base font size in points, default 8.5
+  double invoiceFontSize; // Base header font size in points, default 8.0
+  double invoiceProductFontSize; // Product table font size in points, default 11.0
   bool showInvoiceDisclaimer; // Whether disclaimer is printed, default true
   bool enableInvoiceEditEveryTime; // Whether to show edit preview dialog on every print/checkout, default false
 
@@ -28,7 +29,8 @@ class AppSettings {
     this.languageCode = 'en',
     this.invoiceSection = 'A',
     this.sectionBaseYear = 2026,
-    this.invoiceFontSize = 8.5,
+    this.invoiceFontSize = 8.0,
+    this.invoiceProductFontSize = 11.0,
     this.showInvoiceDisclaimer = true,
     this.enableInvoiceEditEveryTime = false,
   });
@@ -67,6 +69,7 @@ class AppSettings {
     String? invoiceSection,
     int? sectionBaseYear,
     double? invoiceFontSize,
+    double? invoiceProductFontSize,
     bool? showInvoiceDisclaimer,
     bool? enableInvoiceEditEveryTime,
   }) {
@@ -84,6 +87,7 @@ class AppSettings {
       invoiceSection: invoiceSection ?? this.invoiceSection,
       sectionBaseYear: sectionBaseYear ?? this.sectionBaseYear,
       invoiceFontSize: invoiceFontSize ?? this.invoiceFontSize,
+      invoiceProductFontSize: invoiceProductFontSize ?? this.invoiceProductFontSize,
       showInvoiceDisclaimer: showInvoiceDisclaimer ?? this.showInvoiceDisclaimer,
       enableInvoiceEditEveryTime: enableInvoiceEditEveryTime ?? this.enableInvoiceEditEveryTime,
     );
@@ -103,6 +107,7 @@ class AppSettings {
         'invoiceSection': invoiceSection,
         'sectionBaseYear': sectionBaseYear,
         'invoiceFontSize': invoiceFontSize,
+        'invoiceProductFontSize': invoiceProductFontSize,
         'showInvoiceDisclaimer': showInvoiceDisclaimer,
         'enableInvoiceEditEveryTime': enableInvoiceEditEveryTime,
       };
@@ -120,7 +125,8 @@ class AppSettings {
         languageCode: json['languageCode'] as String? ?? 'en',
         invoiceSection: json['invoiceSection'] as String? ?? 'A',
         sectionBaseYear: json['sectionBaseYear'] as int? ?? 2026,
-        invoiceFontSize: (json['invoiceFontSize'] as num?)?.toDouble() ?? 8.5,
+        invoiceFontSize: (json['invoiceFontSize'] as num?)?.toDouble() ?? 8.0,
+        invoiceProductFontSize: (json['invoiceProductFontSize'] as num?)?.toDouble() ?? 11.0,
         showInvoiceDisclaimer: json['showInvoiceDisclaimer'] as bool? ?? true,
         enableInvoiceEditEveryTime: json['enableInvoiceEditEveryTime'] as bool? ?? false,
       );

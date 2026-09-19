@@ -130,6 +130,25 @@ class ProductManagementScreen extends ConsumerWidget {
                     ],
                   ),
                 ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFEE2E2),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: const Color(0xFFFCA5A5), width: 1.0),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.warning_amber_rounded, size: 16, color: Color(0xFF991B1B)),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Negative / Low: ${products.where((p) => p.quantity <= 0).length}',
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF991B1B)),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 14),
@@ -148,7 +167,6 @@ class ProductManagementScreen extends ConsumerWidget {
                           separatorBuilder: (_, __) => const SizedBox(height: 8),
                           itemBuilder: (context, index) {
                     final prod = products[index];
-                    final inStock = prod.quantity > 0;
                     return Container(
                       decoration: BoxDecoration(
                         color: isDark ? AppColors.darkCard : Colors.white,
@@ -192,17 +210,37 @@ class ProductManagementScreen extends ConsumerWidget {
                                         style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF9A3412)),
                                       ),
                                     ),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                                      decoration: BoxDecoration(
-                                        color: inStock ? const Color(0xFFDCFCE7) : const Color(0xFFFEE2E2),
-                                        borderRadius: BorderRadius.circular(4),
-                                      ),
-                                      child: Text(
-                                        inStock ? 'Stock: ${prod.quantity}' : 'Out of stock',
-                                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: inStock ? const Color(0xFF15803D) : const Color(0xFFB91C1C)),
-                                      ),
-                                    ),
+                                     Builder(
+                                       builder: (context) {
+                                         final isPos = prod.quantity > 0;
+                                         final isNeg = prod.quantity < 0;
+                                         return Container(
+                                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                                           decoration: BoxDecoration(
+                                             color: isPos
+                                                 ? const Color(0xFFDCFCE7)
+                                                 : (isNeg ? const Color(0xFFFEE2E2) : const Color(0xFFF1F5F9)),
+                                             borderRadius: BorderRadius.circular(4),
+                                             border: Border.all(
+                                               color: isPos
+                                                   ? const Color(0xFF86EFAC)
+                                                   : (isNeg ? const Color(0xFFFCA5A5) : const Color(0xFFCBD5E1)),
+                                               width: 0.8,
+                                             ),
+                                           ),
+                                           child: Text(
+                                             'Stock: ${prod.quantity}',
+                                             style: TextStyle(
+                                               fontSize: 10.5,
+                                               fontWeight: FontWeight.bold,
+                                               color: isPos
+                                                   ? const Color(0xFF15803D)
+                                                   : (isNeg ? const Color(0xFFB91C1C) : const Color(0xFF64748B)),
+                                             ),
+                                           ),
+                                         );
+                                       },
+                                     ),
                                   ],
                                 ),
                                 trailing: Row(
@@ -268,7 +306,6 @@ class ProductManagementScreen extends ConsumerWidget {
                               rows: products.asMap().entries.map((entry) {
                                 final idx = entry.key + 1;
                                 final prod = entry.value;
-                                final inStock = prod.quantity > 0;
                                 return DataRow(
                                   cells: [
                                     DataCell(Text('$idx', style: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF64748B)))),
@@ -303,23 +340,38 @@ class ProductManagementScreen extends ConsumerWidget {
                                         ),
                                       ),
                                     ),
-                                    DataCell(
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                        decoration: BoxDecoration(
-                                          color: inStock ? const Color(0xFFDCFCE7) : const Color(0xFFFEE2E2),
-                                          borderRadius: BorderRadius.circular(6),
-                                          border: Border.all(color: inStock ? const Color(0xFF86EFAC) : const Color(0xFFFCA5A5)),
-                                        ),
-                                        child: Text(
-                                          '${prod.quantity}',
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            color: inStock ? const Color(0xFF15803D) : const Color(0xFFB91C1C),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
+                                     DataCell(
+                                       Builder(
+                                         builder: (context) {
+                                           final isPos = prod.quantity > 0;
+                                           final isNeg = prod.quantity < 0;
+                                           return Container(
+                                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                             decoration: BoxDecoration(
+                                               color: isPos
+                                                   ? const Color(0xFFDCFCE7)
+                                                   : (isNeg ? const Color(0xFFFEE2E2) : const Color(0xFFF1F5F9)),
+                                               borderRadius: BorderRadius.circular(6),
+                                               border: Border.all(
+                                                 color: isPos
+                                                     ? const Color(0xFF86EFAC)
+                                                     : (isNeg ? const Color(0xFFFCA5A5) : const Color(0xFFCBD5E1)),
+                                                 width: 1.0,
+                                               ),
+                                             ),
+                                             child: Text(
+                                               '${prod.quantity}',
+                                               style: TextStyle(
+                                                 fontWeight: FontWeight.bold,
+                                                 color: isPos
+                                                     ? const Color(0xFF15803D)
+                                                     : (isNeg ? const Color(0xFFB91C1C) : const Color(0xFF64748B)),
+                                               ),
+                                             ),
+                                           );
+                                         },
+                                       ),
+                                     ),
                                     DataCell(
                                       Row(
                                         mainAxisSize: MainAxisSize.min,
@@ -544,8 +596,9 @@ class _ProductFormDialogState extends ConsumerState<_ProductFormDialog> {
           const SizedBox(height: 12),
           AppTextField(
             label: 'Stock Quantity',
+            hintText: 'e.g. 100, 0, or -5',
             controller: _quantityController,
-            keyboardType: TextInputType.number,
+            keyboardType: const TextInputType.numberWithOptions(signed: true),
           ),
         ],
       ),

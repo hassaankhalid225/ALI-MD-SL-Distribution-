@@ -51,6 +51,7 @@ class InvoicePrintPreviewDialog extends ConsumerStatefulWidget {
 
 class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewDialog> {
   late double _fontSize;
+  late double _productFontSize;
   late bool _showDisclaimer;
   late String _template;
   late bool _enableInvoiceEditEveryTime;
@@ -59,6 +60,7 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
   void initState() {
     super.initState();
     _fontSize = widget.settings.invoiceFontSize;
+    _productFontSize = widget.settings.invoiceProductFontSize;
     _showDisclaimer = widget.settings.showInvoiceDisclaimer;
     _enableInvoiceEditEveryTime = widget.settings.enableInvoiceEditEveryTime;
     _template = widget.preferredTemplate ?? widget.invoice.templateStyle;
@@ -84,6 +86,7 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
             format,
             _fontSize,
             _showDisclaimer,
+            _productFontSize,
           );
           return pdfDoc.save();
         }
@@ -544,7 +547,7 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
 
   Widget _buildPreviewCanvas() {
     return PdfPreview(
-      key: ValueKey('$_fontSize-$_showDisclaimer-$_template'),
+      key: ValueKey('$_fontSize-$_productFontSize-$_showDisclaimer-$_template'),
       build: (PdfPageFormat format) async {
         if (_template == 'thermal') {
           final pdf = await ThermalReceiptTemplate.build(
@@ -561,6 +564,7 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
             format,
             _fontSize,
             _showDisclaimer,
+            _productFontSize,
           );
           return pdf.save();
         }

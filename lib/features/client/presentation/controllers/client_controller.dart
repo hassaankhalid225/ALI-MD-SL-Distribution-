@@ -51,6 +51,13 @@ class ClientNotifier extends StateNotifier<List<DBClient>> {
     loadClients();
     return client;
   }
+
+  Future<DBClient> updateClient(DBClient client) async {
+    final db = ref.read(dbServiceProvider);
+    final updated = await db.updateClient(client);
+    loadClients();
+    return updated;
+  }
 }
 
 final clientListProvider = StateNotifierProvider<ClientNotifier, List<DBClient>>((ref) {

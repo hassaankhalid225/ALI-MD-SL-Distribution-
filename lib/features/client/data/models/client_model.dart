@@ -31,6 +31,40 @@ class DBClient {
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
 
+  DBClient copyWith({
+    int? id,
+    String? name,
+    String? phoneNumber,
+    String? streetName,
+    String? streetNumber,
+    String? postalCode,
+    String? city,
+    String? province,
+    String? email,
+    String? cnic,
+    String? shopName,
+    double? balance,
+    String? notes,
+    DateTime? createdAt,
+  }) {
+    return DBClient(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      phoneNumber: phoneNumber ?? this.phoneNumber,
+      streetName: streetName ?? this.streetName,
+      streetNumber: streetNumber ?? this.streetNumber,
+      postalCode: postalCode ?? this.postalCode,
+      city: city ?? this.city,
+      province: province ?? this.province,
+      email: email ?? this.email,
+      cnic: cnic ?? this.cnic,
+      shopName: shopName ?? this.shopName,
+      balance: balance ?? this.balance,
+      notes: notes ?? this.notes,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
   String get fullAddress {
     final parts = <String>[];
     if (streetName.isNotEmpty) {

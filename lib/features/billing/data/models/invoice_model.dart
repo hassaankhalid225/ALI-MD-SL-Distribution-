@@ -16,6 +16,11 @@ class DBInvoice {
   String? ticketNumber; // Final ticket number when order is completed
   DBClient? client;
   List<DBInvoiceItem> items;
+  double paidAmount;
+  double balanceDue;
+  double previousBalance;
+  double totalOutstanding;
+  String paymentMethod;
 
   DBInvoice({
     required this.id,
@@ -32,6 +37,11 @@ class DBInvoice {
     this.ticketNumber,
     this.client,
     required this.items,
+    this.paidAmount = 0.0,
+    this.balanceDue = 0.0,
+    this.previousBalance = 0.0,
+    this.totalOutstanding = 0.0,
+    this.paymentMethod = 'Cash',
   }) : issueDate = issueDate ?? DateTime.now();
 
   Map<String, dynamic> toJson() => {
@@ -49,6 +59,11 @@ class DBInvoice {
         'ticketNumber': ticketNumber,
         'client': client?.toJson(),
         'items': items.map((e) => e.toJson()).toList(),
+        'paidAmount': paidAmount,
+        'balanceDue': balanceDue,
+        'previousBalance': previousBalance,
+        'totalOutstanding': totalOutstanding,
+        'paymentMethod': paymentMethod,
       };
 
   factory DBInvoice.fromJson(Map<String, dynamic> json) => DBInvoice(
@@ -66,5 +81,10 @@ class DBInvoice {
         ticketNumber: json['ticketNumber'] as String?,
         client: json['client'] != null ? DBClient.fromJson(json['client']) : null,
         items: (json['items'] as List).map((e) => DBInvoiceItem.fromJson(e as Map<String, dynamic>)).toList(),
+        paidAmount: (json['paidAmount'] as num?)?.toDouble() ?? 0.0,
+        balanceDue: (json['balanceDue'] as num?)?.toDouble() ?? 0.0,
+        previousBalance: (json['previousBalance'] as num?)?.toDouble() ?? 0.0,
+        totalOutstanding: (json['totalOutstanding'] as num?)?.toDouble() ?? 0.0,
+        paymentMethod: json['paymentMethod'] as String? ?? 'Cash',
       );
 }
