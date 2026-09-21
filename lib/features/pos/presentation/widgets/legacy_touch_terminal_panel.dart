@@ -364,7 +364,7 @@ class _LegacyTouchTerminalPanelState extends ConsumerState<LegacyTouchTerminalPa
                   product.name,
                   style: const TextStyle(
                     fontSize: 10.5,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.normal,
                     color: Color(0xFF1E293B),
                     height: 1.15,
                   ),

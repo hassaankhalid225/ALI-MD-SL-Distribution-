@@ -15,57 +15,76 @@ class CategoryBar extends ConsumerWidget {
     final selectedCatId = ref.watch(selectedCategoryProvider);
     final isDark = context.isDarkMode;
 
-    return SizedBox(
-      height: 38,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        itemCount: categories.length + 1,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (context, index) {
-          final isAll = index == 0;
-          final cat = isAll ? null : categories[index - 1];
-          final catId = cat?.id;
-          final isSelected = selectedCatId == catId;
-
-          final label = isAll ? 'All' : cat!.name;
-
-          Color bg;
-          Color fg;
-          BorderSide border = BorderSide.none;
-
-          if (isSelected) {
-            bg = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
-            fg = isDark ? AppColors.darkOnPrimary : AppColors.lightOnPrimary;
-          } else {
-            bg = isDark ? const Color(0xFF27272A) : const Color(0xFFFFEDD5);
-            fg = isDark ? AppColors.darkTextPrimary : const Color(0xFF7C2D12);
-            border = BorderSide(color: isDark ? AppColors.darkBorder : const Color(0xFFFDBA74), width: 1.0);
-          }
-
-          return InkWell(
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          _buildCategoryChip(
+            label: 'All',
+            isSelected: selectedCatId == null,
+            isDark: isDark,
             onTap: () {
-              ref.read(selectedCategoryProvider.notifier).state = catId;
+              ref.read(selectedCategoryProvider.notifier).state = null;
             },
-            borderRadius: AppRadiiShadows.borderRadiusFull,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              decoration: BoxDecoration(
-                color: bg,
-                borderRadius: AppRadiiShadows.borderRadiusFull,
-                border: border != BorderSide.none ? Border.fromBorderSide(border) : null,
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                label,
-                style: AppTypography.body(fg).copyWith(
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                  fontSize: 13,
-                ),
-              ),
-            ),
-          );
-        },
+          ),
+          ...categories.map((cat) {
+            final isSelected = selectedCatId == cat.id;
+            return _buildCategoryChip(
+              label: cat.name,
+              isSelected: isSelected,
+              isDark: isDark,
+              onTap: () {
+                ref.read(selectedCategoryProvider.notifier).state = cat.id;
+              },
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCategoryChip({
+    required String label,
+    required bool isSelected,
+    required bool isDark,
+    required VoidCallback onTap,
+  }) {
+    Color bg;
+    Color fg;
+    BorderSide border = BorderSide.none;
+
+    if (isSelected) {
+      bg = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
+      fg = isDark ? AppColors.darkOnPrimary : AppColors.lightOnPrimary;
+    } else {
+      bg = isDark ? const Color(0xFF27272A) : const Color(0xFFFFEDD5);
+      fg = isDark ? AppColors.darkTextPrimary : const Color(0xFF7C2D12);
+      border = BorderSide(
+        color: isDark ? AppColors.darkBorder : const Color(0xFFFDBA74),
+        width: 1.0,
+      );
+    }
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: AppRadiiShadows.borderRadiusFull,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6.5),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: AppRadiiShadows.borderRadiusFull,
+          border: border != BorderSide.none ? Border.fromBorderSide(border) : null,
+        ),
+        child: Text(
+          label,
+          style: AppTypography.body(fg).copyWith(
+            fontWeight: isSelected ? FontWeight.w500 : FontWeight.w400,
+            fontSize: 12.5,
+          ),
+        ),
       ),
     );
   }

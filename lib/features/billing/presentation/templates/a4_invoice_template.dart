@@ -237,11 +237,11 @@ class A4InvoiceTemplate {
                     ...invoice.items.map((item) {
                       return pw.TableRow(
                         children: [
-                          _buildCell(item.productName, fontSize: szTableProductName, isBold: true),
-                          _buildCell('${item.quantity}', align: pw.Alignment.center, fontSize: szTableProductMeta, isBold: true),
-                          _buildCell(CurrencyFormatter.format(item.unitPrice, symbol: settings.currencySymbol), align: pw.Alignment.centerRight, fontSize: szTableProductMeta),
-                          _buildCell(item.discount > 0 ? CurrencyFormatter.format(item.discount, symbol: settings.currencySymbol) : '-', align: pw.Alignment.center, fontSize: szTableProductMeta),
-                          _buildCell(CurrencyFormatter.format(item.totalPrice, symbol: settings.currencySymbol), align: pw.Alignment.centerRight, fontSize: szTableProductMeta, isBold: true),
+                          _buildCell(item.productName, fontSize: szTableProductName, isBold: false),
+                          _buildCell('${item.quantity}', align: pw.Alignment.center, fontSize: szTableProductMeta, isBold: false),
+                          _buildCell(CurrencyFormatter.format(item.unitPrice, symbol: settings.currencySymbol), align: pw.Alignment.centerRight, fontSize: szTableProductMeta, isBold: false),
+                          _buildCell(item.discount > 0 ? CurrencyFormatter.format(item.discount, symbol: settings.currencySymbol) : '-', align: pw.Alignment.center, fontSize: szTableProductMeta, isBold: false),
+                          _buildCell(CurrencyFormatter.format(item.totalPrice, symbol: settings.currencySymbol), align: pw.Alignment.centerRight, fontSize: szTableProductMeta, isBold: false),
                         ],
                       );
                     }),

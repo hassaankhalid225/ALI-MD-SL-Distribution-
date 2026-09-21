@@ -71,7 +71,7 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                           widget.product.category!.name,
                           style: TextStyle(
                             fontSize: 10,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.normal,
                             color: isDark ? AppColors.darkPrimary : const Color(0xFF1D4ED8),
                           ),
                         ),
@@ -84,7 +84,7 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                       widget.product.name,
                       style: TextStyle(
                         fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.normal,
                         color: isDark ? Colors.white : const Color(0xFF0F172A),
                         height: 1.25,
                       ),
@@ -99,7 +99,7 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                       formattedPrice,
                       style: TextStyle(
                         fontSize: 14,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                         fontFamily: 'monospace',
                         color: isDark ? const Color(0xFF60A5FA) : const Color(0xFF1E3A8A),
                       ),
