@@ -4,32 +4,50 @@ from app.core.config import settings
 from app.core.database import Base, engine
 from app.api.v1.api import api_router
 
-from sqlalchemy import inspect, text
-
-# Create database tables automatically
-Base.metadata.create_all(bind=engine)
-
 import os
+from sqlalchemy import inspect, text
 from alembic.config import Config
 from alembic import command
 
-def run_alembic_migrations():
+def init_database():
     """
-    Applies any pending Alembic migrations automatically on startup.
+    Initializes database tables using Alembic migrations with automatic fallback.
+    Prevents DuplicateTable errors if tables already exist.
     """
     try:
         backend_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         ini_path = os.path.join(backend_dir, "alembic.ini")
+        
         if os.path.exists(ini_path):
             alembic_cfg = Config(ini_path)
-            command.upgrade(alembic_cfg, "head")
+            inspector = inspect(engine)
+            existing_tables = inspector.get_table_names()
+            
+            # Check if database has tables but alembic_version is unstamped
+            has_alembic_version = "alembic_version" in existing_tables
+            version_stamped = False
+            if has_alembic_version:
+                with engine.connect() as conn:
+                    result = conn.execute(text("SELECT version_num FROM alembic_version")).fetchall()
+                    if result:
+                        version_stamped = True
+            
+            if "app_settings" in existing_tables and not version_stamped:
+                # Existing database detected, stamp head to align with current schema
+                print("Existing tables detected without Alembic tracking. Stamping Alembic head...")
+                command.stamp(alembic_cfg, "head")
+            else:
+                command.upgrade(alembic_cfg, "head")
+        else:
+            Base.metadata.create_all(bind=engine)
     except Exception as e:
-        print(f"Alembic migration notice: {e}")
+        print(f"Database migration notice: {e}")
+        try:
+            Base.metadata.create_all(bind=engine)
+        except Exception as inner_e:
+            print(f"Fallback schema notice: {inner_e}")
 
-try:
-    run_alembic_migrations()
-except Exception as e:
-    print(f"Startup migration notice: {e}")
+init_database()
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
