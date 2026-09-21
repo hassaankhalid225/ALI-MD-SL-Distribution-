@@ -2,8 +2,12 @@
 [phases.setup]
 nixPkgs = ["python3", "postgresql_16.dev", "gcc"]
 
+[variables]
+PYTHONUNBUFFERED = "1"
+PORT = "8000"
+
 [phases.install]
 cmds = ["python -m venv --copies /opt/venv && . /opt/venv/bin/activate && pip install -r backend/requirements.txt"]
 
 [start]
-cmd = "cd backend && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"
+cmd = "cd backend && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --log-level info"

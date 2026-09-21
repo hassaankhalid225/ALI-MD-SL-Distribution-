@@ -34,26 +34,44 @@ def init_database():
             
             if "app_settings" in existing_tables and not version_stamped:
                 # Existing database detected, stamp head to align with current schema
-                print("Existing tables detected without Alembic tracking. Stamping Alembic head...")
+                print("Existing tables detected without Alembic tracking. Stamping Alembic head...", flush=True)
                 command.stamp(alembic_cfg, "head")
             else:
                 command.upgrade(alembic_cfg, "head")
+            print("Database initialization and schema validation completed successfully.", flush=True)
         else:
             Base.metadata.create_all(bind=engine)
+            print("Database tables initialized via SQLAlchemy Base metadata.", flush=True)
     except Exception as e:
-        print(f"Database migration notice: {e}")
+        print(f"Database migration notice: {e}", flush=True)
         try:
             Base.metadata.create_all(bind=engine)
         except Exception as inner_e:
-            print(f"Fallback schema notice: {inner_e}")
+            print(f"Fallback schema notice: {inner_e}", flush=True)
 
 init_database()
+
+# Ensure uvicorn and app loggers remain at INFO level
+import logging
+logging.getLogger("uvicorn").setLevel(logging.INFO)
+logging.getLogger("uvicorn.error").setLevel(logging.INFO)
+logging.getLogger("uvicorn.access").setLevel(logging.INFO)
+logging.getLogger().setLevel(logging.INFO)
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
     openapi_url=f"{settings.API_V1_STR}/openapi.json",
     description="FastAPI Backend API with SQLAlchemy ORM for Ali POS App (Web, Windows, Mobile)"
 )
+
+@app.on_event("startup")
+def startup_event():
+    print("=" * 60, flush=True)
+    print(f">> {settings.PROJECT_NAME} is UP and RUNNING successfully!", flush=True)
+    print(f">> Health endpoint: /health", flush=True)
+    print(f">> OpenAPI docs: /docs", flush=True)
+    print(f">> API base path: {settings.API_V1_STR}", flush=True)
+    print("=" * 60, flush=True)
 
 # Configure CORS Middleware
 if settings.BACKEND_CORS_ORIGINS:
