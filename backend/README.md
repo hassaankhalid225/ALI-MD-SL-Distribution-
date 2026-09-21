@@ -101,19 +101,31 @@ docker-compose up -d --build
 
 ---
 
-## 🗄 Switching to PostgreSQL / MySQL for Production
+## 🗄 PostgreSQL Production Setup & Alembic Migrations
 
-By default, the backend uses SQLite (`sqlite:///./sql_app.db`). To switch to PostgreSQL or MySQL in production:
+The backend uses **PostgreSQL** in production with **Alembic** managing database migrations and versioning.
 
-1. Update `DATABASE_URL` in `.env`:
-   ```env
-   # PostgreSQL
-   DATABASE_URL=postgresql://user:password@localhost:5432/ali_pos_db
+### 1. Database Connection & Auto-Creation
+In `.env`:
+```env
+DATABASE_URL=postgresql+psycopg2://postgres:hassh1234@localhost:5432/ali_pos_db
+```
+The backend automatically checks if `ali_pos_db` exists on startup and creates it if missing (or gracefully falls back to `postgres` if permissions are restricted).
 
-   # MySQL
-   DATABASE_URL=mysql+pymysql://user:password@localhost:3306/ali_pos_db
-   ```
-2. Restart the server or container. SQLAlchemy will automatically connect to your relational database.
+### 2. Alembic Migrations
+Run migrations:
+```bash
+# Apply migrations to latest revision
+alembic upgrade head
+
+# Create a new migration after model changes
+alembic revision --autogenerate -m "Description of changes"
+
+# Rollback one migration
+alembic downgrade -1
+```
+Migrations are also executed programmatically on application startup.
+
 
 ---
 

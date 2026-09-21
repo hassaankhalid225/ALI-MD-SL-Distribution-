@@ -9,51 +9,27 @@ from sqlalchemy import inspect, text
 # Create database tables automatically
 Base.metadata.create_all(bind=engine)
 
-def ensure_db_schema_migrated():
-    """
-    Safely adds missing columns to existing SQLite/SQL database tables
-    without wiping or altering existing records.
-    """
-    with engine.connect() as conn:
-        inspector = inspect(engine)
-        table_names = inspector.get_table_names()
+import os
+from alembic.config import Config
+from alembic import command
 
-        columns_to_ensure = {
-            "invoices": [
-                ("section", "VARCHAR(10) DEFAULT 'A'"),
-                ("section_sequence", "INTEGER DEFAULT 0"),
-                ("paid_amount", "FLOAT DEFAULT 0.0"),
-                ("balance_due", "FLOAT DEFAULT 0.0"),
-                ("previous_balance", "FLOAT DEFAULT 0.0"),
-                ("total_outstanding", "FLOAT DEFAULT 0.0"),
-                ("payment_method", "VARCHAR(50) DEFAULT 'Cash'"),
-            ],
-            "app_settings": [
-                ("invoice_section", "VARCHAR(10) DEFAULT 'A'"),
-                ("section_base_year", "INTEGER DEFAULT 2026"),
-                ("invoice_font_size", "FLOAT DEFAULT 8.0"),
-                ("invoice_product_font_size", "FLOAT DEFAULT 11.0"),
-                ("show_invoice_disclaimer", "BOOLEAN DEFAULT 1"),
-                ("enable_invoice_edit_every_time", "BOOLEAN DEFAULT 0"),
-            ],
-            "products": [
-                ("previous_quantity", "INTEGER DEFAULT 0"),
-                ("new_quantity", "INTEGER DEFAULT 0"),
-            ]
-        }
-
-        for table, cols in columns_to_ensure.items():
-            if table in table_names:
-                existing_cols = {c["name"] for c in inspector.get_columns(table)}
-                for col_name, col_def in cols:
-                    if col_name not in existing_cols:
-                        conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {col_name} {col_def}"))
-        conn.commit()
+def run_alembic_migrations():
+    """
+    Applies any pending Alembic migrations automatically on startup.
+    """
+    try:
+        backend_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        ini_path = os.path.join(backend_dir, "alembic.ini")
+        if os.path.exists(ini_path):
+            alembic_cfg = Config(ini_path)
+            command.upgrade(alembic_cfg, "head")
+    except Exception as e:
+        print(f"Alembic migration notice: {e}")
 
 try:
-    ensure_db_schema_migrated()
+    run_alembic_migrations()
 except Exception as e:
-    print(f"Database migration notice: {e}")
+    print(f"Startup migration notice: {e}")
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
