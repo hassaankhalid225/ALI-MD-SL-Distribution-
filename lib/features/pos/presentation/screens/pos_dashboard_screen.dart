@@ -9,6 +9,7 @@ import '../widgets/pos_header_strip.dart';
 import '../widgets/product_grid.dart';
 import '../widgets/cart_panel.dart';
 import '../controllers/pos_controller.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 class PosDashboardScreen extends ConsumerWidget {
   const PosDashboardScreen({super.key});
@@ -69,13 +70,13 @@ class PosDashboardScreen extends ConsumerWidget {
                               scrollDirection: Axis.horizontal,
                               child: Row(
                                 children: [
-                                  _ShortcutHint('F1', 'Hold Sale', onTap: onF1),
+                                  _ShortcutHint('F1', ref.tr('hold_sale'), onTap: onF1),
                                   const SizedBox(width: 8),
-                                  _ShortcutHint('F2', 'Finalize Sale', onTap: onF2),
+                                  _ShortcutHint('F2', ref.tr('finalize_sale'), onTap: onF2),
                                   const SizedBox(width: 8),
-                                  _ShortcutHint('F3', 'Finalize w/ Invoice', onTap: onF3),
+                                  _ShortcutHint('F3', ref.tr('finalize_with_invoice'), onTap: onF3),
                                   const SizedBox(width: 8),
-                                  _ShortcutHint('F5', 'Cancel Sale', onTap: onF5),
+                                  _ShortcutHint('F5', ref.tr('cancel_sale'), onTap: onF5),
                                 ],
                               ),
                             ),

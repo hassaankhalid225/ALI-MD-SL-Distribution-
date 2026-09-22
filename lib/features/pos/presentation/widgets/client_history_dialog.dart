@@ -7,6 +7,7 @@ import '../../../../core/utils/printer_helper.dart';
 import '../../../../core/widgets/app_badge.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../client/data/models/client_model.dart';
 import '../../../product/data/models/product_model.dart';
 import '../../../settings/presentation/controllers/settings_controller.dart';
@@ -110,7 +111,7 @@ class _ClientHistoryDialogState extends ConsumerState<ClientHistoryDialog> {
                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                       ),
                       Text(
-                        'Phone: ${widget.client.phoneNumber} \u00b7 ${widget.client.fullAddress}',
+                        '${ref.tr("phone")}: ${widget.client.phoneNumber} \u00b7 ${widget.client.fullAddress}',
                         style: TextStyle(fontSize: 12, color: Colors.grey[600]),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -144,11 +145,11 @@ class _ClientHistoryDialogState extends ConsumerState<ClientHistoryDialog> {
                       spacing: 16,
                       runSpacing: 6,
                       children: [
-                        _profileItem('City', widget.client.city.isEmpty ? 'N/A' : widget.client.city),
-                        _profileItem('Postal Code', widget.client.postalCode.isEmpty ? 'N/A' : widget.client.postalCode),
-                        _profileItem('Address', widget.client.fullAddress.isEmpty ? 'N/A' : widget.client.fullAddress),
-                        _profileItem('Phone', widget.client.phoneNumber.isEmpty ? 'N/A' : widget.client.phoneNumber),
-                        _profileItem('Tax ID / NIE', (widget.client.cnic ?? '').isEmpty ? 'N/A' : widget.client.cnic!),
+                        _profileItem(ref.tr('city'), widget.client.city.isEmpty ? 'N/A' : widget.client.city),
+                        _profileItem(ref.tr('postal_code'), widget.client.postalCode.isEmpty ? 'N/A' : widget.client.postalCode),
+                        _profileItem(ref.tr('address'), widget.client.fullAddress.isEmpty ? 'N/A' : widget.client.fullAddress),
+                        _profileItem(ref.tr('phone'), widget.client.phoneNumber.isEmpty ? 'N/A' : widget.client.phoneNumber),
+                        _profileItem(ref.tr('tax_id_nie'), (widget.client.cnic ?? '').isEmpty ? 'N/A' : widget.client.cnic!),
                       ],
                     ),
                   ],
@@ -163,11 +164,11 @@ class _ClientHistoryDialogState extends ConsumerState<ClientHistoryDialog> {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Row(
               children: [
-                _tabButton('All', 0),
+                _tabButton(ref.tr('all'), 0),
                 const SizedBox(width: 8),
-                _tabButton('Invoices', 1),
+                _tabButton(ref.tr('invoices'), 1),
                 const SizedBox(width: 8),
-                _tabButton('Tickets', 2),
+                _tabButton(ref.tr('tickets'), 2),
               ],
             ),
           ),
@@ -177,7 +178,7 @@ class _ClientHistoryDialogState extends ConsumerState<ClientHistoryDialog> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             child: AppTextField(
-              hintText: 'Search by invoice, ticket, or purchased items...',
+              hintText: ref.tr('search_invoice_ticket_hint'),
               prefixIcon: const Icon(Icons.search, size: 16),
               onChanged: (val) => setState(() => _searchQuery = val),
             ),
@@ -248,9 +249,9 @@ class _ClientHistoryDialogState extends ConsumerState<ClientHistoryDialog> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
-                                    'Items previously purchased:',
-                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                   Text(
+                                    ref.tr('items_bought'),
+                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                                   ),
                                   const SizedBox(height: 6),
                                   ...inv.items.map((item) {
@@ -278,7 +279,7 @@ class _ClientHistoryDialogState extends ConsumerState<ClientHistoryDialog> {
                                     mainAxisAlignment: MainAxisAlignment.end,
                                     children: [
                                       AppButton.outline(
-                                        label: 'Reprint / View',
+                                        label: ref.tr('view_print_invoice'),
                                         icon: const Icon(Icons.print_outlined, size: 14),
                                         onPressed: () {
                                           PrinterHelper.showPrintPreview(
@@ -290,7 +291,7 @@ class _ClientHistoryDialogState extends ConsumerState<ClientHistoryDialog> {
                                       ),
                                       const SizedBox(width: 8),
                                       AppButton.primary(
-                                        label: 'Load to Ticket',
+                                        label: ref.tr('load_to_cart'),
                                         icon: const Icon(Icons.shopping_cart_outlined, size: 14),
                                         onPressed: () {
                                           final posNotifier = ref.read(posControllerProvider.notifier);

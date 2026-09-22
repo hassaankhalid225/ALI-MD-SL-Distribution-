@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/database/isar_service.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/calculator_dialog.dart';
@@ -104,67 +105,71 @@ class _LegacyCartPanelState extends ConsumerState<LegacyCartPanel> {
                     height: 28,
                     color: const Color(0xFF475569), // Dark slate header row
                     padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: const Row(
+                    child: Row(
                       children: [
-                        SizedBox(width: 14), // Blue selection marker space
+                        const SizedBox(width: 14), // Blue selection marker space
                         Expanded(
                           flex: 4,
                           child: Text(
-                            'Product',
-                            style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                            ref.tr('product'),
+                            style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
                           ),
                         ),
                         Expanded(
                           flex: 2,
                           child: Text(
-                            'Price',
+                            ref.tr('price'),
                             textAlign: TextAlign.right,
-                            style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                            style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
                           ),
                         ),
-                        SizedBox(width: 6),
+                        const SizedBox(width: 6),
                         SizedBox(
                           width: 42,
                           child: Text(
-                            'Disc%',
+                            ref.tr('disc'),
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                            style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
                           ),
                         ),
+                        const SizedBox(width: 4),
                         SizedBox(
                           width: 46,
                           child: Text(
-                            'Qty',
+                            ref.tr('qty'),
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                            style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
                           ),
                         ),
+                        const SizedBox(width: 4),
                         Expanded(
                           flex: 2,
                           child: Text(
-                            'Total',
+                            ref.tr('total'),
                             textAlign: TextAlign.right,
-                            style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                            style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
                           ),
                         ),
-                        SizedBox(width: 8),
+                        const SizedBox(width: 8),
                         SizedBox(
                           width: 24,
                           child: Text(
-                            'Opt',
+                            ref.tr('options'),
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                            style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
                           ),
                         ),
+                        const SizedBox(width: 2),
                         SizedBox(
                           width: 24,
                           child: Text(
-                            'Obs',
+                            ref.tr('observations'),
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                            style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
                           ),
                         ),
-                        SizedBox(
+                        const SizedBox(width: 2),
+                        const SizedBox(
                           width: 26,
                           child: Text(
                             'C',
@@ -599,7 +604,7 @@ class _LegacyCartPanelState extends ConsumerState<LegacyCartPanel> {
                             children: [
                               Expanded(
                                 child: _posTouchButton(
-                                  label: 'Finalize Sale',
+                                  label: ref.tr('finalize_sale'),
                                   hotkey: 'F1',
                                   icon: Icons.check_circle_outline,
                                   color: const Color(0xFF1E88E5), // Blue accent
@@ -610,7 +615,7 @@ class _LegacyCartPanelState extends ConsumerState<LegacyCartPanel> {
                               const SizedBox(width: 4),
                               Expanded(
                                 child: _posTouchButton(
-                                  label: 'Cancel Sale',
+                                  label: ref.tr('cancel_sale'),
                                   hotkey: 'F9',
                                   icon: Icons.cancel_outlined,
                                   color: const Color(0xFFE53935), // Red accent
@@ -629,7 +634,7 @@ class _LegacyCartPanelState extends ConsumerState<LegacyCartPanel> {
                             children: [
                               Expanded(
                                 child: _posTouchButton(
-                                  label: 'Finalize w/ Invoice',
+                                  label: ref.tr('finalize_with_invoice'),
                                   hotkey: 'F2',
                                   icon: Icons.receipt_long,
                                   color: const Color(0xFF0284C7),
@@ -640,7 +645,7 @@ class _LegacyCartPanelState extends ConsumerState<LegacyCartPanel> {
                               const SizedBox(width: 4),
                               Expanded(
                                 child: _posTouchButton(
-                                  label: 'Hold Sale (Pending)',
+                                  label: ref.tr('hold_sale'),
                                   icon: Icons.pause_circle_outline,
                                   color: const Color(0xFFD97706), // Amber
                                   textColor: Colors.white,
@@ -658,7 +663,7 @@ class _LegacyCartPanelState extends ConsumerState<LegacyCartPanel> {
                             children: [
                               Expanded(
                                 child: _posTouchButton(
-                                  label: 'Assign Customer',
+                                  label: ref.tr('assign_customer'),
                                   icon: Icons.person_outline,
                                   color: const Color(0xFFE2E8F0),
                                   textColor: const Color(0xFF1E293B),
@@ -668,7 +673,7 @@ class _LegacyCartPanelState extends ConsumerState<LegacyCartPanel> {
                               const SizedBox(width: 4),
                               Expanded(
                                 child: _posTouchButton(
-                                  label: 'Assign Table',
+                                  label: ref.tr('assign_table'),
                                   icon: Icons.table_restaurant,
                                   color: const Color(0xFFE2E8F0),
                                   textColor: const Color(0xFF1E293B),
@@ -686,7 +691,7 @@ class _LegacyCartPanelState extends ConsumerState<LegacyCartPanel> {
                             children: [
                               Expanded(
                                 child: _posTouchButton(
-                                  label: 'Add Notes',
+                                  label: ref.tr('add_notes'),
                                   icon: Icons.edit_note,
                                   color: const Color(0xFFE2E8F0),
                                   textColor: const Color(0xFF1E293B),
@@ -696,7 +701,7 @@ class _LegacyCartPanelState extends ConsumerState<LegacyCartPanel> {
                               const SizedBox(width: 4),
                               Expanded(
                                 child: _posTouchButton(
-                                  label: 'Send to Kitchen',
+                                  label: ref.tr('send_to_kitchen'),
                                   icon: Icons.restaurant,
                                   color: const Color(0xFFE2E8F0),
                                   textColor: const Color(0xFF1E293B),
@@ -721,14 +726,14 @@ class _LegacyCartPanelState extends ConsumerState<LegacyCartPanel> {
                             children: [
                               Expanded(
                                 child: _posTouchButton(
-                                  label: 'Apply Coupon',
+                                  label: ref.tr('apply_coupon'),
                                   icon: Icons.local_offer_outlined,
                                   color: const Color(0xFFE2E8F0),
                                   textColor: const Color(0xFF1E293B),
                                   onTap: () async {
                                     final discount = await CalculatorDialog.show(
                                       context,
-                                      title: 'Enter Coupon Discount Amount',
+                                      title: ref.tr('apply_discount'),
                                       initialValue: posState.discount,
                                       isInteger: false,
                                     );
@@ -741,7 +746,7 @@ class _LegacyCartPanelState extends ConsumerState<LegacyCartPanel> {
                               const SizedBox(width: 4),
                               Expanded(
                                 child: _posTouchButton(
-                                  label: 'Print Draft',
+                                  label: ref.tr('print_draft'),
                                   icon: Icons.print_outlined,
                                   color: const Color(0xFFE2E8F0),
                                   textColor: const Color(0xFF1E293B),

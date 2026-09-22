@@ -145,15 +145,17 @@ class PosHeaderStrip extends ConsumerWidget {
           SizedBox(height: 24, child: VerticalDivider(width: 1, color: border)),
           const SizedBox(width: 16),
 
-          // Invoice / Venta Info
+          // Invoice / Pedido Info
           _buildInfoItem(
             icon: Icons.receipt_long_outlined,
-            title: posState.editingPendingInvoice != null ? 'Active Invoice' : 'Next Invoice',
+            title: posState.editingPendingInvoice != null
+                ? (settings.languageCode == 'es' ? 'Pedido Activo' : 'Active Order')
+                : (settings.languageCode == 'es' ? 'Próximo Pedido' : 'Next Order'),
             value: posState.editingPendingInvoice != null
                 ? posState.editingPendingInvoice!.invoiceNumber
                 : nextInvoiceNo,
             extraBadge: posState.editingPendingInvoice != null
-                ? 'Editing Pending · Same Invoice Finalizes'
+                ? (settings.languageCode == 'es' ? 'Editando Pendiente' : 'Editing Pending')
                 : 'Sec $currentSection: $sectionInvoicesCount · Total: $totalInvoicesCount',
             primaryColor: posState.editingPendingInvoice != null ? Colors.orange : primary,
             isDark: isDark,
@@ -167,7 +169,7 @@ class PosHeaderStrip extends ConsumerWidget {
           // Ticket Info
           _buildInfoItem(
             icon: Icons.confirmation_number_outlined,
-            title: 'Next Ticket',
+            title: settings.languageCode == 'es' ? 'Próximo Ticket' : 'Next Ticket',
             value: nextTicketNo,
             extraBadge: 'Total: $totalTicketsCount',
             primaryColor: Colors.amber,
@@ -182,7 +184,7 @@ class PosHeaderStrip extends ConsumerWidget {
           // Date Info
           _buildInfoItem(
             icon: Icons.calendar_today_outlined,
-            title: 'Date',
+            title: settings.languageCode == 'es' ? 'Fecha' : 'Date',
             value: formattedDate,
             isDark: isDark,
             textPrimary: textPrimary,
@@ -195,7 +197,7 @@ class PosHeaderStrip extends ConsumerWidget {
           // Terminal & Cashier
           _buildInfoItem(
             icon: Icons.point_of_sale_outlined,
-            title: 'Terminal / Cashier',
+            title: settings.languageCode == 'es' ? 'Terminal / Cajero' : 'Terminal / Cashier',
             value: 'POS 1 · ${settings.shopName}',
             isDark: isDark,
             textPrimary: textPrimary,
@@ -231,8 +233,8 @@ class PosHeaderStrip extends ConsumerWidget {
                   const SizedBox(width: 6),
                   Text(
                     selectedClient != null
-                        ? 'Customer: ${selectedClient.name}'
-                        : 'No Customer Assigned',
+                        ? '${settings.languageCode == "es" ? "Cliente:" : "Customer:"} ${selectedClient.name}'
+                        : (settings.languageCode == 'es' ? 'Sin Cliente Asignado' : 'No Customer Assigned'),
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: selectedClient != null ? FontWeight.bold : FontWeight.w500,

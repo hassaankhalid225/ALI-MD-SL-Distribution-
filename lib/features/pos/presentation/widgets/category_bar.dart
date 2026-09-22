@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii_shadows.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/extensions/build_context_extensions.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../product/presentation/controllers/category_controller.dart';
 
 class CategoryBar extends ConsumerWidget {
@@ -23,7 +24,7 @@ class CategoryBar extends ConsumerWidget {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           _buildCategoryChip(
-            label: 'All',
+            label: ref.tr('all'),
             isSelected: selectedCatId == null,
             isDark: isDark,
             onTap: () {

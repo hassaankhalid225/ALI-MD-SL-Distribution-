@@ -28,6 +28,8 @@ class ThermalReceiptTemplate {
       pw.Page(
         pageFormat: roll80,
         build: (pw.Context context) {
+          final isSpanish = settings.languageCode == 'es';
+
           return pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.center,
             children: [
@@ -55,12 +57,24 @@ class ThermalReceiptTemplate {
                 child: pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
-                    pw.Text('Invoice: ${invoice.invoiceNumber}', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
+                    pw.Text(
+                      isSpanish ? 'Pedido: ${invoice.invoiceNumber}' : 'Order: ${invoice.invoiceNumber}',
+                      style: const pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
+                    ),
                     if (invoice.ticketNumber != null)
-                      pw.Text('Ticket: ${invoice.ticketNumber}', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
-                    pw.Text('Date: ${DateFormatter.formatDateTime(invoice.issueDate)}', style: const pw.TextStyle(fontSize: 8)),
+                      pw.Text(
+                        'Ticket: ${invoice.ticketNumber}',
+                        style: const pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
+                      ),
+                    pw.Text(
+                      '${isSpanish ? "Fecha: " : "Date: "}${DateFormatter.formatDateTime(invoice.issueDate)}',
+                      style: const pw.TextStyle(fontSize: 8),
+                    ),
                     if (invoice.client != null)
-                      pw.Text('Client: ${invoice.client!.name} (${invoice.client!.phoneNumber})', style: const pw.TextStyle(fontSize: 8)),
+                      pw.Text(
+                        '${isSpanish ? "Cliente: " : "Customer: "}${invoice.client!.name} (${invoice.client!.phoneNumber})',
+                        style: const pw.TextStyle(fontSize: 8),
+                      ),
                   ],
                 ),
               ),
@@ -75,7 +89,7 @@ class ThermalReceiptTemplate {
                   child: pw.Column(
                     crossAxisAlignment: pw.CrossAxisAlignment.start,
                     children: [
-                      pw.Text(item.productName, style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
+                      pw.Text(item.productName, style: const pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
                       pw.Row(
                         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                         children: [
@@ -85,7 +99,7 @@ class ThermalReceiptTemplate {
                           ),
                           pw.Text(
                             CurrencyFormatter.format(item.totalPrice, symbol: settings.currencySymbol),
-                            style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold),
+                            style: const pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold),
                           ),
                         ],
                       ),
@@ -102,9 +116,15 @@ class ThermalReceiptTemplate {
               pw.Column(
                 children: [
                   _buildSummaryRow('Subtotal:', CurrencyFormatter.format(invoice.subtotal, symbol: settings.currencySymbol)),
-                  _buildSummaryRow('Tax (${settings.taxRatePercent}%):', CurrencyFormatter.format(invoice.tax, symbol: settings.currencySymbol)),
+                  _buildSummaryRow(
+                    isSpanish ? 'Impuesto (${settings.taxRatePercent}%):' : 'Tax (${settings.taxRatePercent}%):',
+                    CurrencyFormatter.format(invoice.tax, symbol: settings.currencySymbol),
+                  ),
                   if (invoice.discount > 0)
-                    _buildSummaryRow('Discount:', '- ${CurrencyFormatter.format(invoice.discount, symbol: settings.currencySymbol)}'),
+                    _buildSummaryRow(
+                      isSpanish ? 'Descuento:' : 'Discount:',
+                      '- ${CurrencyFormatter.format(invoice.discount, symbol: settings.currencySymbol)}',
+                    ),
                   pw.SizedBox(height: 4),
                   _buildSummaryRow(
                     'TOTAL:',
@@ -113,16 +133,30 @@ class ThermalReceiptTemplate {
                   ),
                   if (invoice.paidAmount > 0) ...[
                     pw.SizedBox(height: 2),
-                    _buildSummaryRow('PAGADO (${invoice.paymentMethod}):', CurrencyFormatter.format(invoice.paidAmount, symbol: settings.currencySymbol)),
+                    _buildSummaryRow(
+                      isSpanish ? 'PAGADO (${invoice.paymentMethod}):' : 'PAID (${invoice.paymentMethod}):',
+                      CurrencyFormatter.format(invoice.paidAmount, symbol: settings.currencySymbol),
+                    ),
                   ],
                   if (invoice.balanceDue > 0) ...[
                     pw.SizedBox(height: 2),
-                    _buildSummaryRow('PENDIENTE FACTURA:', CurrencyFormatter.format(invoice.balanceDue, symbol: settings.currencySymbol), isBold: true),
+                    _buildSummaryRow(
+                      isSpanish ? 'PENDIENTE ACTUAL:' : 'CURRENT PENDING:',
+                      CurrencyFormatter.format(invoice.balanceDue, symbol: settings.currencySymbol),
+                      isBold: true,
+                    ),
                   ],
                   if (invoice.client != null && (invoice.previousBalance > 0 || invoice.totalOutstanding > 0)) ...[
                     pw.SizedBox(height: 4),
-                    _buildSummaryRow('SALDO ANTERIOR:', CurrencyFormatter.format(invoice.previousBalance, symbol: settings.currencySymbol)),
-                    _buildSummaryRow('TOTAL PENDIENTE:', CurrencyFormatter.format(invoice.totalOutstanding, symbol: settings.currencySymbol), isBold: true),
+                    _buildSummaryRow(
+                      isSpanish ? 'SALDO ANTERIOR:' : 'PREVIOUS BALANCE:',
+                      CurrencyFormatter.format(invoice.previousBalance, symbol: settings.currencySymbol),
+                    ),
+                    _buildSummaryRow(
+                      isSpanish ? 'TOTAL PENDIENTE:' : 'TOTAL PENDING:',
+                      CurrencyFormatter.format(invoice.totalOutstanding, symbol: settings.currencySymbol),
+                      isBold: true,
+                    ),
                   ],
                 ],
               ),
@@ -141,7 +175,7 @@ class ThermalReceiptTemplate {
               if (displayDisclaimer) ...[
                 pw.SizedBox(height: 6),
                 pw.Text(
-                  'Keep this receipt as proof of purchase!',
+                  isSpanish ? '¡Conserve este ticket como justificante de compra!' : 'Keep this receipt as proof of purchase!',
                   style: pw.TextStyle(fontSize: base * 0.8),
                   textAlign: pw.TextAlign.center,
                 ),

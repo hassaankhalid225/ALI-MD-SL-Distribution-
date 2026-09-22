@@ -8,6 +8,7 @@ import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/calculator_dialog.dart';
 import '../../../../core/extensions/build_context_extensions.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../settings/presentation/controllers/settings_controller.dart';
 import '../controllers/pos_controller.dart';
 
@@ -39,11 +40,11 @@ class OrderSummaryCard extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           // Subtotal + Tax + Discount in compact rows
-          _buildCompactRow('Subtotal', CurrencyFormatter.format(posState.grossSubtotal, symbol: settings.currencySymbol), textPrimary, textMuted),
+          _buildCompactRow(ref.tr('subtotal'), CurrencyFormatter.format(posState.grossSubtotal, symbol: settings.currencySymbol), textPrimary, textMuted),
           if (settings.taxRatePercent > 0)
-            _buildCompactRow('Tax ${settings.taxRatePercent}%', CurrencyFormatter.format(posState.taxAmount, symbol: settings.currencySymbol), textPrimary, textMuted),
+            _buildCompactRow('${ref.tr("tax")} ${settings.taxRatePercent}%', CurrencyFormatter.format(posState.taxAmount, symbol: settings.currencySymbol), textPrimary, textMuted),
           _buildCompactRow(
-            'Discount',
+            ref.tr('discount'),
             '- ${CurrencyFormatter.format(posState.discount, symbol: settings.currencySymbol)}',
             posState.discount > 0 ? AppColors.destructive : textPrimary,
             textMuted,
@@ -52,7 +53,7 @@ class OrderSummaryCard extends ConsumerWidget {
                 : () async {
                     final newDiscount = await CalculatorDialog.show(
                       context,
-                      title: 'Apply Discount',
+                      title: ref.tr('apply_discount'),
                       initialValue: posState.discount,
                       isInteger: false,
                     );
@@ -67,7 +68,6 @@ class OrderSummaryCard extends ConsumerWidget {
           const SizedBox(height: 4),
 
           // Net Total - highlighted box
-          // Net Total - dark high-contrast bar from reference photo
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
@@ -77,9 +77,9 @@ class OrderSummaryCard extends ConsumerWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'TOTAL',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF94A3B8)),
+                Text(
+                  ref.tr('total_capital'),
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF94A3B8)),
                 ),
                 Flexible(
                   child: FittedBox(
@@ -108,7 +108,7 @@ class OrderSummaryCard extends ConsumerWidget {
                 child: SizedBox(
                   height: 36,
                   child: AppButton.outline(
-                    label: 'Cancel Sale',
+                    label: ref.tr('cancel_sale'),
                     icon: const Icon(Icons.cancel_outlined, size: 15),
                     fullWidth: true,
                     onPressed: isCartEmpty
@@ -118,12 +118,12 @@ class OrderSummaryCard extends ConsumerWidget {
                               context: context,
                               backgroundColor: Colors.transparent,
                               builder: (context) => AppBottomSheet(
-                                title: 'Cancel the current sale?',
-                                content: const Text('All selected products will be cleared from the ticket.'),
+                                title: ref.tr('cancel_sale_confirm_title'),
+                                content: Text(ref.tr('cancel_sale_confirm_msg')),
                                 actions: [
-                                  AppButton.ghost(label: 'NO', onPressed: () => Navigator.pop(context, false)),
+                                  AppButton.ghost(label: ref.tr('no'), onPressed: () => Navigator.pop(context, false)),
                                   const SizedBox(width: 8),
-                                  AppButton.destructive(label: 'YES', onPressed: () => Navigator.pop(context, true)),
+                                  AppButton.destructive(label: ref.tr('yes'), onPressed: () => Navigator.pop(context, true)),
                                 ],
                               ),
                             );
@@ -139,7 +139,7 @@ class OrderSummaryCard extends ConsumerWidget {
                 child: SizedBox(
                   height: 36,
                   child: AppButton.warning(
-                    label: 'Hold Sale (Pending)',
+                    label: ref.tr('hold_sale'),
                     icon: const Icon(Icons.pause_circle_outline, size: 15),
                     fullWidth: true,
                     onPressed: isCartEmpty
@@ -149,12 +149,12 @@ class OrderSummaryCard extends ConsumerWidget {
                               context: context,
                               backgroundColor: Colors.transparent,
                               builder: (context) => AppBottomSheet(
-                                title: 'Hold Sale (Pending)',
-                                content: const Text('The order will be saved as pending and the screen cleared.'),
+                                title: ref.tr('hold_sale_confirm_title'),
+                                content: Text(ref.tr('hold_sale_confirm_msg')),
                                 actions: [
-                                  AppButton.ghost(label: 'NO', onPressed: () => Navigator.pop(context, false)),
+                                  AppButton.ghost(label: ref.tr('no'), onPressed: () => Navigator.pop(context, false)),
                                   const SizedBox(width: 8),
-                                  AppButton.primary(label: 'YES', onPressed: () => Navigator.pop(context, true)),
+                                  AppButton.primary(label: ref.tr('yes'), onPressed: () => Navigator.pop(context, true)),
                                 ],
                               ),
                             );
@@ -174,7 +174,7 @@ class OrderSummaryCard extends ConsumerWidget {
                 child: SizedBox(
                   height: 36,
                   child: AppButton.outline(
-                    label: 'Finalize w/ Invoice',
+                    label: ref.tr('finalize_with_invoice'),
                     icon: const Icon(Icons.receipt_long_outlined, size: 15),
                     fullWidth: true,
                     onPressed: isCartEmpty
@@ -188,7 +188,7 @@ class OrderSummaryCard extends ConsumerWidget {
                 child: SizedBox(
                   height: 36,
                   child: AppButton.primary(
-                    label: 'Finalize Sale',
+                    label: ref.tr('finalize_sale'),
                     icon: const Icon(Icons.print_outlined, size: 15),
                     fullWidth: true,
                     onPressed: isCartEmpty

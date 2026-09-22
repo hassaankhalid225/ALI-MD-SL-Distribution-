@@ -5,6 +5,7 @@ import '../core/database/isar_service.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_typography.dart';
 import '../core/extensions/build_context_extensions.dart';
+import '../core/localization/app_localizations.dart';
 import '../features/settings/presentation/controllers/settings_controller.dart';
 
 class AppShell extends ConsumerWidget {
@@ -78,9 +79,22 @@ class AppShell extends ConsumerWidget {
           ),
           actions: [
             IconButton(
+              icon: Text(
+                settings.languageCode == 'es' ? 'ES' : 'EN',
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+              ),
+              onPressed: () {
+                final nextLang = settings.languageCode == 'es' ? 'en' : 'es';
+                ref.read(settingsProvider.notifier).updateSettings(
+                  settings.copyWith(languageCode: nextLang),
+                );
+              },
+              tooltip: 'Switch Language',
+            ),
+            IconButton(
               icon: const Icon(Icons.settings_outlined, size: 20),
               onPressed: () => context.go('/settings'),
-              tooltip: 'Settings',
+              tooltip: ref.tr('settings'),
             ),
           ],
           bottom: PreferredSize(
@@ -93,34 +107,34 @@ class AppShell extends ConsumerWidget {
           indicatorColor: const Color(0xFFF6CA38),
           selectedIndex: selectedIndex,
           onDestinationSelected: (index) => _onDestinationSelected(context, index),
-          destinations: const [
-            NavigationDestination(
+          destinations: [
+            const NavigationDestination(
               icon: Icon(Icons.grid_view),
               label: 'POS',
             ),
             NavigationDestination(
-              icon: Icon(Icons.inventory_2_outlined),
-              label: 'Products',
+              icon: const Icon(Icons.inventory_2_outlined),
+              label: ref.tr('products'),
             ),
             NavigationDestination(
-              icon: Icon(Icons.label_outlined),
-              label: 'Categories',
+              icon: const Icon(Icons.label_outlined),
+              label: ref.tr('categories'),
             ),
             NavigationDestination(
-              icon: Icon(Icons.people_outline),
-              label: 'Customers',
+              icon: const Icon(Icons.people_outline),
+              label: ref.tr('customers'),
             ),
             NavigationDestination(
-              icon: Icon(Icons.payments_outlined),
-              label: 'Payments',
+              icon: const Icon(Icons.payments_outlined),
+              label: ref.tr('payments'),
             ),
             NavigationDestination(
-              icon: Icon(Icons.receipt_long_outlined),
-              label: 'Invoices',
+              icon: const Icon(Icons.receipt_long_outlined),
+              label: ref.tr('invoices'),
             ),
             NavigationDestination(
-              icon: Icon(Icons.confirmation_number_outlined),
-              label: 'Tickets',
+              icon: const Icon(Icons.confirmation_number_outlined),
+              label: ref.tr('tickets'),
             ),
           ],
         ),
@@ -191,7 +205,7 @@ class AppShell extends ConsumerWidget {
                       children: [
                         _buildDesktopNavItem(
                           icon: Icons.grid_view,
-                          label: 'POS Dashboard',
+                          label: ref.tr('pos_dashboard'),
                           isSelected: selectedIndex == 0,
                           onTap: () => _onDestinationSelected(context, 0),
                           isDark: isDark,
@@ -199,7 +213,7 @@ class AppShell extends ConsumerWidget {
                         const SizedBox(width: 6),
                         _buildDesktopNavItem(
                           icon: Icons.inventory_2_outlined,
-                          label: 'Products',
+                          label: ref.tr('products'),
                           isSelected: selectedIndex == 1,
                           onTap: () => _onDestinationSelected(context, 1),
                           isDark: isDark,
@@ -207,7 +221,7 @@ class AppShell extends ConsumerWidget {
                         const SizedBox(width: 6),
                         _buildDesktopNavItem(
                           icon: Icons.label_outlined,
-                          label: 'Categories',
+                          label: ref.tr('categories'),
                           isSelected: selectedIndex == 2,
                           onTap: () => _onDestinationSelected(context, 2),
                           isDark: isDark,
@@ -215,7 +229,7 @@ class AppShell extends ConsumerWidget {
                         const SizedBox(width: 6),
                         _buildDesktopNavItem(
                           icon: Icons.people_outline,
-                          label: 'Customers',
+                          label: ref.tr('customers'),
                           isSelected: selectedIndex == 3,
                           onTap: () => _onDestinationSelected(context, 3),
                           isDark: isDark,
@@ -223,7 +237,7 @@ class AppShell extends ConsumerWidget {
                         const SizedBox(width: 6),
                         _buildDesktopNavItem(
                           icon: Icons.payments_outlined,
-                          label: 'Payments',
+                          label: ref.tr('payments'),
                           isSelected: selectedIndex == 4,
                           onTap: () => _onDestinationSelected(context, 4),
                           isDark: isDark,
@@ -231,7 +245,7 @@ class AppShell extends ConsumerWidget {
                         const SizedBox(width: 6),
                         _buildDesktopNavItem(
                           icon: Icons.receipt_long_outlined,
-                          label: 'Invoices',
+                          label: ref.tr('invoices'),
                           badgeCount: ref.watch(dbServiceProvider).getPendingInvoices().length,
                           isSelected: selectedIndex == 5,
                           onTap: () => _onDestinationSelected(context, 5),
@@ -240,7 +254,7 @@ class AppShell extends ConsumerWidget {
                         const SizedBox(width: 6),
                         _buildDesktopNavItem(
                           icon: Icons.confirmation_number_outlined,
-                          label: 'Tickets',
+                          label: ref.tr('tickets'),
                           isSelected: selectedIndex == 6,
                           onTap: () => _onDestinationSelected(context, 6),
                           isDark: isDark,
@@ -249,6 +263,50 @@ class AppShell extends ConsumerWidget {
                     ),
                   ),
                 ),
+
+                // Language Switcher Quick Pill (ES / EN)
+                InkWell(
+                  onTap: () {
+                    final nextLang = settings.languageCode == 'es' ? 'en' : 'es';
+                    ref.read(settingsProvider.notifier).updateSettings(
+                      settings.copyWith(languageCode: nextLang),
+                    );
+                  },
+                  borderRadius: BorderRadius.circular(6),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: settings.languageCode == 'es'
+                          ? const Color(0xFFDC2626).withValues(alpha: 0.12)
+                          : const Color(0xFF2563EB).withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                        color: settings.languageCode == 'es' ? const Color(0xFFDC2626) : const Color(0xFF2563EB),
+                        width: 1.0,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.language,
+                          size: 15,
+                          color: settings.languageCode == 'es' ? const Color(0xFFDC2626) : const Color(0xFF2563EB),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          settings.languageCode == 'es' ? 'ESPAÑOL' : 'ENGLISH',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: settings.languageCode == 'es' ? const Color(0xFFDC2626) : const Color(0xFF2563EB),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
 
                 // Theme Mode Quick Toggle (Light / Dark)
                 IconButton(
@@ -279,7 +337,7 @@ class AppShell extends ConsumerWidget {
                         Icon(Icons.settings_outlined, size: 18, color: isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted),
                         const SizedBox(width: 6),
                         Text(
-                          'Settings',
+                          ref.tr('settings'),
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w500,

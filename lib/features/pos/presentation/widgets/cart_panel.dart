@@ -7,6 +7,7 @@ import 'cart_item_row.dart';
 import 'client_selector_header.dart';
 import 'order_summary_card.dart';
 import 'pos_action_bar.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 class CartPanel extends ConsumerWidget {
   final bool showBorder;
@@ -83,9 +84,9 @@ class CartPanel extends ConsumerWidget {
                 Container(
                   color: const Color(0xFF334155),
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-                  child: const Row(
+                  child: Row(
                     children: [
-                      SizedBox(
+                      const SizedBox(
                         width: 22,
                         child: Text(
                           '#',
@@ -93,41 +94,41 @@ class CartPanel extends ConsumerWidget {
                           style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white),
                         ),
                       ),
-                      SizedBox(width: 4),
+                      const SizedBox(width: 4),
                       Expanded(
                         child: Text(
-                          'Producto',
-                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.white),
+                          ref.tr('product'),
+                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.white),
                         ),
                       ),
-                      SizedBox(width: 6),
+                      const SizedBox(width: 6),
                       SizedBox(
                         width: 64,
                         child: Text(
-                          'Precio',
+                          ref.tr('price'),
                           textAlign: TextAlign.right,
-                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.white),
+                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.white),
                         ),
                       ),
-                      SizedBox(width: 4),
+                      const SizedBox(width: 4),
                       SizedBox(
                         width: 42,
                         child: Text(
-                          'Cant',
+                          ref.tr('qty'),
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.white),
+                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.white),
                         ),
                       ),
-                      SizedBox(width: 4),
+                      const SizedBox(width: 4),
                       SizedBox(
                         width: 66,
                         child: Text(
-                          'Total',
+                          ref.tr('total'),
                           textAlign: TextAlign.right,
-                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.white),
+                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.white),
                         ),
                       ),
-                      SizedBox(width: 23),
+                      const SizedBox(width: 23),
                     ],
                   ),
                 ),
@@ -146,18 +147,18 @@ class CartPanel extends ConsumerWidget {
                         children: [
                           Icon(Icons.receipt_long, size: 40, color: const Color(0xFF78350F).withValues(alpha: 0.6)),
                           const SizedBox(height: 8),
-                          const Text(
-                            'Carrito Vacío (Empty Cart)',
-                            style: TextStyle(
+                          Text(
+                            ref.tr('cart_empty_title'),
+                            style: const TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
                               color: Color(0xFF78350F),
                             ),
                           ),
                           const SizedBox(height: 4),
-                          const Text(
-                            'Selecciona productos a la derecha para añadir',
-                            style: TextStyle(
+                          Text(
+                            ref.tr('cart_empty_msg'),
+                            style: const TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w600,
                               color: Color(0xFF92400E),

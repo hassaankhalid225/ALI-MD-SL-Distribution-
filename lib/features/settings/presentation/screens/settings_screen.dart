@@ -6,6 +6,7 @@ import '../../../../core/database/isar_service.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/extensions/build_context_extensions.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../controllers/settings_controller.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -94,13 +95,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Settings saved successfully!')),
+        SnackBar(content: Text(ref.tr('settings_saved'))),
       );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final settings = ref.watch(settingsProvider);
+    if (_languageCode != settings.languageCode) {
+      _languageCode = settings.languageCode;
+    }
     final isDark = context.isDarkMode;
     final border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
     final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
@@ -115,11 +120,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Application & Shop Settings',
+              ref.tr('settings_title'),
               style: AppTypography.heading(textPrimary).copyWith(fontSize: isMobile ? 20 : 22),
             ),
             const SizedBox(height: 4),
-            Text('Configure shop details, tax rate %, invoice template, language, and theme.', style: AppTypography.caption(textMuted)),
+            Text(ref.tr('settings_subtitle'), style: AppTypography.caption(textMuted)),
             const SizedBox(height: 20),
             Divider(height: 1, color: border),
             const SizedBox(height: 20),
@@ -129,35 +134,35 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Business Information', style: AppTypography.caption(textMuted).copyWith(fontWeight: FontWeight.w600, fontSize: 12)),
+                  Text(ref.tr('business_info'), style: AppTypography.caption(textMuted).copyWith(fontWeight: FontWeight.w600, fontSize: 12)),
                   const SizedBox(height: 10),
                   AppTextField(
-                    label: 'Business Name *',
+                    label: ref.tr('business_name'),
                     hintText: 'e.g. ALI MD SL',
                     controller: _shopNameController,
                   ),
                   const SizedBox(height: 12),
                   AppTextField(
-                    label: 'Subtitle / Tagline',
+                    label: ref.tr('subtitle_tagline'),
                     hintText: 'e.g. DISTRIBUCION',
                     controller: _shopSubtitleController,
                   ),
                   const SizedBox(height: 12),
                   AppTextField(
-                    label: 'NIF / CIF / Tax ID',
+                    label: ref.tr('shop_nif'),
                     hintText: 'e.g. B13646526',
                     controller: _shopNifController,
                   ),
                   const SizedBox(height: 12),
                   AppTextField(
-                    label: 'Phone Number',
+                    label: ref.tr('shop_phone'),
                     hintText: 'e.g. 632192245',
                     controller: _shopContactController,
                     keyboardType: TextInputType.phone,
                   ),
                   const SizedBox(height: 12),
                   AppTextField(
-                    label: 'Address',
+                    label: ref.tr('shop_address'),
                     hintText: 'e.g. Calle rio tajuna n2 28500 Arganda del rey (Madrid)',
                     controller: _shopAddressController,
                   ),
@@ -165,19 +170,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   Divider(height: 1, color: border),
                   const SizedBox(height: 16),
 
-                  Text('Application Language', style: AppTypography.caption(textMuted).copyWith(fontWeight: FontWeight.w500)),
+                  Text(ref.tr('language'), style: AppTypography.caption(textMuted).copyWith(fontWeight: FontWeight.w500)),
                   const SizedBox(height: 6),
                   SegmentedButton<String>(
-                    segments: const [
-                      ButtonSegment(value: 'es', label: Text('Español (Spanish)')),
-                      ButtonSegment(value: 'en', label: Text('English')),
+                    segments: [
+                      ButtonSegment(value: 'es', label: Text(ref.tr('spanish'))),
+                      ButtonSegment(value: 'en', label: Text(ref.tr('english'))),
                     ],
                     selected: {_languageCode},
-                    onSelectionChanged: (set) => setState(() => _languageCode = set.first),
+                    onSelectionChanged: (set) async {
+                      final newLang = set.first;
+                      setState(() => _languageCode = newLang);
+                      final current = ref.read(settingsProvider);
+                      await ref.read(settingsProvider.notifier).updateSettings(current.copyWith(languageCode: newLang));
+                    },
                   ),
                   const SizedBox(height: 16),
 
-                  Text('Invoice & Tax', style: AppTypography.caption(textMuted).copyWith(fontWeight: FontWeight.w600, fontSize: 12)),
+                  Text(ref.tr('invoice_tax'), style: AppTypography.caption(textMuted).copyWith(fontWeight: FontWeight.w600, fontSize: 12)),
                   const SizedBox(height: 10),
                   if (isMobile) ...[
                     AppTextField(
@@ -517,13 +527,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  Text('Appearance Theme', style: AppTypography.caption(textMuted).copyWith(fontWeight: FontWeight.w500)),
+                  Text(ref.tr('appearance_theme'), style: AppTypography.caption(textMuted).copyWith(fontWeight: FontWeight.w500)),
                   const SizedBox(height: 6),
                   SegmentedButton<String>(
-                    segments: const [
-                      ButtonSegment(value: 'system', label: Text('System')),
-                      ButtonSegment(value: 'light', label: Text('Light')),
-                      ButtonSegment(value: 'dark', label: Text('Dark')),
+                    segments: [
+                      ButtonSegment(value: 'system', label: Text(ref.tr('theme_system'))),
+                      ButtonSegment(value: 'light', label: Text(ref.tr('theme_light'))),
+                      ButtonSegment(value: 'dark', label: Text(ref.tr('theme_dark'))),
                     ],
                     selected: {_themeMode},
                     onSelectionChanged: (set) => setState(() => _themeMode = set.first),
@@ -531,7 +541,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   const SizedBox(height: 24),
 
                   AppButton.primary(
-                    label: 'Save Settings',
+                    label: ref.tr('save_settings'),
                     icon: const Icon(Icons.save_outlined, size: 16),
                     onPressed: _saveSettings,
                   ),

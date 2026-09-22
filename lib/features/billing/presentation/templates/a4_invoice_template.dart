@@ -80,6 +80,7 @@ class A4InvoiceTemplate {
         build: (pw.Context context) {
           final customer = invoice.client;
           final isPending = invoice.status == 'pending';
+          final isSpanish = settings.languageCode == 'es';
 
           return pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -133,14 +134,14 @@ class A4InvoiceTemplate {
                           crossAxisAlignment: pw.CrossAxisAlignment.start,
                           children: [
                             pw.Text(
-                              'Invoice Details:',
+                              isSpanish ? 'Detalles del Pedido:' : 'Invoice Details:',
                               style: pw.TextStyle(fontSize: szHeader, fontWeight: pw.FontWeight.bold),
                             ),
                             pw.SizedBox(height: 2),
                             pw.Row(
                               children: [
                                 pw.Text(
-                                  'Invoice No: ',
+                                  isSpanish ? 'Nº Pedido: ' : 'Invoice No: ',
                                   style: pw.TextStyle(fontSize: szBody, fontWeight: pw.FontWeight.bold),
                                 ),
                                 pw.Text(
@@ -154,7 +155,7 @@ class A4InvoiceTemplate {
                               pw.Row(
                                 children: [
                                   pw.Text(
-                                    'Ticket No: ',
+                                    isSpanish ? 'Nº Ticket: ' : 'Ticket No: ',
                                     style: pw.TextStyle(fontSize: szBody, fontWeight: pw.FontWeight.bold),
                                   ),
                                   pw.Text(
@@ -166,7 +167,7 @@ class A4InvoiceTemplate {
                             ],
                             pw.SizedBox(height: 1),
                             pw.Text(
-                              'Date: ${DateFormatter.formatDateTime(invoice.issueDate)}',
+                              '${isSpanish ? "Fecha: " : "Date: "}${DateFormatter.formatDateTime(invoice.issueDate)}',
                               style: pw.TextStyle(fontSize: szBody),
                             ),
                             if (settings.shopNif != null && settings.shopNif!.isNotEmpty)
@@ -185,7 +186,7 @@ class A4InvoiceTemplate {
                         child: pw.Column(
                           crossAxisAlignment: pw.CrossAxisAlignment.start,
                           children: [
-                            pw.Text('Customer:', style: pw.TextStyle(fontSize: szHeader, fontWeight: pw.FontWeight.bold)),
+                            pw.Text(isSpanish ? 'Cliente:' : 'Customer:', style: pw.TextStyle(fontSize: szHeader, fontWeight: pw.FontWeight.bold)),
                             pw.SizedBox(height: 1),
                             if (customer != null) ...[
                               pw.Text(customer.name, style: pw.TextStyle(fontSize: szBody, fontWeight: pw.FontWeight.bold)),
@@ -198,7 +199,7 @@ class A4InvoiceTemplate {
                               if (customer.province.isNotEmpty)
                                 pw.Text(customer.province, style: pw.TextStyle(fontSize: szBody)),
                             ] else
-                              pw.Text('Walk-in Customer', style: pw.TextStyle(fontSize: szBody)),
+                              pw.Text(isSpanish ? 'Cliente Ocasional' : 'Walk-in Customer', style: pw.TextStyle(fontSize: szBody)),
                           ],
                         ),
                       ),
@@ -227,10 +228,10 @@ class A4InvoiceTemplate {
                     pw.TableRow(
                       decoration: const pw.BoxDecoration(color: PdfColors.grey200),
                       children: [
-                        _buildHeaderCell('Product:', fontSize: szTableColHeader),
-                        _buildHeaderCell('Quantity:', align: pw.Alignment.center, fontSize: szTableColHeader),
-                        _buildHeaderCell('Price:', align: pw.Alignment.centerRight, fontSize: szTableColHeader),
-                        _buildHeaderCell('Disc.:', align: pw.Alignment.center, fontSize: szTableColHeader),
+                        _buildHeaderCell(isSpanish ? 'Producto:' : 'Product:', fontSize: szTableColHeader),
+                        _buildHeaderCell(isSpanish ? 'Cantidad:' : 'Quantity:', align: pw.Alignment.center, fontSize: szTableColHeader),
+                        _buildHeaderCell(isSpanish ? 'Precio:' : 'Price:', align: pw.Alignment.centerRight, fontSize: szTableColHeader),
+                        _buildHeaderCell(isSpanish ? 'Dto.:' : 'Disc.:', align: pw.Alignment.center, fontSize: szTableColHeader),
                         _buildHeaderCell('Total:', align: pw.Alignment.centerRight, fontSize: szTableColHeader),
                       ],
                     ),
@@ -260,7 +261,7 @@ class A4InvoiceTemplate {
                       mainAxisAlignment: pw.MainAxisAlignment.end,
                       children: [
                         pw.Text(
-                          'Total Factura:  ',
+                          'Total:  ',
                           style: pw.TextStyle(fontSize: szTotalLabel, fontWeight: pw.FontWeight.bold),
                         ),
                         pw.Text(
@@ -275,7 +276,7 @@ class A4InvoiceTemplate {
                         mainAxisAlignment: pw.MainAxisAlignment.end,
                         children: [
                           pw.Text(
-                            'Importe Pagado (${invoice.paymentMethod}):  ',
+                            isSpanish ? 'Importe Pagado (${invoice.paymentMethod}):  ' : 'Paid Amount (${invoice.paymentMethod}):  ',
                             style: pw.TextStyle(fontSize: szBody, color: PdfColors.grey800),
                           ),
                           pw.Text(
@@ -291,7 +292,7 @@ class A4InvoiceTemplate {
                         mainAxisAlignment: pw.MainAxisAlignment.end,
                         children: [
                           pw.Text(
-                            'Pendiente de esta Factura:  ',
+                            isSpanish ? 'Pendiente de este pedido:  ' : 'Pending This Order:  ',
                             style: pw.TextStyle(fontSize: szBody, color: PdfColors.red900, fontWeight: pw.FontWeight.bold),
                           ),
                           pw.Text(
@@ -323,7 +324,7 @@ class A4InvoiceTemplate {
                         crossAxisAlignment: pw.CrossAxisAlignment.start,
                         children: [
                           pw.Text(
-                            'Saldo Anterior Pendiente:',
+                            isSpanish ? 'Saldo Anterior Pendiente:' : 'Previous Pending Balance:',
                             style: pw.TextStyle(fontSize: szSmall, color: PdfColors.grey800),
                           ),
                           pw.SizedBox(height: 2),
@@ -338,7 +339,7 @@ class A4InvoiceTemplate {
                         crossAxisAlignment: pw.CrossAxisAlignment.start,
                         children: [
                           pw.Text(
-                            'Pendiente Factura Actual:',
+                            isSpanish ? 'Pendiente Actual:' : 'Current Pending:',
                             style: pw.TextStyle(fontSize: szSmall, color: PdfColors.grey800),
                           ),
                           pw.SizedBox(height: 2),
@@ -353,7 +354,7 @@ class A4InvoiceTemplate {
                         crossAxisAlignment: pw.CrossAxisAlignment.end,
                         children: [
                           pw.Text(
-                            'TOTAL PENDIENTE ACUMULADO:',
+                            isSpanish ? 'TOTAL PENDIENTE ACUMULADO:' : 'TOTAL OUTSTANDING BALANCE:',
                             style: pw.TextStyle(fontSize: szSmall, fontWeight: pw.FontWeight.bold, color: PdfColors.black),
                           ),
                           pw.SizedBox(height: 2),
@@ -382,12 +383,12 @@ class A4InvoiceTemplate {
                   child: pw.Column(
                     children: [
                       pw.Text(
-                        'Pending Payment: ${CurrencyFormatter.format(invoice.totalAmount, symbol: settings.currencySymbol)}',
+                        isSpanish ? 'Pago Pendiente: ${CurrencyFormatter.format(invoice.totalAmount, symbol: settings.currencySymbol)}' : 'Pending Payment: ${CurrencyFormatter.format(invoice.totalAmount, symbol: settings.currencySymbol)}',
                         style: pw.TextStyle(fontSize: szHeader, fontWeight: pw.FontWeight.bold),
                       ),
                       pw.SizedBox(height: 1),
                       pw.Text(
-                        'This amount represents the total pending balance',
+                        isSpanish ? 'Este importe representa el saldo pendiente total' : 'This amount represents the total pending balance',
                         style: pw.TextStyle(fontSize: szSmall, color: PdfColors.grey700),
                       ),
                     ],
@@ -398,7 +399,7 @@ class A4InvoiceTemplate {
                 pw.Container(
                   alignment: pw.Alignment.centerRight,
                   child: pw.Text(
-                    'ESTADO: PAGADO / PAID IN FULL',
+                    isSpanish ? 'ESTADO: PAGADO' : 'STATUS: PAID IN FULL',
                     style: pw.TextStyle(fontSize: szSmall, fontWeight: pw.FontWeight.bold, color: PdfColors.green900),
                   ),
                 ),
@@ -408,7 +409,7 @@ class A4InvoiceTemplate {
 
               // ====== 4. DISCLAIMER & SIGNATURE SECTION (Show Disclaimer Toggle) ======
               if (displayDisclaimer) ...[
-                pw.Text('Employee: ________________________', style: pw.TextStyle(fontSize: szBody)),
+                pw.Text(isSpanish ? 'Empleado: ________________________' : 'Employee: ________________________', style: pw.TextStyle(fontSize: szBody)),
                 pw.SizedBox(height: 5),
                 pw.Container(
                   width: double.infinity,
@@ -420,12 +421,14 @@ class A4InvoiceTemplate {
                     crossAxisAlignment: pw.CrossAxisAlignment.start,
                     children: [
                       pw.Text(
-                        'All expenses and taxes are included in the total.',
+                        isSpanish ? 'Todos los gastos e impuestos están incluidos en el total.' : 'All expenses and taxes are included in the total.',
                         style: pw.TextStyle(fontSize: szSmall),
                       ),
                       pw.SizedBox(height: 2),
                       pw.Text(
-                        '- Please inspect all products carefully before signing. If anything is broken or missing, note it on the receipt. Otherwise, we cannot be held responsible.',
+                        isSpanish
+                            ? '- Por favor revise todos los productos antes de firmar. Si falta algo o hay desperfectos, hágalo constar en el albarán. En caso contrario, no nos hacemos responsables.'
+                            : '- Please inspect all products carefully before signing. If anything is broken or missing, note it on the receipt. Otherwise, we cannot be held responsible.',
                         style: pw.TextStyle(fontSize: szSmall),
                       ),
                     ],
@@ -437,19 +440,19 @@ class A4InvoiceTemplate {
                   children: [
                     pw.Row(
                       children: [
-                        pw.Text('Customer ', style: pw.TextStyle(fontSize: szBody)),
+                        pw.Text(isSpanish ? 'Cliente ' : 'Customer ', style: pw.TextStyle(fontSize: szBody)),
                         pw.Container(width: 110, height: 0.5, color: PdfColors.black),
                       ],
                     ),
                     pw.Row(
                       children: [
-                        pw.Text('Delivery ', style: pw.TextStyle(fontSize: szBody)),
+                        pw.Text(isSpanish ? 'Reparto ' : 'Delivery ', style: pw.TextStyle(fontSize: szBody)),
                         pw.Container(width: 110, height: 0.5, color: PdfColors.black),
                       ],
                     ),
                     pw.Row(
                       children: [
-                        pw.Text('Paid ', style: pw.TextStyle(fontSize: szBody)),
+                        pw.Text(isSpanish ? 'Pagado ' : 'Paid ', style: pw.TextStyle(fontSize: szBody)),
                         pw.Container(width: 110, height: 0.5, color: PdfColors.black),
                       ],
                     ),
