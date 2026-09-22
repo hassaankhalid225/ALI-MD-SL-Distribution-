@@ -38,16 +38,26 @@ class DBProduct {
         'newQuantity': newQuantity,
       };
 
+  Map<String, dynamic> toBackendJson() => {
+        'name': name,
+        'price': price,
+        'purchase_price': purchasePrice,
+        'sku': sku,
+        'company': company,
+        'category_id': category?.id,
+        'quantity': quantity,
+      };
+
   factory DBProduct.fromJson(Map<String, dynamic> json) => DBProduct(
         id: json['id'] as int,
         name: json['name'] as String,
         price: (json['price'] as num).toDouble(),
-        purchasePrice: (json['purchasePrice'] as num?)?.toDouble() ?? 0.0,
+        purchasePrice: ((json['purchase_price'] ?? json['purchasePrice']) as num?)?.toDouble() ?? 0.0,
         sku: json['sku'] as String?,
         company: json['company'] as String?,
-        category: json['category'] != null ? DBCategory.fromJson(json['category']) : null,
-        quantity: json['quantity'] as int? ?? 0,
-        previousQuantity: json['previousQuantity'] as int? ?? 0,
-        newQuantity: json['newQuantity'] as int? ?? 0,
+        category: json['category'] != null ? DBCategory.fromJson(json['category'] as Map<String, dynamic>) : null,
+        quantity: ((json['quantity']) as num?)?.toInt() ?? 0,
+        previousQuantity: ((json['previous_quantity'] ?? json['previousQuantity']) as num?)?.toInt() ?? 0,
+        newQuantity: ((json['new_quantity'] ?? json['newQuantity']) as num?)?.toInt() ?? 0,
       );
 }

@@ -93,20 +93,39 @@ class DBClient {
         'createdAt': createdAt.toIso8601String(),
       };
 
+  Map<String, dynamic> toBackendJson() => {
+        'name': name,
+        'phone_number': phoneNumber,
+        'street_name': streetName,
+        'street_number': streetNumber,
+        'postal_code': postalCode,
+        'city': city,
+        'province': province,
+        'email': email,
+        'cnic': cnic,
+        'shop_name': shopName,
+        'balance': balance,
+        'notes': notes,
+      };
+
   factory DBClient.fromJson(Map<String, dynamic> json) => DBClient(
         id: json['id'] as int,
         name: json['name'] as String,
-        phoneNumber: json['phoneNumber'] as String,
-        streetName: json['streetName'] as String? ?? '',
-        streetNumber: json['streetNumber'] as String? ?? '',
-        postalCode: json['postalCode'] as String? ?? '',
+        phoneNumber: (json['phone_number'] ?? json['phoneNumber']) as String? ?? '',
+        streetName: (json['street_name'] ?? json['streetName']) as String? ?? '',
+        streetNumber: (json['street_number'] ?? json['streetNumber']) as String? ?? '',
+        postalCode: (json['postal_code'] ?? json['postalCode']) as String? ?? '',
         city: json['city'] as String? ?? '',
         province: json['province'] as String? ?? '',
         email: json['email'] as String?,
         cnic: json['cnic'] as String?,
-        shopName: json['shopName'] as String?,
+        shopName: (json['shop_name'] ?? json['shopName']) as String?,
         balance: (json['balance'] as num?)?.toDouble() ?? 0.0,
         notes: json['notes'] as String?,
-        createdAt: DateTime.parse(json['createdAt'] as String),
+        createdAt: json['created_at'] != null
+            ? DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now()
+            : (json['createdAt'] != null
+                ? DateTime.tryParse(json['createdAt'].toString()) ?? DateTime.now()
+                : DateTime.now()),
       );
 }

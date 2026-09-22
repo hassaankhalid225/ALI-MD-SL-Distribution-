@@ -66,25 +66,52 @@ class DBInvoice {
         'paymentMethod': paymentMethod,
       };
 
+  Map<String, dynamic> toBackendJson() => {
+        'invoice_number': invoiceNumber,
+        'section': section,
+        'section_sequence': sectionSequence,
+        'issue_date': issueDate.toIso8601String(),
+        'subtotal': subtotal,
+        'discount': discount,
+        'tax': tax,
+        'total_amount': totalAmount,
+        'paid_amount': paidAmount,
+        'balance_due': balanceDue,
+        'previous_balance': previousBalance,
+        'total_outstanding': totalOutstanding,
+        'payment_method': paymentMethod,
+        'template_style': templateStyle,
+        'status': status,
+        'ticket_number': ticketNumber,
+        'client_id': client?.id,
+        'items': items.map((e) => e.toBackendJson()).toList(),
+      };
+
   factory DBInvoice.fromJson(Map<String, dynamic> json) => DBInvoice(
-        id: json['id'] as int,
-        invoiceNumber: json['invoiceNumber'] as String,
+        id: json['id'] as int? ?? 0,
+        invoiceNumber: (json['invoice_number'] ?? json['invoiceNumber']) as String? ?? '',
         section: json['section'] as String? ?? 'A',
-        sectionSequence: json['sectionSequence'] as int? ?? 0,
-        issueDate: DateTime.parse(json['issueDate'] as String),
-        subtotal: (json['subtotal'] as num).toDouble(),
-        discount: (json['discount'] as num).toDouble(),
-        tax: (json['tax'] as num).toDouble(),
-        totalAmount: (json['totalAmount'] as num).toDouble(),
-        templateStyle: json['templateStyle'] as String? ?? 'classic',
+        sectionSequence: ((json['section_sequence'] ?? json['sectionSequence']) as num?)?.toInt() ?? 0,
+        issueDate: json['issue_date'] != null
+            ? DateTime.tryParse(json['issue_date'].toString()) ?? DateTime.now()
+            : (json['issueDate'] != null
+                ? DateTime.tryParse(json['issueDate'].toString()) ?? DateTime.now()
+                : DateTime.now()),
+        subtotal: ((json['subtotal']) as num?)?.toDouble() ?? 0.0,
+        discount: ((json['discount']) as num?)?.toDouble() ?? 0.0,
+        tax: ((json['tax']) as num?)?.toDouble() ?? 0.0,
+        totalAmount: ((json['total_amount'] ?? json['totalAmount']) as num?)?.toDouble() ?? 0.0,
+        templateStyle: (json['template_style'] ?? json['templateStyle']) as String? ?? 'classic',
         status: json['status'] as String? ?? 'completed',
-        ticketNumber: json['ticketNumber'] as String?,
-        client: json['client'] != null ? DBClient.fromJson(json['client']) : null,
-        items: (json['items'] as List).map((e) => DBInvoiceItem.fromJson(e as Map<String, dynamic>)).toList(),
-        paidAmount: (json['paidAmount'] as num?)?.toDouble() ?? 0.0,
-        balanceDue: (json['balanceDue'] as num?)?.toDouble() ?? 0.0,
-        previousBalance: (json['previousBalance'] as num?)?.toDouble() ?? 0.0,
-        totalOutstanding: (json['totalOutstanding'] as num?)?.toDouble() ?? 0.0,
-        paymentMethod: json['paymentMethod'] as String? ?? 'Cash',
+        ticketNumber: (json['ticket_number'] ?? json['ticketNumber']) as String?,
+        client: json['client'] != null ? DBClient.fromJson(json['client'] as Map<String, dynamic>) : null,
+        items: (json['items'] as List? ?? [])
+            .map((e) => DBInvoiceItem.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        paidAmount: ((json['paid_amount'] ?? json['paidAmount']) as num?)?.toDouble() ?? 0.0,
+        balanceDue: ((json['balance_due'] ?? json['balanceDue']) as num?)?.toDouble() ?? 0.0,
+        previousBalance: ((json['previous_balance'] ?? json['previousBalance']) as num?)?.toDouble() ?? 0.0,
+        totalOutstanding: ((json['total_outstanding'] ?? json['totalOutstanding']) as num?)?.toDouble() ?? 0.0,
+        paymentMethod: (json['payment_method'] ?? json['paymentMethod']) as String? ?? 'Cash',
       );
 }

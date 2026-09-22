@@ -23,11 +23,19 @@ class DBInvoiceItem {
         'totalPrice': totalPrice,
       };
 
+  Map<String, dynamic> toBackendJson() => {
+        'product_name': productName,
+        'unit_price': unitPrice,
+        'quantity': quantity,
+        'discount': discount,
+        'total_price': totalPrice,
+      };
+
   factory DBInvoiceItem.fromJson(Map<String, dynamic> json) => DBInvoiceItem(
-        productName: json['productName'] as String,
-        unitPrice: (json['unitPrice'] as num).toDouble(),
-        quantity: json['quantity'] as int,
-        discount: (json['discount'] as num?)?.toDouble() ?? 0.0,
-        totalPrice: (json['totalPrice'] as num).toDouble(),
+        productName: (json['product_name'] ?? json['productName']) as String? ?? '',
+        unitPrice: ((json['unit_price'] ?? json['unitPrice']) as num?)?.toDouble() ?? 0.0,
+        quantity: ((json['quantity']) as num?)?.toInt() ?? 0,
+        discount: ((json['discount']) as num?)?.toDouble() ?? 0.0,
+        totalPrice: ((json['total_price'] ?? json['totalPrice']) as num?)?.toDouble() ?? 0.0,
       );
 }
