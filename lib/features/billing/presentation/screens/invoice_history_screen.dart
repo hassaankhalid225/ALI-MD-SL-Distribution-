@@ -6,6 +6,7 @@ import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../../../core/utils/printer_helper.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_reload_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/extensions/build_context_extensions.dart';
@@ -75,9 +76,22 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (isMobile) ...[
-              Text('Order History', style: AppTypography.heading(textPrimary).copyWith(fontSize: 20)),
-              const SizedBox(height: 4),
-              Text('Search, review, and finalize pending orders.', style: AppTypography.caption(textMuted)),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Order History', style: AppTypography.heading(textPrimary).copyWith(fontSize: 20)),
+                        const SizedBox(height: 4),
+                        Text('Search, review, and finalize pending orders.', style: AppTypography.caption(textMuted)),
+                      ],
+                    ),
+                  ),
+                  const AppReloadButton.compact(),
+                ],
+              ),
               const SizedBox(height: 12),
               AppTextField(
                 hintText: 'Search by number, customer, phone...',
@@ -98,15 +112,21 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
                       Text('Search, review, and finalize pending and completed orders.', style: AppTypography.caption(textMuted)),
                     ],
                   ),
-                  SizedBox(
-                    width: 320,
-                    child: AppTextField(
-                      hintText: 'Search by number, ticket, customer, phone...',
-                      prefixIcon: const Icon(Icons.search, size: 16),
-                      onChanged: (val) {
-                        ref.read(invoiceSearchQueryProvider.notifier).state = val;
-                      },
-                    ),
+                  Row(
+                    children: [
+                      const AppReloadButton(),
+                      const SizedBox(width: 12),
+                      SizedBox(
+                        width: 300,
+                        child: AppTextField(
+                          hintText: 'Search by number, ticket, customer, phone...',
+                          prefixIcon: const Icon(Icons.search, size: 16),
+                          onChanged: (val) {
+                            ref.read(invoiceSearchQueryProvider.notifier).state = val;
+                          },
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -385,35 +405,35 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
                         ),
                         Row(
                           children: [
+                            AppButton.outline(
+                              label: 'Reprint',
+                              icon: const Icon(Icons.print_outlined, size: 16),
+                              onPressed: () {
+                                PrinterHelper.showPrintPreview(
+                                  context,
+                                  invoice: invoice,
+                                  settings: settings,
+                                );
+                              },
+                            ),
+                            const SizedBox(width: 8),
+                            AppButton.outline(
+                              label: 'Share',
+                              icon: const Icon(Icons.share_outlined, size: 16),
+                              onPressed: () {
+                                PrinterHelper.shareInvoice(
+                                  invoice: invoice,
+                                  settings: settings,
+                                  context: context,
+                                );
+                              },
+                            ),
                             if (isPending) ...[
-                              AppButton.outline(
-                                label: 'Reprint',
-                                icon: const Icon(Icons.print_outlined, size: 16),
-                                onPressed: () {
-                                  PrinterHelper.showPrintPreview(
-                                    context,
-                                    invoice: invoice,
-                                    settings: settings,
-                                  );
-                                },
-                              ),
                               const SizedBox(width: 8),
                               AppButton.primary(
                                 label: 'Edit in POS',
                                 icon: const Icon(Icons.edit_note_outlined, size: 16),
                                 onPressed: () => _finalizeOrder(context, ref, invoice),
-                              ),
-                            ] else ...[
-                              AppButton.outline(
-                                label: 'Reprint',
-                                icon: const Icon(Icons.print_outlined, size: 16),
-                                onPressed: () {
-                                  PrinterHelper.showPrintPreview(
-                                    context,
-                                    invoice: invoice,
-                                    settings: settings,
-                                  );
-                                },
                               ),
                             ],
                           ],
@@ -533,35 +553,35 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
                       ),
                     ),
                     const SizedBox(width: 16),
+                    AppButton.outline(
+                      label: 'Reprint',
+                      icon: const Icon(Icons.print_outlined, size: 16),
+                      onPressed: () {
+                        PrinterHelper.showPrintPreview(
+                          context,
+                          invoice: invoice,
+                          settings: settings,
+                        );
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                    AppButton.outline(
+                      label: 'Share',
+                      icon: const Icon(Icons.share_outlined, size: 16),
+                      onPressed: () {
+                        PrinterHelper.shareInvoice(
+                          invoice: invoice,
+                          settings: settings,
+                          context: context,
+                        );
+                      },
+                    ),
                     if (isPending) ...[
-                      AppButton.outline(
-                        label: 'Reprint',
-                        icon: const Icon(Icons.print_outlined, size: 16),
-                        onPressed: () {
-                          PrinterHelper.showPrintPreview(
-                            context,
-                            invoice: invoice,
-                            settings: settings,
-                          );
-                        },
-                      ),
                       const SizedBox(width: 8),
                       AppButton.primary(
                         label: 'Edit in POS',
                         icon: const Icon(Icons.edit_note_outlined, size: 16),
                         onPressed: () => _finalizeOrder(context, ref, invoice),
-                      ),
-                    ] else ...[
-                      AppButton.outline(
-                        label: 'Reprint',
-                        icon: const Icon(Icons.print_outlined, size: 16),
-                        onPressed: () {
-                          PrinterHelper.showPrintPreview(
-                            context,
-                            invoice: invoice,
-                            settings: settings,
-                          );
-                        },
                       ),
                     ],
                   ],

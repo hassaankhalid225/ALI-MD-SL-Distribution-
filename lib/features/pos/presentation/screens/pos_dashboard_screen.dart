@@ -9,7 +9,11 @@ import '../widgets/pos_header_strip.dart';
 import '../widgets/product_grid.dart';
 import '../widgets/cart_panel.dart';
 import '../controllers/pos_controller.dart';
+import '../../../product/data/models/product_model.dart';
+import '../../../../core/widgets/app_feedback.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/network/network_monitor.dart';
+import '../../../../core/widgets/no_internet_dialog.dart';
 
 class PosDashboardScreen extends ConsumerWidget {
   const PosDashboardScreen({super.key});
@@ -25,6 +29,7 @@ class PosDashboardScreen extends ConsumerWidget {
       return _MobileLayout(isDark: isDark, border: border);
     }
 
+    final isOnline = ref.watch(networkMonitorProvider);
     final posNotifier = ref.read(posControllerProvider.notifier);
 
     void onF1() => posNotifier.commitCheckout(context, markPending: true);
@@ -46,6 +51,26 @@ class PosDashboardScreen extends ConsumerWidget {
             children: [
               // System Info Header Strip (Invoice #, Ticket #, Date, Cashier, Customer)
               const PosHeaderStrip(),
+              if (!isOnline)
+                InkWell(
+                  onTap: () => NoInternetDialog.show(context),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 16),
+                    color: const Color(0xFFDC2626),
+                    child: const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.wifi_off_rounded, color: Colors.white, size: 15),
+                        SizedBox(width: 8),
+                        Text(
+                          'MODO SIN CONEXIÓN: Conexión con el servidor perdida. Cobro y guardado bloqueados. Clic para reintentar.',
+                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               Expanded(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -172,12 +197,34 @@ class _MobileLayout extends ConsumerWidget {
     final posState = ref.watch(posControllerProvider);
     final cartCount = posState.cartItems.fold(0, (sum, i) => sum + i.quantity);
 
+    final isOnline = ref.watch(networkMonitorProvider);
+
     return DefaultTabController(
       length: 2,
       child: Scaffold(
         body: Column(
           children: [
             const PosHeaderStrip(),
+            if (!isOnline)
+              InkWell(
+                onTap: () => NoInternetDialog.show(context),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
+                  color: const Color(0xFFDC2626),
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.wifi_off_rounded, color: Colors.white, size: 14),
+                      SizedBox(width: 6),
+                      Text(
+                        'SIN CONEXIÓN: Cobro bloqueado.',
+                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 10),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             const SizedBox(height: 8),
             const ProductSearchBar(),
             const SizedBox(height: 6),
@@ -258,6 +305,51 @@ class _ProductSearchBarState extends ConsumerState<ProductSearchBar> {
         onChanged: (val) {
           ref.read(productSearchQueryProvider.notifier).state = val;
           setState(() {});
+        },
+        onSubmitted: (query) {
+          final trimmed = query.trim();
+          if (trimmed.isEmpty) return;
+          final allProducts = ref.read(productCatalogProvider);
+
+          // 1. Check exact barcode / SKU match
+          DBProduct? match = allProducts.cast<DBProduct?>().firstWhere(
+            (p) => (p?.sku != null && p!.sku!.trim().toLowerCase() == trimmed.toLowerCase()),
+            orElse: () => null,
+          );
+
+          // 2. If no SKU match, check exact name match
+          match ??= allProducts.cast<DBProduct?>().firstWhere(
+            (p) => p?.name.trim().toLowerCase() == trimmed.toLowerCase(),
+            orElse: () => null,
+          );
+
+          // 3. If still no exact match, check single partial match
+          if (match == null) {
+            final candidates = allProducts.where(
+              (p) => p.name.toLowerCase().contains(trimmed.toLowerCase()) ||
+                     (p.sku?.toLowerCase().contains(trimmed.toLowerCase()) ?? false),
+            ).toList();
+            if (candidates.length == 1) {
+              match = candidates.first;
+            }
+          }
+
+          if (match != null) {
+            final res = ref.read(posControllerProvider.notifier).addProductToCart(match);
+            if (res.success) {
+              _controller.clear();
+              ref.read(productSearchQueryProvider.notifier).state = '';
+              setState(() {});
+            } else {
+              AppFeedback.showError(context, res.message);
+            }
+          } else {
+            AppFeedback.showError(
+              context,
+              'No se encontró ningún producto con el código o nombre "$trimmed"',
+              title: 'Producto no encontrado',
+            );
+          }
         },
         decoration: InputDecoration(
           hintText: 'Search product or scan barcode...',

@@ -36,19 +36,38 @@ if (!(Test-Path $redistPath)) {
     curl.exe -L "https://aka.ms/vs/17/release/vc_redist.x64.exe" -o $redistPath
 }
 
-# 3. Create dist directory and ZIP package
+# 3. Copy helper launch scripts and instructions
+$batSrc = "dist\Run_Ali_POS.bat"
+if (Test-Path $batSrc) {
+    Copy-Item $batSrc -Destination $releaseDir -Force
+    Write-Host "   + Bundled Run_Ali_POS.bat" -ForegroundColor Gray
+}
+
+$readmeSrc = "dist\INSTRUCTIONS_LEAME.txt"
+if (Test-Path $readmeSrc) {
+    Copy-Item $readmeSrc -Destination $releaseDir -Force
+    Write-Host "   + Bundled INSTRUCTIONS_LEAME.txt" -ForegroundColor Gray
+}
+
+# 4. Create dist directory and ZIP package
 $distDir = "dist"
 if (!(Test-Path $distDir)) {
     New-Item -ItemType Directory -Path $distDir -Force | Out-Null
 }
 
-$zipPath = Join-Path $distDir "AliPOS_Windows_Portable.zip"
-Write-Host "`n>> Creating distribution ZIP: $zipPath..." -ForegroundColor Green
-Compress-Archive -Path "$releaseDir\*" -DestinationPath $zipPath -Force
+$zipPath1 = Join-Path $distDir "AliPOS_Windows_Portable.zip"
+$zipPath2 = Join-Path $distDir "Ali_MD_SL_POS_Client_Package.zip"
+
+Write-Host "`n>> Creating distribution ZIP: $zipPath1..." -ForegroundColor Green
+Compress-Archive -Path "$releaseDir\*" -DestinationPath $zipPath1 -Force
+
+Write-Host ">> Creating client package ZIP: $zipPath2..." -ForegroundColor Green
+Copy-Item $zipPath1 -Destination $zipPath2 -Force
 
 Write-Host "`n============================================================" -ForegroundColor Cyan
 Write-Host " SUCCESS: Package created successfully!" -ForegroundColor Cyan
-Write-Host " Output file: $zipPath" -ForegroundColor Yellow
-Write-Host " You can send this ZIP to any other laptop, extract it, and" -ForegroundColor White
-Write-Host " run 'ali_pos_app.exe' directly without any missing DLL errors!" -ForegroundColor White
+Write-Host " Output file 1: $zipPath1" -ForegroundColor Yellow
+Write-Host " Output file 2: $zipPath2" -ForegroundColor Yellow
+Write-Host " You can send either ZIP to the client laptop, extract it, and" -ForegroundColor White
+Write-Host " run 'ali_pos_app.exe' (or 'Run_Ali_POS.bat') directly!" -ForegroundColor White
 Write-Host "============================================================" -ForegroundColor Cyan

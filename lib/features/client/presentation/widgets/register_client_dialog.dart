@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/widgets/app_feedback.dart';
+import '../../../../core/widgets/no_internet_dialog.dart';
 import '../../../pos/presentation/controllers/pos_controller.dart';
 import '../controllers/client_controller.dart';
 
@@ -116,6 +118,8 @@ class _RegisterClientDialogState extends ConsumerState<RegisterClientDialog> {
       return;
     }
 
+    if (!await NoInternetDialog.ensureOnline(context, ref)) return;
+
     setState(() => _isLoading = true);
 
     try {
@@ -146,9 +150,7 @@ class _RegisterClientDialogState extends ConsumerState<RegisterClientDialog> {
 
         if (mounted) {
           Navigator.of(context).pop();
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Customer updated: ${updatedClient.name}')),
-          );
+          AppFeedback.showSuccess(context, '✓ Cliente "${updatedClient.name}" actualizado.');
         }
       } else {
         final newClient = await clientNotifier.registerClient(
@@ -170,9 +172,7 @@ class _RegisterClientDialogState extends ConsumerState<RegisterClientDialog> {
 
         if (mounted) {
           Navigator.of(context).pop();
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Customer registered: ${newClient.name}')),
-          );
+          AppFeedback.showSuccess(context, '✓ Cliente "${newClient.name}" registrado correctamente.');
         }
       }
     } catch (e) {
@@ -180,6 +180,9 @@ class _RegisterClientDialogState extends ConsumerState<RegisterClientDialog> {
         _phoneError = e.toString().replaceAll('Exception: ', '');
         _isLoading = false;
       });
+      if (mounted) {
+        AppFeedback.showError(context, 'Error al procesar cliente: $e');
+      }
     }
   }
 

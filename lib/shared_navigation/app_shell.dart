@@ -6,6 +6,7 @@ import '../core/theme/app_colors.dart';
 import '../core/theme/app_typography.dart';
 import '../core/extensions/build_context_extensions.dart';
 import '../core/localization/app_localizations.dart';
+import '../core/widgets/app_reload_button.dart';
 import '../features/settings/presentation/controllers/settings_controller.dart';
 
 class AppShell extends ConsumerWidget {
@@ -78,6 +79,7 @@ class AppShell extends ConsumerWidget {
             ],
           ),
           actions: [
+            const AppReloadButton.compact(),
             IconButton(
               icon: Text(
                 settings.languageCode == 'es' ? 'ES' : 'EN',
@@ -263,6 +265,10 @@ class AppShell extends ConsumerWidget {
                     ),
                   ),
                 ),
+
+                // Reloader Button
+                const AppReloadButton.compact(),
+                const SizedBox(width: 8),
 
                 // Language Switcher Quick Pill (ES / EN)
                 InkWell(

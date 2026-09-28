@@ -14,18 +14,20 @@ void main() async {
       await windowManager.ensureInitialized();
 
       const WindowOptions windowOptions = WindowOptions(
-        size: Size(1280, 800),
-        minimumSize: Size(1024, 768),
+        size: Size(1200, 700),
+        minimumSize: Size(960, 560),
         center: true,
         backgroundColor: Colors.transparent,
         skipTaskbar: false,
         titleBarStyle: TitleBarStyle.normal,
-        title: 'Local-First POS & Billing App',
+        title: 'ALI MD SL - Sistema TPV y Facturación',
       );
 
       windowManager.waitUntilReadyToShow(windowOptions, () async {
         await windowManager.show();
         await windowManager.focus();
+        // Maximizing window ensures it perfectly fits desktop workspace above the taskbar
+        await windowManager.maximize();
       });
     } catch (_) {}
   }

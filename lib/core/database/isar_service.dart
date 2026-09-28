@@ -9,6 +9,7 @@ import '../network/api_client.dart';
 
 class LocalDatabaseService {
   final ApiClient _apiClient;
+  final bool _inMemoryOnly;
 
   final List<DBCategory> _categories = [];
   final List<DBProduct> _products = [];
@@ -18,7 +19,7 @@ class LocalDatabaseService {
 
   bool _initialized = false;
 
-  LocalDatabaseService({ApiClient? apiClient})
+  LocalDatabaseService({ApiClient? apiClient, this._inMemoryOnly = false})
       : _apiClient = apiClient ?? ApiClient();
 
   ApiClient get apiClient => _apiClient;
@@ -26,7 +27,9 @@ class LocalDatabaseService {
   Future<void> init() async {
     if (_initialized) return;
     _initialized = true;
-    await syncFromBackend();
+    if (!_inMemoryOnly) {
+      await syncFromBackend();
+    }
   }
 
   /// Syncs all live records from the PostgreSQL production backend
@@ -99,20 +102,31 @@ class LocalDatabaseService {
   }
 
   Future<DBCategory> addCategory(String name, {String? description}) async {
+    if (_inMemoryOnly) {
+      final newId = _categories.isEmpty ? 1 : (_categories.map((c) => c.id).reduce((a, b) => a > b ? a : b) + 1);
+      final cat = DBCategory(id: newId, name: name.trim(), description: description?.trim());
+      _categories.add(cat);
+      return cat;
+    }
     try {
       final created = await _apiClient.addCategory(name, description: description);
       _categories.add(created);
       return created;
     } catch (e) {
       dev.log('Error adding category to server: $e', name: 'DatabaseService');
-      final newId = _categories.isEmpty ? 1 : (_categories.map((c) => c.id).reduce((a, b) => a > b ? a : b) + 1);
-      final fallback = DBCategory(id: newId, name: name.trim(), description: description?.trim());
-      _categories.add(fallback);
-      return fallback;
+      throw Exception('Error al guardar categoría en el servidor. Verifica tu conexión a Internet: $e');
     }
   }
 
   Future<DBCategory> updateCategory(int id, String name, {String? description}) async {
+    if (_inMemoryOnly) {
+      final index = _categories.indexWhere((c) => c.id == id);
+      if (index == -1) throw Exception('Category with ID $id not found.');
+      final cat = _categories[index];
+      cat.name = name.trim();
+      cat.description = description?.trim();
+      return cat;
+    }
     try {
       final updated = await _apiClient.updateCategory(id, name, description: description);
       final index = _categories.indexWhere((c) => c.id == id);
@@ -122,21 +136,22 @@ class LocalDatabaseService {
       return updated;
     } catch (e) {
       dev.log('Error updating category on server: $e', name: 'DatabaseService');
-      final cat = getCategoryById(id);
-      if (cat == null) throw Exception('Category with ID $id not found.');
-      cat.name = name.trim();
-      cat.description = description?.trim();
-      return cat;
+      throw Exception('Error al actualizar categoría en el servidor: $e');
     }
   }
 
   Future<void> deleteCategory(int id) async {
+    if (_inMemoryOnly) {
+      _categories.removeWhere((c) => c.id == id);
+      return;
+    }
     try {
       await _apiClient.deleteCategory(id);
+      _categories.removeWhere((c) => c.id == id);
     } catch (e) {
       dev.log('Error deleting category on server: $e', name: 'DatabaseService');
+      throw Exception('Error al eliminar categoría en el servidor: $e');
     }
-    _categories.removeWhere((c) => c.id == id);
   }
 
   // --- PRODUCTS CRUD ---
@@ -156,6 +171,23 @@ class LocalDatabaseService {
     DBCategory? category,
     int quantity = 0,
   }) async {
+    if (_inMemoryOnly) {
+      final newId = _products.isEmpty ? 1 : (_products.map((p) => p.id).reduce((a, b) => a > b ? a : b) + 1);
+      final p = DBProduct(
+        id: newId,
+        name: name.trim(),
+        price: price,
+        purchasePrice: purchasePrice,
+        sku: sku?.trim(),
+        company: company?.trim(),
+        category: category,
+        quantity: quantity,
+        previousQuantity: quantity,
+        newQuantity: quantity,
+      );
+      _products.add(p);
+      return p;
+    }
     try {
       final created = await _apiClient.addProduct(
         name: name,
@@ -170,21 +202,7 @@ class LocalDatabaseService {
       return created;
     } catch (e) {
       dev.log('Error adding product to server: $e', name: 'DatabaseService');
-      final newId = _products.isEmpty ? 1 : (_products.map((p) => p.id).reduce((a, b) => a > b ? a : b) + 1);
-      final fallback = DBProduct(
-        id: newId,
-        name: name.trim(),
-        price: price,
-        purchasePrice: purchasePrice,
-        sku: sku?.trim(),
-        company: company?.trim(),
-        category: category,
-        quantity: quantity,
-        previousQuantity: quantity,
-        newQuantity: quantity,
-      );
-      _products.add(fallback);
-      return fallback;
+      throw Exception('Error al añadir producto en el servidor. Verifica tu conexión a Internet: $e');
     }
   }
 
@@ -198,24 +216,7 @@ class LocalDatabaseService {
     DBCategory? category,
     int quantity = 0,
   }) async {
-    try {
-      final updated = await _apiClient.updateProduct(
-        id: id,
-        name: name,
-        price: price,
-        purchasePrice: purchasePrice,
-        sku: sku,
-        company: company,
-        category: category,
-        quantity: quantity,
-      );
-      final index = _products.indexWhere((p) => p.id == id);
-      if (index != -1) {
-        _products[index] = updated;
-      }
-      return updated;
-    } catch (e) {
-      dev.log('Error updating product on server: $e', name: 'DatabaseService');
+    if (_inMemoryOnly) {
       final index = _products.indexWhere((p) => p.id == id);
       if (index == -1) throw Exception('Product with ID $id not found.');
       final old = _products[index];
@@ -234,15 +235,40 @@ class LocalDatabaseService {
       _products[index] = updated;
       return updated;
     }
+    try {
+      final updated = await _apiClient.updateProduct(
+        id: id,
+        name: name,
+        price: price,
+        purchasePrice: purchasePrice,
+        sku: sku,
+        company: company,
+        category: category,
+        quantity: quantity,
+      );
+      final index = _products.indexWhere((p) => p.id == id);
+      if (index != -1) {
+        _products[index] = updated;
+      }
+      return updated;
+    } catch (e) {
+      dev.log('Error updating product on server: $e', name: 'DatabaseService');
+      throw Exception('Error al actualizar producto en el servidor: $e');
+    }
   }
 
   Future<void> deleteProduct(int id) async {
+    if (_inMemoryOnly) {
+      _products.removeWhere((p) => p.id == id);
+      return;
+    }
     try {
       await _apiClient.deleteProduct(id);
+      _products.removeWhere((p) => p.id == id);
     } catch (e) {
       dev.log('Error deleting product on server: $e', name: 'DatabaseService');
+      throw Exception('Error al eliminar producto en el servidor: $e');
     }
-    _products.removeWhere((p) => p.id == id);
   }
 
   // --- CLIENTS CRUD & SEARCH ---
@@ -292,25 +318,12 @@ class LocalDatabaseService {
     double balance = 0.0,
     String? notes,
   }) async {
-    try {
-      final created = await _apiClient.registerClient(
-        name: name,
-        phoneNumber: phoneNumber,
-        streetName: streetName,
-        streetNumber: streetNumber,
-        postalCode: postalCode,
-        city: city,
-        province: province,
-        email: email,
-        cnic: cnic,
-        shopName: shopName,
-        balance: balance,
-        notes: notes,
-      );
-      _clients.add(created);
-      return created;
-    } catch (e) {
-      dev.log('Error registering client on server: $e', name: 'DatabaseService');
+    final cleanPhone = phoneNumber.trim();
+    if (cleanPhone.isNotEmpty && _clients.any((c) => c.phoneNumber.trim() == cleanPhone)) {
+      throw Exception('Phone number $cleanPhone is already registered to another customer.');
+    }
+
+    if (_inMemoryOnly) {
       final newId = _clients.isEmpty ? 1 : (_clients.map((c) => c.id).reduce((a, b) => a > b ? a : b) + 1);
       final fallback = DBClient(
         id: newId,
@@ -330,9 +343,44 @@ class LocalDatabaseService {
       _clients.add(fallback);
       return fallback;
     }
+
+    try {
+      final created = await _apiClient.registerClient(
+        name: name,
+        phoneNumber: phoneNumber,
+        streetName: streetName,
+        streetNumber: streetNumber,
+        postalCode: postalCode,
+        city: city,
+        province: province,
+        email: email,
+        cnic: cnic,
+        shopName: shopName,
+        balance: balance,
+        notes: notes,
+      );
+      _clients.add(created);
+      return created;
+    } catch (e) {
+      dev.log('Error registering client on server: $e', name: 'DatabaseService');
+      throw Exception('Error al registrar cliente en el servidor. Verifica tu conexión a Internet: $e');
+    }
   }
 
   Future<DBClient> updateClient(DBClient client) async {
+    final cleanPhone = client.phoneNumber.trim();
+    if (cleanPhone.isNotEmpty && _clients.any((c) => c.id != client.id && c.phoneNumber.trim() == cleanPhone)) {
+      throw Exception('Phone number $cleanPhone is already registered to another customer');
+    }
+
+    if (_inMemoryOnly) {
+      final index = _clients.indexWhere((c) => c.id == client.id);
+      if (index != -1) {
+        _clients[index] = client;
+      }
+      return client;
+    }
+
     try {
       final updated = await _apiClient.updateClient(client);
       final index = _clients.indexWhere((c) => c.id == client.id);
@@ -347,15 +395,17 @@ class LocalDatabaseService {
       return updated;
     } catch (e) {
       dev.log('Error updating client on server: $e', name: 'DatabaseService');
-      final index = _clients.indexWhere((c) => c.id == client.id);
-      if (index != -1) {
-        _clients[index] = client;
-      }
-      return client;
+      throw Exception('Error al actualizar cliente en el servidor: $e');
     }
   }
 
   Future<DBClient?> updateClientBalance(int clientId, double newBalance) async {
+    if (_inMemoryOnly) {
+      final index = _clients.indexWhere((c) => c.id == clientId);
+      if (index == -1) return null;
+      _clients[index].balance = newBalance;
+      return _clients[index];
+    }
     try {
       final updated = await _apiClient.updateClientBalance(clientId, newBalance);
       final index = _clients.indexWhere((c) => c.id == clientId);
@@ -365,14 +415,19 @@ class LocalDatabaseService {
       return updated;
     } catch (e) {
       dev.log('Error updating client balance on server: $e', name: 'DatabaseService');
-      final index = _clients.indexWhere((c) => c.id == clientId);
-      if (index == -1) return null;
-      _clients[index].balance = newBalance;
-      return _clients[index];
+      throw Exception('Error al actualizar saldo en el servidor: $e');
     }
   }
 
   Future<DBClient?> recordClientPayment(int clientId, double amount) async {
+    if (_inMemoryOnly) {
+      final index = _clients.indexWhere((c) => c.id == clientId);
+      if (index == -1) return null;
+      final current = _clients[index].balance;
+      final updatedVal = (current - amount).clamp(0.0, double.infinity);
+      _clients[index].balance = updatedVal;
+      return _clients[index];
+    }
     try {
       final updated = await _apiClient.recordClientPayment(clientId, amount);
       final index = _clients.indexWhere((c) => c.id == clientId);
@@ -382,12 +437,7 @@ class LocalDatabaseService {
       return updated;
     } catch (e) {
       dev.log('Error recording client payment on server: $e', name: 'DatabaseService');
-      final index = _clients.indexWhere((c) => c.id == clientId);
-      if (index == -1) return null;
-      final current = _clients[index].balance;
-      final updatedVal = (current - amount).clamp(0.0, double.infinity);
-      _clients[index].balance = updatedVal;
-      return _clients[index];
+      throw Exception('Error al registrar pago en el servidor: $e');
     }
   }
 
@@ -497,14 +547,7 @@ class LocalDatabaseService {
   }
 
   Future<DBInvoice> createInvoice(DBInvoice invoice) async {
-    try {
-      final created = await _apiClient.createInvoice(invoice);
-      _invoices.insert(0, created);
-      // Stock and client balances are updated automatically in PostgreSQL, sync them!
-      _refreshProductsAndClientsSilently();
-      return created;
-    } catch (e) {
-      dev.log('Error creating invoice on server: $e', name: 'DatabaseService');
+    if (_inMemoryOnly) {
       if (invoice.id == 0) {
         invoice.id = _invoices.isEmpty ? 1 : (_invoices.map((i) => i.id).reduce((a, b) => a > b ? a : b) + 1);
       }
@@ -514,9 +557,27 @@ class LocalDatabaseService {
       }
       return invoice;
     }
+
+    try {
+      final created = await _apiClient.createInvoice(invoice);
+      _invoices.insert(0, created);
+      // Stock and client balances are updated automatically in PostgreSQL, sync them!
+      _refreshProductsAndClientsSilently();
+      return created;
+    } catch (e) {
+      dev.log('Error creating invoice on server: $e', name: 'DatabaseService');
+      throw Exception('Error al registrar la venta en el servidor. Verifica tu conexión a Internet: $e');
+    }
   }
 
   Future<DBInvoice> updateInvoice(DBInvoice invoice) async {
+    if (_inMemoryOnly) {
+      final index = _invoices.indexWhere((i) => i.id == invoice.id);
+      if (index == -1) throw Exception('Invoice with ID ${invoice.id} not found.');
+      _invoices[index] = invoice;
+      return invoice;
+    }
+
     try {
       final updated = await _apiClient.updateInvoice(invoice);
       final index = _invoices.indexWhere((i) => i.id == invoice.id);
@@ -527,10 +588,7 @@ class LocalDatabaseService {
       return updated;
     } catch (e) {
       dev.log('Error updating invoice on server: $e', name: 'DatabaseService');
-      final index = _invoices.indexWhere((i) => i.id == invoice.id);
-      if (index == -1) throw Exception('Invoice with ID ${invoice.id} not found.');
-      _invoices[index] = invoice;
-      return invoice;
+      throw Exception('Error al actualizar la venta en el servidor. Verifica tu conexión a Internet: $e');
     }
   }
 
@@ -549,12 +607,16 @@ class LocalDatabaseService {
   AppSettings getSettings() => _settings;
 
   Future<void> updateSettings(AppSettings newSettings) async {
+    if (_inMemoryOnly) {
+      _settings = newSettings;
+      return;
+    }
     try {
       final updated = await _apiClient.updateSettings(newSettings);
       _settings = updated;
     } catch (e) {
       dev.log('Error updating settings on server: $e', name: 'DatabaseService');
-      _settings = newSettings;
+      throw Exception('Error al guardar ajustes en el servidor: $e');
     }
   }
 }

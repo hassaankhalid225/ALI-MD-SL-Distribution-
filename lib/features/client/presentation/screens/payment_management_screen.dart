@@ -7,10 +7,14 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/app_badge.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_reload_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/empty_state.dart';
+import '../../../../core/widgets/app_feedback.dart';
+import '../../../../core/widgets/no_internet_dialog.dart';
 import '../../../pos/presentation/widgets/client_history_dialog.dart';
 import '../../../settings/presentation/controllers/settings_controller.dart';
+import '../controllers/client_controller.dart';
 import '../../data/models/client_model.dart';
 
 class PaymentManagementScreen extends ConsumerStatefulWidget {
@@ -27,6 +31,7 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
   @override
   Widget build(BuildContext context) {
     final db = ref.watch(dbServiceProvider);
+    ref.watch(clientListProvider); // Triggers re-render on data refresh
     final settings = ref.watch(settingsProvider);
     final isDark = context.isDarkMode;
     final screenWidth = context.screenWidth;
@@ -58,29 +63,36 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Payment & Receivables Management',
-                      style: AppTypography.heading(textPrimary).copyWith(fontSize: isMobile ? 18 : 22),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Track customer outstanding balances and record collections.',
-                      style: AppTypography.caption(textMuted),
-                    ),
-                  ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Payment & Receivables Management',
+                        style: AppTypography.heading(textPrimary).copyWith(fontSize: isMobile ? 18 : 22),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Track customer outstanding balances and record collections.',
+                        style: AppTypography.caption(textMuted),
+                      ),
+                    ],
+                  ),
                 ),
-                if (!isMobile)
+                if (!isMobile) ...[
+                  const AppReloadButton(),
+                  const SizedBox(width: 12),
                   SizedBox(
-                    width: 320,
+                    width: 300,
                     child: AppTextField(
                       hintText: 'Search by customer, phone, restaurant...',
                       prefixIcon: const Icon(Icons.search, size: 16),
                       onChanged: (val) => setState(() => _searchQuery = val),
                     ),
                   ),
+                ] else ...[
+                  const AppReloadButton.compact(),
+                ],
               ],
             ),
             if (isMobile) ...[
@@ -540,29 +552,33 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
                 ),
                 ElevatedButton.icon(
                   onPressed: () async {
+                    if (!await NoInternetDialog.ensureOnline(context, ref)) return;
+                    if (!context.mounted) return;
                     final amt = double.tryParse(amountController.text);
                     if (amt == null || amt <= 0) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Please enter a valid amount'), backgroundColor: Colors.orange),
-                      );
+                      AppFeedback.showError(context, 'Por favor, ingrese un importe válido mayor a 0.');
                       return;
                     }
-                    final db = ref.read(dbServiceProvider);
-                    await db.recordClientPayment(client.id, amt);
-                    setState(() {});
-                    if (context.mounted) {
-                      Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Payment of €${amt.toStringAsFixed(2)} recorded for ${client.name}'),
-                          backgroundColor: Colors.green,
-                        ),
-                      );
+                    try {
+                      final db = ref.read(dbServiceProvider);
+                      await db.recordClientPayment(client.id, amt);
+                      setState(() {});
+                      if (context.mounted) {
+                        Navigator.pop(context);
+                        AppFeedback.showSuccess(
+                          context,
+                          '✓ Cobro de €${amt.toStringAsFixed(2)} registrado para ${client.name}.',
+                        );
+                      }
+                    } catch (e) {
+                      if (context.mounted) {
+                        AppFeedback.showError(context, 'Error al registrar el cobro: $e');
+                      }
                     }
                   },
                   icon: const Icon(Icons.check, size: 16),
-                  label: const Text('Confirm Payment'),
-                  style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
+                  label: const Text('Confirmar Cobro'),
+                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF10B981), foregroundColor: Colors.white),
                 ),
               ],
             );
@@ -580,14 +596,14 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: Text('Adjust Balance for ${client.name}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          title: Text('Ajustar Saldo: ${client.name}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           content: SizedBox(
             width: 320,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Text(
-                  'Enter new total outstanding balance for this customer:',
+                  'Ingrese el nuevo saldo total pendiente para este cliente:',
                   style: TextStyle(fontSize: 12, color: Colors.grey),
                 ),
                 const SizedBox(height: 12),
@@ -596,7 +612,7 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
                   autofocus: true,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   decoration: InputDecoration(
-                    labelText: 'New Balance (${settings.currencySymbol})',
+                    labelText: 'Nuevo Saldo (${settings.currencySymbol})',
                     border: const OutlineInputBorder(),
                     isDense: true,
                   ),
@@ -607,23 +623,32 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
+              child: const Text('Cancelar'),
             ),
             ElevatedButton(
               onPressed: () async {
+                if (!await NoInternetDialog.ensureOnline(context, ref)) return;
+                if (!context.mounted) return;
                 final newBal = double.tryParse(balanceController.text);
-                if (newBal == null) return;
-                final db = ref.read(dbServiceProvider);
-                await db.updateClientBalance(client.id, newBal);
-                setState(() {});
-                if (context.mounted) {
-                  Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Balance updated for ${client.name}')),
-                  );
+                if (newBal == null) {
+                  AppFeedback.showError(context, 'Ingrese una cantidad válida.');
+                  return;
+                }
+                try {
+                  final db = ref.read(dbServiceProvider);
+                  await db.updateClientBalance(client.id, newBal);
+                  setState(() {});
+                  if (context.mounted) {
+                    Navigator.pop(context);
+                    AppFeedback.showSuccess(context, '✓ Saldo de ${client.name} actualizado a €${newBal.toStringAsFixed(2)}');
+                  }
+                } catch (e) {
+                  if (context.mounted) {
+                    AppFeedback.showError(context, 'Error al actualizar saldo: $e');
+                  }
                 }
               },
-              child: const Text('Save Balance'),
+              child: const Text('Guardar Saldo'),
             ),
           ],
         ); 

@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pdf/pdf.dart';
@@ -5,6 +6,7 @@ import 'package:printing/printing.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_feedback.dart';
 import '../../../../core/extensions/build_context_extensions.dart';
 import '../../../settings/data/models/app_settings_model.dart';
 import '../../../settings/presentation/controllers/settings_controller.dart';
@@ -93,6 +95,44 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
       },
       name: 'Invoice_${widget.invoice.ticketNumber ?? widget.invoice.invoiceNumber}',
     );
+  }
+
+  Future<void> _handleShare() async {
+    try {
+      final isThermal = _template == 'thermal';
+      final Uint8List pdfBytes;
+      if (isThermal) {
+        final pdfDoc = await ThermalReceiptTemplate.build(
+          widget.invoice,
+          widget.settings,
+          _fontSize,
+          _showDisclaimer,
+        );
+        pdfBytes = await pdfDoc.save();
+      } else {
+        final pdfDoc = await A4InvoiceTemplate.build(
+          widget.invoice,
+          widget.settings,
+          PdfPageFormat.a4,
+          _fontSize,
+          _showDisclaimer,
+          _productFontSize,
+        );
+        pdfBytes = await pdfDoc.save();
+      }
+
+      final fileName = 'Invoice_${widget.invoice.ticketNumber ?? widget.invoice.invoiceNumber}.pdf';
+      await Printing.sharePdf(
+        bytes: pdfBytes,
+        filename: fileName,
+        subject: 'Factura ${widget.invoice.invoiceNumber}',
+        body: 'Factura ${widget.invoice.invoiceNumber} - ${widget.settings.shopName}',
+      );
+    } catch (e) {
+      if (mounted) {
+        AppFeedback.showError(context, 'Error al compartir factura: $e');
+      }
+    }
   }
 
   @override
@@ -521,11 +561,27 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
           ),
           const SizedBox(height: 12),
 
-          // Primary Print Button
-          AppButton.primary(
-            label: 'Print Invoice',
-            icon: const Icon(Icons.print, size: 18),
-            onPressed: _handlePrint,
+          // Primary Actions: Share & Print
+          Row(
+            children: [
+              Expanded(
+                flex: 1,
+                child: AppButton.outline(
+                  label: 'Share',
+                  icon: const Icon(Icons.share_outlined, size: 16),
+                  onPressed: _handleShare,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 2,
+                child: AppButton.primary(
+                  label: 'Print Invoice',
+                  icon: const Icon(Icons.print, size: 18),
+                  onPressed: _handlePrint,
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -546,6 +602,7 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
   }
 
   Widget _buildPreviewCanvas() {
+    final fileName = 'Invoice_${widget.invoice.ticketNumber ?? widget.invoice.invoiceNumber}.pdf';
     return PdfPreview(
       key: ValueKey('$_fontSize-$_productFontSize-$_showDisclaimer-$_template'),
       build: (PdfPageFormat format) async {
@@ -570,11 +627,13 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
         }
       },
       allowPrinting: true,
-      allowSharing: false,
+      allowSharing: true,
       canChangePageFormat: false,
       canChangeOrientation: false,
       canDebug: false,
-      pdfFileName: 'Invoice_${widget.invoice.ticketNumber ?? widget.invoice.invoiceNumber}.pdf',
+      pdfFileName: fileName,
+      shareActionExtraSubject: 'Invoice ${widget.invoice.invoiceNumber}',
+      shareActionExtraBody: 'Invoice ${widget.invoice.invoiceNumber} - ${widget.settings.shopName}',
     );
   }
 
@@ -612,6 +671,12 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
                 visualDensity: VisualDensity.compact,
               ),
               const Spacer(),
+              ElevatedButton.icon(
+                onPressed: _handleShare,
+                icon: const Icon(Icons.share_outlined, size: 14),
+                label: const Text('Share', style: TextStyle(fontSize: 11)),
+              ),
+              const SizedBox(width: 6),
               ElevatedButton.icon(
                 onPressed: _handlePrint,
                 icon: const Icon(Icons.print, size: 14),

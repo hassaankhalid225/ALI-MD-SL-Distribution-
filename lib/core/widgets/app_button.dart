@@ -13,6 +13,8 @@ class AppButton extends StatelessWidget {
   final AppButtonVariant variant;
   final bool isLoading;
   final bool fullWidth;
+  final EdgeInsetsGeometry? padding;
+  final double? fontSize;
 
   const AppButton({
     super.key,
@@ -22,6 +24,8 @@ class AppButton extends StatelessWidget {
     this.variant = AppButtonVariant.primary,
     this.isLoading = false,
     this.fullWidth = false,
+    this.padding,
+    this.fontSize,
   });
 
   const AppButton.primary({
@@ -31,6 +35,8 @@ class AppButton extends StatelessWidget {
     this.onPressed,
     this.isLoading = false,
     this.fullWidth = false,
+    this.padding,
+    this.fontSize,
   }) : variant = AppButtonVariant.primary;
 
   const AppButton.outline({
@@ -40,6 +46,8 @@ class AppButton extends StatelessWidget {
     this.onPressed,
     this.isLoading = false,
     this.fullWidth = false,
+    this.padding,
+    this.fontSize,
   }) : variant = AppButtonVariant.outline;
 
   const AppButton.ghost({
@@ -49,6 +57,8 @@ class AppButton extends StatelessWidget {
     this.onPressed,
     this.isLoading = false,
     this.fullWidth = false,
+    this.padding,
+    this.fontSize,
   }) : variant = AppButtonVariant.ghost;
 
   const AppButton.destructive({
@@ -58,6 +68,8 @@ class AppButton extends StatelessWidget {
     this.onPressed,
     this.isLoading = false,
     this.fullWidth = false,
+    this.padding,
+    this.fontSize,
   }) : variant = AppButtonVariant.destructive;
 
   const AppButton.warning({
@@ -67,6 +79,8 @@ class AppButton extends StatelessWidget {
     this.onPressed,
     this.isLoading = false,
     this.fullWidth = false,
+    this.padding,
+    this.fontSize,
   }) : variant = AppButtonVariant.warning;
 
   const AppButton.icon({
@@ -74,8 +88,10 @@ class AppButton extends StatelessWidget {
     required Widget this.icon,
     this.onPressed,
     this.isLoading = false,
+    this.padding,
   })  : label = null,
         fullWidth = false,
+        fontSize = null,
         variant = AppButtonVariant.icon;
 
   @override
@@ -138,7 +154,10 @@ class AppButton extends StatelessWidget {
           Flexible(
             child: Text(
               label!,
-              style: AppTypography.body(fg).copyWith(fontWeight: FontWeight.w600),
+              style: AppTypography.body(fg).copyWith(
+                fontWeight: FontWeight.w600,
+                fontSize: fontSize,
+              ),
               overflow: TextOverflow.ellipsis,
               maxLines: 1,
             ),
@@ -157,7 +176,7 @@ class AppButton extends StatelessWidget {
         onTap: isLoading ? null : onPressed,
         borderRadius: AppRadiiShadows.borderRadiusMd,
         child: Container(
-          padding: const EdgeInsets.all(8),
+          padding: padding ?? const EdgeInsets.all(8),
           decoration: BoxDecoration(
             color: bg,
             borderRadius: AppRadiiShadows.borderRadiusMd,
@@ -175,7 +194,7 @@ class AppButton extends StatelessWidget {
         onTap: isLoading ? null : onPressed,
         borderRadius: AppRadiiShadows.borderRadiusMd,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          padding: padding ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           decoration: BoxDecoration(
             borderRadius: AppRadiiShadows.borderRadiusMd,
             border: border != BorderSide.none ? Border.fromBorderSide(border) : null,

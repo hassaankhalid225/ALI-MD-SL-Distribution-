@@ -7,10 +7,12 @@ import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../../../core/utils/printer_helper.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_reload_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/extensions/build_context_extensions.dart';
 import '../../../settings/presentation/controllers/settings_controller.dart';
+import '../controllers/invoice_history_controller.dart';
 import '../../data/models/invoice_model.dart';
 
 class TicketsScreen extends ConsumerStatefulWidget {
@@ -26,6 +28,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
   @override
   Widget build(BuildContext context) {
     final db = ref.watch(dbServiceProvider);
+    ref.watch(invoiceHistoryProvider); // Triggers re-render on data refresh
     final settings = ref.watch(settingsProvider);
     final isDark = context.isDarkMode;
     final screenWidth = context.screenWidth;
@@ -66,43 +69,50 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF6CA38),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFFD97706), width: 1.0),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF6CA38),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: const Color(0xFFD97706), width: 1.0),
+                            ),
+                            child: const Icon(Icons.confirmation_number_outlined, color: Color(0xFF111827), size: 22),
                           ),
-                          child: const Icon(Icons.confirmation_number_outlined, color: Color(0xFF111827), size: 22),
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          'Tickets Management',
-                          style: AppTypography.heading(textPrimary).copyWith(fontSize: isMobile ? 18 : 22),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Search, inspect, and reprint final tickets generated from POS sales.',
-                      style: AppTypography.caption(textMuted),
-                    ),
-                  ],
+                          const SizedBox(width: 10),
+                          Text(
+                            'Tickets Management',
+                            style: AppTypography.heading(textPrimary).copyWith(fontSize: isMobile ? 18 : 22),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Search, inspect, and reprint final tickets generated from POS sales.',
+                        style: AppTypography.caption(textMuted),
+                      ),
+                    ],
+                  ),
                 ),
-                if (!isMobile)
+                if (!isMobile) ...[
+                  const AppReloadButton(),
+                  const SizedBox(width: 12),
                   SizedBox(
-                    width: 320,
+                    width: 300,
                     child: AppTextField(
                       hintText: 'Search by ticket #, invoice #, customer...',
                       prefixIcon: const Icon(Icons.search, size: 16),
                       onChanged: (val) => setState(() => _searchQuery = val),
                     ),
                   ),
+                ] else ...[
+                  const AppReloadButton.compact(),
+                ],
               ],
             ),
             if (isMobile) ...[
@@ -390,6 +400,19 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                                                   },
                                                 ),
                                                 const SizedBox(width: 6),
+                                                AppButton.outline(
+                                                  label: 'Share',
+                                                  icon: const Icon(Icons.share_outlined, size: 14),
+                                                  onPressed: () {
+                                                    PrinterHelper.shareInvoice(
+                                                      invoice: ticket,
+                                                      settings: settings,
+                                                      preferredTemplate: settings.defaultTemplate,
+                                                      context: context,
+                                                    );
+                                                  },
+                                                ),
+                                                const SizedBox(width: 6),
                                                 AppButton.ghost(
                                                   label: 'Details',
                                                   icon: const Icon(Icons.info_outline, size: 14),
@@ -467,6 +490,19 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: const Text('Close'),
+          ),
+          ElevatedButton.icon(
+            onPressed: () {
+              Navigator.pop(context);
+              PrinterHelper.shareInvoice(
+                invoice: ticket,
+                settings: settings,
+                preferredTemplate: settings.defaultTemplate,
+                context: context,
+              );
+            },
+            icon: const Icon(Icons.share_outlined, size: 16),
+            label: const Text('Share Ticket'),
           ),
           ElevatedButton.icon(
             onPressed: () {

@@ -9,6 +9,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/calculator_dialog.dart';
 import '../../../../core/extensions/build_context_extensions.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/app_feedback.dart';
 import '../../../settings/presentation/controllers/settings_controller.dart';
 import '../controllers/pos_controller.dart';
 
@@ -57,8 +58,18 @@ class OrderSummaryCard extends ConsumerWidget {
                       initialValue: posState.discount,
                       isInteger: false,
                     );
-                    if (newDiscount != null) {
-                      posNotifier.setDiscount(newDiscount);
+                    if (newDiscount != null && context.mounted) {
+                      if (newDiscount < 0) {
+                        AppFeedback.showError(context, 'El descuento no puede ser negativo.');
+                      } else if (newDiscount > posState.grossSubtotal) {
+                        AppFeedback.showError(
+                          context,
+                          'El descuento (€${newDiscount.toStringAsFixed(2)}) supera el subtotal (€${posState.grossSubtotal.toStringAsFixed(2)}).',
+                        );
+                      } else {
+                        posNotifier.setDiscount(newDiscount);
+                        AppFeedback.showSuccess(context, 'Descuento de €${newDiscount.toStringAsFixed(2)} aplicado al ticket.');
+                      }
                     }
                   },
           ),
@@ -101,18 +112,20 @@ class OrderSummaryCard extends ConsumerWidget {
           ),
           const SizedBox(height: 6),
 
-          // Action buttons - 2x2 full-width grid with clear semantics
+          // Action buttons - 2x2 full-width grid with responsive heights and clear styling
           Row(
             children: [
               Expanded(
                 child: SizedBox(
-                  height: 36,
+                  height: 38,
                   child: AppButton.outline(
                     label: ref.tr('cancel_sale'),
                     icon: const Icon(Icons.cancel_outlined, size: 15),
+                    fontSize: 12,
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     fullWidth: true,
                     onPressed: isCartEmpty
-                        ? null
+                        ? () => AppFeedback.showWarning(context, 'El carrito ya está vacío.')
                         : () async {
                             final confirm = await showModalBottomSheet<bool>(
                               context: context,
@@ -127,8 +140,9 @@ class OrderSummaryCard extends ConsumerWidget {
                                 ],
                               ),
                             );
-                            if (confirm == true) {
+                            if (confirm == true && context.mounted) {
                               posNotifier.clearCart();
+                              AppFeedback.showInfo(context, 'Venta cancelada. Carrito vaciado.');
                             }
                           },
                   ),
@@ -137,13 +151,15 @@ class OrderSummaryCard extends ConsumerWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: SizedBox(
-                  height: 36,
+                  height: 38,
                   child: AppButton.warning(
                     label: ref.tr('hold_sale'),
                     icon: const Icon(Icons.pause_circle_outline, size: 15),
+                    fontSize: 12,
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     fullWidth: true,
                     onPressed: isCartEmpty
-                        ? null
+                        ? () => AppFeedback.showWarning(context, 'El carrito está vacío. Agregue productos antes de guardar.')
                         : () async {
                             final confirm = await showModalBottomSheet<bool>(
                               context: context,
@@ -159,7 +175,10 @@ class OrderSummaryCard extends ConsumerWidget {
                               ),
                             );
                             if (confirm == true && context.mounted) {
-                              await posNotifier.commitCheckout(context, markPending: true);
+                              final saved = await posNotifier.commitCheckout(context, markPending: true);
+                              if (saved != null && context.mounted) {
+                                AppFeedback.showSuccess(context, '✓ Pedido en espera guardado correctamente (${saved.invoiceNumber})');
+                              }
                             }
                           },
                   ),
@@ -172,28 +191,36 @@ class OrderSummaryCard extends ConsumerWidget {
             children: [
               Expanded(
                 child: SizedBox(
-                  height: 36,
+                  height: 38,
                   child: AppButton.outline(
                     label: ref.tr('finalize_with_invoice'),
                     icon: const Icon(Icons.receipt_long_outlined, size: 15),
+                    fontSize: 12,
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     fullWidth: true,
                     onPressed: isCartEmpty
-                        ? null
-                        : () async => await posNotifier.commitCheckout(context, templateStyle: 'classic'),
+                        ? () => AppFeedback.showWarning(context, 'El carrito está vacío. Agregue productos para cobrar.')
+                        : () async {
+                            await posNotifier.commitCheckout(context, templateStyle: 'classic');
+                          },
                   ),
                 ),
               ),
               const SizedBox(width: 6),
               Expanded(
                 child: SizedBox(
-                  height: 36,
+                  height: 38,
                   child: AppButton.primary(
                     label: ref.tr('finalize_sale'),
                     icon: const Icon(Icons.print_outlined, size: 15),
+                    fontSize: 12,
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     fullWidth: true,
                     onPressed: isCartEmpty
-                        ? null
-                        : () async => await posNotifier.commitCheckout(context, templateStyle: 'classic'),
+                        ? () => AppFeedback.showWarning(context, 'El carrito está vacío. Agregue productos para cobrar.')
+                        : () async {
+                            await posNotifier.commitCheckout(context, templateStyle: 'classic');
+                          },
                   ),
                 ),
               ),

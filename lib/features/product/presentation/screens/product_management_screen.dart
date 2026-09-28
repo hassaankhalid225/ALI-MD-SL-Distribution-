@@ -5,8 +5,11 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
+import '../../../../core/widgets/app_reload_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/empty_state.dart';
+import '../../../../core/widgets/app_feedback.dart';
+import '../../../../core/widgets/no_internet_dialog.dart';
 import '../../../../core/extensions/build_context_extensions.dart';
 import '../../../settings/presentation/controllers/settings_controller.dart';
 import '../../data/models/category_model.dart';
@@ -40,14 +43,19 @@ class ProductManagementScreen extends ConsumerWidget {
               const SizedBox(height: 4),
               Text('Manage product prices, SKUs, and categories.', style: AppTypography.caption(textMuted)),
               const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: AppButton.primary(
-                  label: 'Add Product',
-                  icon: const Icon(Icons.add, size: 16),
-                  fullWidth: true,
-                  onPressed: () => _showProductDialog(context, ref),
-                ),
+              Row(
+                children: [
+                  const AppReloadButton(),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: AppButton.primary(
+                      label: 'Add Product',
+                      icon: const Icon(Icons.add, size: 16),
+                      fullWidth: true,
+                      onPressed: () => _showProductDialog(context, ref),
+                    ),
+                  ),
+                ],
               ),
             ] else ...[
               Row(
@@ -61,10 +69,16 @@ class ProductManagementScreen extends ConsumerWidget {
                       Text('Manage product prices, SKUs, and category associations.', style: AppTypography.caption(textMuted)),
                     ],
                   ),
-                  AppButton.primary(
-                    label: 'Add Product',
-                    icon: const Icon(Icons.add, size: 16),
-                    onPressed: () => _showProductDialog(context, ref),
+                  Row(
+                    children: [
+                      const AppReloadButton(),
+                      const SizedBox(width: 10),
+                      AppButton.primary(
+                        label: 'Add Product',
+                        icon: const Icon(Icons.add, size: 16),
+                        onPressed: () => _showProductDialog(context, ref),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -421,9 +435,19 @@ class ProductManagementScreen extends ConsumerWidget {
           const SizedBox(width: 8),
           AppButton.destructive(
             label: 'Delete',
-            onPressed: () {
-              ref.read(productCatalogProvider.notifier).deleteProduct(product.id);
-              Navigator.pop(context);
+            onPressed: () async {
+              if (!await NoInternetDialog.ensureOnline(context, ref)) return;
+              try {
+                await ref.read(productCatalogProvider.notifier).deleteProduct(product.id);
+                if (context.mounted) {
+                  Navigator.pop(context);
+                  AppFeedback.showInfo(context, 'Producto "${product.name}" eliminado correctamente.');
+                }
+              } catch (e) {
+                if (context.mounted) {
+                  AppFeedback.showError(context, 'Error al eliminar producto: $e');
+                }
+              }
             },
           ),
         ],
@@ -477,7 +501,7 @@ class _ProductFormDialogState extends ConsumerState<_ProductFormDialog> {
     super.dispose();
   }
 
-  void _save() {
+  Future<void> _save() async {
     setState(() {
       _nameError = null;
       _priceError = null;
@@ -500,35 +524,48 @@ class _ProductFormDialogState extends ConsumerState<_ProductFormDialog> {
     }
 
     if (hasError) return;
+    if (!await NoInternetDialog.ensureOnline(context, ref)) return;
 
-    final notifier = ref.read(productCatalogProvider.notifier);
-    final sku = _skuController.text.trim().isEmpty ? null : _skuController.text.trim();
-    final company = _companyController.text.trim().isEmpty ? null : _companyController.text.trim();
+    try {
+      final notifier = ref.read(productCatalogProvider.notifier);
+      final sku = _skuController.text.trim().isEmpty ? null : _skuController.text.trim();
+      final company = _companyController.text.trim().isEmpty ? null : _companyController.text.trim();
 
-    if (widget.product == null) {
-      notifier.addProduct(
-        name: name,
-        price: price!,
-        purchasePrice: purchasePrice,
-        sku: sku,
-        company: company,
-        category: _selectedCategory,
-        quantity: quantity,
-      );
-    } else {
-      notifier.updateProduct(
-        id: widget.product!.id,
-        name: name,
-        price: price!,
-        purchasePrice: purchasePrice,
-        sku: sku,
-        company: company,
-        category: _selectedCategory,
-        quantity: quantity,
-      );
+      if (widget.product == null) {
+        await notifier.addProduct(
+          name: name,
+          price: price!,
+          purchasePrice: purchasePrice,
+          sku: sku,
+          company: company,
+          category: _selectedCategory,
+          quantity: quantity,
+        );
+        if (mounted) {
+          Navigator.of(context).pop();
+          AppFeedback.showSuccess(context, '✓ Producto "$name" añadido al catálogo.');
+        }
+      } else {
+        await notifier.updateProduct(
+          id: widget.product!.id,
+          name: name,
+          price: price!,
+          purchasePrice: purchasePrice,
+          sku: sku,
+          company: company,
+          category: _selectedCategory,
+          quantity: quantity,
+        );
+        if (mounted) {
+          Navigator.of(context).pop();
+          AppFeedback.showSuccess(context, '✓ Producto "$name" actualizado correctamente.');
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        AppFeedback.showError(context, 'Error al guardar producto: $e');
+      }
     }
-
-    Navigator.of(context).pop();
   }
 
   @override

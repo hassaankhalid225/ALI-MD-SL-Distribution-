@@ -4,8 +4,11 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
+import '../../../../core/widgets/app_reload_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/empty_state.dart';
+import '../../../../core/widgets/app_feedback.dart';
+import '../../../../core/widgets/no_internet_dialog.dart';
 import '../../../../core/extensions/build_context_extensions.dart';
 import '../../data/models/category_model.dart';
 import '../controllers/category_controller.dart';
@@ -36,14 +39,19 @@ class CategoryManagementScreen extends ConsumerWidget {
               const SizedBox(height: 4),
               Text('Create and organize categories for POS filtering.', style: AppTypography.caption(textMuted)),
               const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: AppButton.primary(
-                  label: 'Add Category',
-                  icon: const Icon(Icons.add, size: 16),
-                  fullWidth: true,
-                  onPressed: () => _showCategoryDialog(context, ref),
-                ),
+              Row(
+                children: [
+                  const AppReloadButton(),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: AppButton.primary(
+                      label: 'Add Category',
+                      icon: const Icon(Icons.add, size: 16),
+                      fullWidth: true,
+                      onPressed: () => _showCategoryDialog(context, ref),
+                    ),
+                  ),
+                ],
               ),
             ] else ...[
               Row(
@@ -57,10 +65,16 @@ class CategoryManagementScreen extends ConsumerWidget {
                       Text('Create and organize categories for POS quick filtering.', style: AppTypography.caption(textMuted)),
                     ],
                   ),
-                  AppButton.primary(
-                    label: 'Add Category',
-                    icon: const Icon(Icons.add, size: 16),
-                    onPressed: () => _showCategoryDialog(context, ref),
+                  Row(
+                    children: [
+                      const AppReloadButton(),
+                      const SizedBox(width: 10),
+                      AppButton.primary(
+                        label: 'Add Category',
+                        icon: const Icon(Icons.add, size: 16),
+                        onPressed: () => _showCategoryDialog(context, ref),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -248,7 +262,7 @@ class CategoryManagementScreen extends ConsumerWidget {
                                             icon: const Icon(Icons.delete_outline, size: 16, color: AppColors.destructive),
                                             padding: EdgeInsets.zero,
                                             constraints: const BoxConstraints(),
-                                            onPressed: () => ref.read(categoryListProvider.notifier).deleteCategory(cat.id),
+                                            onPressed: () => _confirmDelete(context, ref, cat, prodCount),
                                           ),
                                         ],
                                       ),
@@ -262,6 +276,42 @@ class CategoryManagementScreen extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  void _confirmDelete(BuildContext context, WidgetRef ref, DBCategory category, int prodCount) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) => AppBottomSheet(
+        title: 'Eliminar Categoría',
+        content: Text(
+          prodCount > 0
+              ? 'La categoría "${category.name}" tiene $prodCount productos asociados. ¿Está seguro de que desea eliminarla?'
+              : '¿Está seguro de que desea eliminar la categoría "${category.name}"?',
+        ),
+        actions: [
+          AppButton.ghost(label: 'Cancelar', onPressed: () => Navigator.pop(context)),
+          const SizedBox(width: 8),
+          AppButton.destructive(
+            label: 'Eliminar',
+            onPressed: () async {
+              if (!await NoInternetDialog.ensureOnline(context, ref)) return;
+              try {
+                await ref.read(categoryListProvider.notifier).deleteCategory(category.id);
+                if (context.mounted) {
+                  Navigator.pop(context);
+                  AppFeedback.showInfo(context, 'Categoría "${category.name}" eliminada.');
+                }
+              } catch (e) {
+                if (context.mounted) {
+                  AppFeedback.showError(context, 'Error al eliminar categoría: $e');
+                }
+              }
+            },
+          ),
+        ],
       ),
     );
   }
@@ -306,21 +356,35 @@ class _CategoryFormDialogState extends ConsumerState<_CategoryFormDialog> {
     super.dispose();
   }
 
-  void _save() {
+  Future<void> _save() async {
     final name = _nameController.text.trim();
     if (name.isEmpty) {
-      setState(() => _error = 'Category name is required');
+      setState(() => _error = 'El nombre de la categoría es obligatorio');
       return;
     }
 
-    final notifier = ref.read(categoryListProvider.notifier);
-    if (widget.category == null) {
-      notifier.addCategory(name, description: _descController.text.trim());
-    } else {
-      notifier.updateCategory(widget.category!.id, name, description: _descController.text.trim());
-    }
+    if (!await NoInternetDialog.ensureOnline(context, ref)) return;
 
-    Navigator.pop(context);
+    try {
+      final notifier = ref.read(categoryListProvider.notifier);
+      if (widget.category == null) {
+        await notifier.addCategory(name, description: _descController.text.trim());
+        if (mounted) {
+          Navigator.pop(context);
+          AppFeedback.showSuccess(context, '✓ Categoría "$name" creada.');
+        }
+      } else {
+        await notifier.updateCategory(widget.category!.id, name, description: _descController.text.trim());
+        if (mounted) {
+          Navigator.pop(context);
+          AppFeedback.showSuccess(context, '✓ Categoría "$name" actualizada.');
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        AppFeedback.showError(context, 'Error al guardar categoría: $e');
+      }
+    }
   }
 
   @override

@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ali_pos_app/core/database/isar_service.dart';
-import 'package:ali_pos_app/features/client/data/models/client_model.dart';
 import 'package:ali_pos_app/features/billing/data/models/invoice_model.dart';
 import 'package:ali_pos_app/features/billing/data/models/invoice_item_model.dart';
 import 'package:ali_pos_app/features/settings/data/models/app_settings_model.dart';
@@ -10,7 +9,7 @@ void main() {
     late LocalDatabaseService db;
 
     setUp(() {
-      db = LocalDatabaseService();
+      db = LocalDatabaseService(inMemoryOnly: true);
     });
 
     test('updateClient successfully edits client details', () async {
@@ -82,7 +81,7 @@ void main() {
     late LocalDatabaseService db;
 
     setUp(() {
-      db = LocalDatabaseService();
+      db = LocalDatabaseService(inMemoryOnly: true);
     });
 
     test('Product stock can be set to negative directly', () async {

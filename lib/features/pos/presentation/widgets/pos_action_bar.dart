@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii_shadows.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_feedback.dart';
 import '../../../../core/extensions/build_context_extensions.dart';
 import '../controllers/pos_controller.dart';
 
@@ -59,33 +60,26 @@ class _QuickNumpadState extends ConsumerState<QuickNumpad> {
     final posNotifier = ref.read(posControllerProvider.notifier);
     final posState = ref.read(posControllerProvider);
     if (posState.cartItems.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No items in cart to update.'),
-          duration: Duration(seconds: 1),
-        ),
-      );
+      AppFeedback.showWarning(context, 'No hay productos en el ticket para modificar.');
       return;
     }
     final value = double.tryParse(_display) ?? 0;
     final lastItem = posState.cartItems.last;
     if (_mode == 'qty') {
       final newQty = value.toInt();
-      posNotifier.updateProductQuantity(lastItem.product.id, newQty);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Set ${lastItem.product.name} Qty to $newQty'),
-          duration: const Duration(milliseconds: 1200),
-        ),
-      );
+      final res = posNotifier.updateProductQuantity(lastItem.product.id, newQty);
+      if (res.success) {
+        AppFeedback.showSuccess(context, res.message);
+      } else {
+        AppFeedback.showError(context, res.message);
+      }
     } else {
-      posNotifier.updateProductPrice(lastItem.product.id, value);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Set ${lastItem.product.name} Price to €${value.toStringAsFixed(2)}'),
-          duration: const Duration(milliseconds: 1200),
-        ),
-      );
+      final res = posNotifier.updateProductPrice(lastItem.product.id, value);
+      if (res.success) {
+        AppFeedback.showSuccess(context, res.message);
+      } else {
+        AppFeedback.showError(context, res.message);
+      }
     }
     setState(() => _display = '0');
   }

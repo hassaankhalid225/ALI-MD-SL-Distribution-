@@ -124,7 +124,10 @@ class ApiClient {
 
   // --- PRODUCTS ---
   Future<List<DBProduct>> getProducts({int? categoryId}) async {
-    final query = categoryId != null ? {'category_id': categoryId.toString()} : null;
+    final query = <String, String>{
+      'limit': '5000',
+      if (categoryId != null) 'category_id': categoryId.toString(),
+    };
     final res = await _client.get(_uri('/products/', query), headers: _headers).timeout(const Duration(seconds: 15));
     if (res.statusCode == 200) {
       final list = json.decode(utf8.decode(res.bodyBytes)) as List<dynamic>;
@@ -205,7 +208,7 @@ class ApiClient {
 
   // --- CLIENTS ---
   Future<List<DBClient>> getClients() async {
-    final res = await _client.get(_uri('/clients/'), headers: _headers).timeout(const Duration(seconds: 15));
+    final res = await _client.get(_uri('/clients/', {'limit': '5000'}), headers: _headers).timeout(const Duration(seconds: 15));
     if (res.statusCode == 200) {
       final list = json.decode(utf8.decode(res.bodyBytes)) as List<dynamic>;
       return list.map((e) => DBClient.fromJson(e as Map<String, dynamic>)).toList();

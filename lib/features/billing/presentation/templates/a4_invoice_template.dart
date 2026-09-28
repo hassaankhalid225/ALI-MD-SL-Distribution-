@@ -286,22 +286,6 @@ class A4InvoiceTemplate {
                         ],
                       ),
                     ],
-                    if (invoice.balanceDue > 0) ...[
-                      pw.SizedBox(height: 2),
-                      pw.Row(
-                        mainAxisAlignment: pw.MainAxisAlignment.end,
-                        children: [
-                          pw.Text(
-                            isSpanish ? 'Pendiente de este pedido:  ' : 'Pending This Order:  ',
-                            style: pw.TextStyle(fontSize: szBody, color: PdfColors.red900, fontWeight: pw.FontWeight.bold),
-                          ),
-                          pw.Text(
-                            CurrencyFormatter.format(invoice.balanceDue, symbol: settings.currencySymbol),
-                            style: pw.TextStyle(fontSize: szBody, fontWeight: pw.FontWeight.bold, color: PdfColors.red900),
-                          ),
-                        ],
-                      ),
-                    ],
                   ],
                 ),
               ),
@@ -330,21 +314,6 @@ class A4InvoiceTemplate {
                           pw.SizedBox(height: 2),
                           pw.Text(
                             CurrencyFormatter.format(invoice.previousBalance, symbol: settings.currencySymbol),
-                            style: pw.TextStyle(fontSize: szHeader, fontWeight: pw.FontWeight.bold),
-                          ),
-                        ],
-                      ),
-                      pw.Container(width: 1, height: 26, color: PdfColors.grey400),
-                      pw.Column(
-                        crossAxisAlignment: pw.CrossAxisAlignment.start,
-                        children: [
-                          pw.Text(
-                            isSpanish ? 'Pendiente Actual:' : 'Current Pending:',
-                            style: pw.TextStyle(fontSize: szSmall, color: PdfColors.grey800),
-                          ),
-                          pw.SizedBox(height: 2),
-                          pw.Text(
-                            CurrencyFormatter.format(invoice.balanceDue, symbol: settings.currencySymbol),
                             style: pw.TextStyle(fontSize: szHeader, fontWeight: pw.FontWeight.bold),
                           ),
                         ],

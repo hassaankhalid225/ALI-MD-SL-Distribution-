@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/database/isar_service.dart';
+import '../../../../core/widgets/app_reload_button.dart';
 import '../controllers/pos_controller.dart';
 import 'pending_sales_dialog.dart';
 
@@ -72,6 +73,12 @@ class PosHeaderBar extends ConsumerWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              _HeaderActionButton(
+                icon: Icons.refresh_rounded,
+                label: 'Refresh',
+                onTap: () => refreshAppData(ref, context),
+              ),
+              const SizedBox(width: 4),
               _HeaderActionButton(
                 icon: Icons.star_border,
                 label: 'Change Rate',

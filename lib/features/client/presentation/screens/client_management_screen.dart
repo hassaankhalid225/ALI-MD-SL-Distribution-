@@ -5,6 +5,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_reload_button.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/extensions/build_context_extensions.dart';
 import '../../../settings/presentation/controllers/settings_controller.dart';
@@ -37,14 +38,19 @@ class ClientManagementScreen extends ConsumerWidget {
               const SizedBox(height: 4),
               Text('Registered customers and delivery addresses.', style: AppTypography.caption(textMuted)),
               const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: AppButton.primary(
-                  label: 'Register Customer',
-                  icon: const Icon(Icons.person_add_outlined, size: 16),
-                  fullWidth: true,
-                  onPressed: () => RegisterClientDialog.show(context),
-                ),
+              Row(
+                children: [
+                  const AppReloadButton(),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: AppButton.primary(
+                      label: 'Register Customer',
+                      icon: const Icon(Icons.person_add_outlined, size: 16),
+                      fullWidth: true,
+                      onPressed: () => RegisterClientDialog.show(context),
+                    ),
+                  ),
+                ],
               ),
             ] else ...[
               Row(
@@ -58,10 +64,16 @@ class ClientManagementScreen extends ConsumerWidget {
                       Text('Registered customers, delivery addresses, and order history.', style: AppTypography.caption(textMuted)),
                     ],
                   ),
-                  AppButton.primary(
-                    label: 'Register Customer',
-                    icon: const Icon(Icons.person_add_outlined, size: 16),
-                    onPressed: () => RegisterClientDialog.show(context),
+                  Row(
+                    children: [
+                      const AppReloadButton(),
+                      const SizedBox(width: 10),
+                      AppButton.primary(
+                        label: 'Register Customer',
+                        icon: const Icon(Icons.person_add_outlined, size: 16),
+                        onPressed: () => RegisterClientDialog.show(context),
+                      ),
+                    ],
                   ),
                 ],
               ),

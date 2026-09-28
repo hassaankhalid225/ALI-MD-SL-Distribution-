@@ -16,7 +16,11 @@ void main() {
     late DBProduct sampleProduct2;
 
     setUp(() {
-      container = ProviderContainer();
+      container = ProviderContainer(
+        overrides: [
+          dbServiceProvider.overrideWithValue(LocalDatabaseService(inMemoryOnly: true)),
+        ],
+      );
       sampleProduct1 = DBProduct(id: 1, name: 'Espresso', price: 2.50, sku: 'BEV-1');
       sampleProduct2 = DBProduct(id: 2, name: 'Chocolate Bar', price: 1.50, sku: 'SNK-1');
     });

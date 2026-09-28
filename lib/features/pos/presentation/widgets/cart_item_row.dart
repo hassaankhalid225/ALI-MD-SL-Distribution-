@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/calculator_dialog.dart';
 import '../../../../core/extensions/build_context_extensions.dart';
+import '../../../../core/widgets/app_feedback.dart';
 import '../../../settings/presentation/controllers/settings_controller.dart';
 import '../../data/models/cart_item.dart';
 import '../controllers/pos_controller.dart';
@@ -101,7 +102,23 @@ class CartItemRow extends ConsumerWidget {
             ),
             const SizedBox(width: 6),
             InkWell(
-              onTap: () => posNotifier.removeProduct(item.product.id),
+              onTap: () {
+                final removed = posNotifier.removeProduct(item.product.id);
+                if (context.mounted) {
+                  AppFeedback.showInfo(
+                    context,
+                    '${item.product.name} eliminado',
+                    actionLabel: 'Deshacer',
+                    onAction: () {
+                      if (removed != null) {
+                        for (int i = 0; i < removed.quantity; i++) {
+                          posNotifier.addProductToCart(removed.product);
+                        }
+                      }
+                    },
+                  );
+                }
+              },
               child: const Padding(
                 padding: EdgeInsets.all(4.0),
                 child: Icon(Icons.close, size: 16, color: Color(0xFFDC2626)),
@@ -126,12 +143,17 @@ class CartItemRow extends ConsumerWidget {
       onTap: () async {
         final newPrice = await CalculatorDialog.show(
           context,
-          title: 'Modify Price: ${item.product.name}',
+          title: 'Modificar Precio: ${item.product.name}',
           initialValue: item.overridePrice,
           isInteger: false,
         );
-        if (newPrice != null) {
-          posNotifier.updateProductPrice(item.product.id, newPrice);
+        if (newPrice != null && context.mounted) {
+          final res = posNotifier.updateProductPrice(item.product.id, newPrice);
+          if (res.success) {
+            AppFeedback.showSuccess(context, res.message);
+          } else {
+            AppFeedback.showError(context, res.message);
+          }
         }
       },
       borderRadius: BorderRadius.circular(3),
@@ -160,12 +182,17 @@ class CartItemRow extends ConsumerWidget {
       onTap: () async {
         final newQty = await CalculatorDialog.show(
           context,
-          title: 'Adjust Quantity: ${item.product.name}',
+          title: 'Ajustar Cantidad: ${item.product.name}',
           initialValue: item.quantity.toDouble(),
           isInteger: true,
         );
-        if (newQty != null) {
-          posNotifier.updateProductQuantity(item.product.id, newQty.toInt());
+        if (newQty != null && context.mounted) {
+          final res = posNotifier.updateProductQuantity(item.product.id, newQty.toInt());
+          if (res.success) {
+            AppFeedback.showSuccess(context, res.message);
+          } else {
+            AppFeedback.showError(context, res.message);
+          }
         }
       },
       borderRadius: BorderRadius.circular(3),
@@ -269,9 +296,24 @@ class CartItemRow extends ConsumerWidget {
           ),
           const SizedBox(width: 4),
 
-          // Quick Delete action
           InkWell(
-            onTap: () => posNotifier.removeProduct(item.product.id),
+            onTap: () {
+              final removed = posNotifier.removeProduct(item.product.id);
+              if (context.mounted) {
+                AppFeedback.showInfo(
+                  context,
+                  '${item.product.name} eliminado del ticket',
+                  actionLabel: 'Deshacer',
+                  onAction: () {
+                    if (removed != null) {
+                      for (int i = 0; i < removed.quantity; i++) {
+                        posNotifier.addProductToCart(removed.product);
+                      }
+                    }
+                  },
+                );
+              }
+            },
             borderRadius: BorderRadius.circular(3),
             child: const Padding(
               padding: EdgeInsets.symmetric(horizontal: 2.0, vertical: 2.0),

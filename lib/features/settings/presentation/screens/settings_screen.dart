@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/database/isar_service.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_reload_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/extensions/build_context_extensions.dart';
 import '../../../../core/localization/app_localizations.dart';
@@ -119,12 +120,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              ref.tr('settings_title'),
-              style: AppTypography.heading(textPrimary).copyWith(fontSize: isMobile ? 20 : 22),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      ref.tr('settings_title'),
+                      style: AppTypography.heading(textPrimary).copyWith(fontSize: isMobile ? 20 : 22),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(ref.tr('settings_subtitle'), style: AppTypography.caption(textMuted)),
+                  ],
+                ),
+                const AppReloadButton(),
+              ],
             ),
-            const SizedBox(height: 4),
-            Text(ref.tr('settings_subtitle'), style: AppTypography.caption(textMuted)),
             const SizedBox(height: 20),
             Divider(height: 1, color: border),
             const SizedBox(height: 20),

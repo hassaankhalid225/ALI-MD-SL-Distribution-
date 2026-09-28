@@ -17,6 +17,8 @@ class AppLocalizations {
       'invoices': 'Pedidos',
       'tickets': 'Tickets',
       'settings': 'Ajustes',
+      'refresh': 'Actualizar',
+      'refresh_success': 'Página y datos actualizados correctamente',
 
       // POS Header Strip / Bar
       'sale': 'Venta:',
@@ -172,6 +174,8 @@ class AppLocalizations {
       'invoices': 'Orders',
       'tickets': 'Tickets',
       'settings': 'Settings',
+      'refresh': 'Refresh',
+      'refresh_success': 'Page and server data refreshed successfully',
 
       // POS Header Strip / Bar
       'sale': 'Sale:',

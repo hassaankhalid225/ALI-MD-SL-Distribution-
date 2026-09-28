@@ -30,8 +30,6 @@ class CartPanel extends ConsumerWidget {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final isHeightConstrained = constraints.maxHeight < 560;
-
           Widget headerSection = Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -186,39 +184,26 @@ class CartPanel extends ConsumerWidget {
                   ),
           );
 
-          Widget footerSection = Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (!isMobile) ...[
+          Widget footerSection = SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (!isMobile) ...[
+                  Divider(height: 1, color: border),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    child: QuickNumpad(),
+                  ),
+                ],
                 Divider(height: 1, color: border),
                 const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  child: QuickNumpad(),
+                  padding: EdgeInsets.only(left: 8, right: 8, top: 4, bottom: 8),
+                  child: OrderSummaryCard(),
                 ),
               ],
-              Divider(height: 1, color: border),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                child: OrderSummaryCard(),
-              ),
-            ],
+            ),
           );
-
-          if (isHeightConstrained) {
-            return SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  headerSection,
-                  SizedBox(
-                    height: 150,
-                    child: cartItemsView,
-                  ),
-                  footerSection,
-                ],
-              ),
-            );
-          }
 
           return Column(
             children: [

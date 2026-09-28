@@ -13,6 +13,24 @@ import '../../data/models/cart_item.dart';
 import '../../data/models/pos_checkout_state.dart';
 import '../widgets/payment_collection_dialog.dart';
 import '../widgets/select_customer_dialog.dart';
+import '../../../../core/widgets/app_feedback.dart';
+import '../../../../core/widgets/no_internet_dialog.dart';
+
+class CartOperationResult {
+  final bool success;
+  final String message;
+  final int quantity;
+  final DBProduct? product;
+  final String? error;
+
+  const CartOperationResult({
+    required this.success,
+    required this.message,
+    this.quantity = 0,
+    this.product,
+    this.error,
+  });
+}
 
 class PosController extends StateNotifier<PosCheckoutState> {
   final Ref ref;
@@ -30,15 +48,39 @@ class PosController extends StateNotifier<PosCheckoutState> {
     state = state.copyWith(taxRate: newTaxRatePercent / 100.0);
   }
 
-  void addProductToCart(DBProduct product) {
+  CartOperationResult addProductToCart(DBProduct product) {
+    if (product.name.trim().isEmpty) {
+      return CartOperationResult(
+        success: false,
+        message: 'No se puede agregar: El producto no tiene un nombre válido.',
+        error: 'empty_name',
+        product: product,
+      );
+    }
+    if (product.price < 0) {
+      return CartOperationResult(
+        success: false,
+        message: 'No se puede agregar: El producto tiene precio negativo (€${product.price.toStringAsFixed(2)}).',
+        error: 'negative_price',
+        product: product,
+      );
+    }
+
     final existingIndex = state.cartItems.indexWhere((item) => item.product.id == product.id);
 
     if (existingIndex != -1) {
       final existingItem = state.cartItems[existingIndex];
-      final updatedItem = existingItem.copyWith(quantity: existingItem.quantity + 1);
+      final newQty = existingItem.quantity + 1;
+      final updatedItem = existingItem.copyWith(quantity: newQty);
       final newItems = List<CartItem>.from(state.cartItems);
       newItems[existingIndex] = updatedItem;
       state = state.copyWith(cartItems: newItems);
+      return CartOperationResult(
+        success: true,
+        message: '${product.name} actualizado (x$newQty en ticket)',
+        quantity: newQty,
+        product: product,
+      );
     } else {
       final newItem = CartItem(
         product: product,
@@ -46,32 +88,79 @@ class PosController extends StateNotifier<PosCheckoutState> {
         quantity: 1,
       );
       state = state.copyWith(cartItems: [...state.cartItems, newItem]);
+      return CartOperationResult(
+        success: true,
+        message: '${product.name} añadido al ticket',
+        quantity: 1,
+        product: product,
+      );
     }
   }
 
-  void updateProductPrice(int productId, double newPrice) {
-    if (newPrice < 0) return;
-    final newItems = state.cartItems.map((item) {
-      if (item.product.id == productId) {
-        return item.copyWith(overridePrice: newPrice);
+  CartOperationResult updateProductPrice(int productId, double newPrice) {
+    if (newPrice < 0) {
+      return const CartOperationResult(
+        success: false,
+        message: 'El precio no puede ser negativo.',
+        error: 'negative_price',
+      );
+    }
+    final index = state.cartItems.indexWhere((item) => item.product.id == productId);
+    if (index == -1) {
+      return const CartOperationResult(
+        success: false,
+        message: 'El producto no está en el carrito.',
+        error: 'not_found',
+      );
+    }
+    final item = state.cartItems[index];
+    final newItems = state.cartItems.map((it) {
+      if (it.product.id == productId) {
+        return it.copyWith(overridePrice: newPrice);
       }
-      return item;
+      return it;
     }).toList();
     state = state.copyWith(cartItems: newItems);
+    return CartOperationResult(
+      success: true,
+      message: 'Precio de ${item.product.name} modificado a €${newPrice.toStringAsFixed(2)}',
+      product: item.product,
+    );
   }
 
-  void updateProductQuantity(int productId, int newQty) {
+  CartOperationResult updateProductQuantity(int productId, int newQty) {
     if (newQty <= 0) {
-      removeProduct(productId);
-      return;
+      final removed = removeProduct(productId);
+      return CartOperationResult(
+        success: true,
+        message: removed != null
+            ? '${removed.product.name} eliminado del ticket'
+            : 'Producto eliminado del ticket',
+        quantity: 0,
+      );
     }
-    final newItems = state.cartItems.map((item) {
-      if (item.product.id == productId) {
-        return item.copyWith(quantity: newQty);
+    final index = state.cartItems.indexWhere((item) => item.product.id == productId);
+    if (index == -1) {
+      return const CartOperationResult(
+        success: false,
+        message: 'El producto no está en el carrito.',
+        error: 'not_found',
+      );
+    }
+    final item = state.cartItems[index];
+    final newItems = state.cartItems.map((it) {
+      if (it.product.id == productId) {
+        return it.copyWith(quantity: newQty);
       }
-      return item;
+      return it;
     }).toList();
     state = state.copyWith(cartItems: newItems);
+    return CartOperationResult(
+      success: true,
+      message: 'Cantidad de ${item.product.name} cambiada a $newQty',
+      quantity: newQty,
+      product: item.product,
+    );
   }
 
   void selectCartItem(int? productId) {
@@ -86,13 +175,19 @@ class PosController extends StateNotifier<PosCheckoutState> {
     state = state.copyWith(orderNotes: notes);
   }
 
-  void removeProduct(int productId) {
+  CartItem? removeProduct(int productId) {
+    final targetIndex = state.cartItems.indexWhere((item) => item.product.id == productId);
+    if (targetIndex == -1) return null;
+    final removedItem = state.cartItems[targetIndex];
     final newItems = state.cartItems.where((item) => item.product.id != productId).toList();
-    final newSelectedId = state.selectedCartItemId == productId ? (newItems.isNotEmpty ? newItems.last.product.id : null) : state.selectedCartItemId;
+    final newSelectedId = state.selectedCartItemId == productId
+        ? (newItems.isNotEmpty ? newItems.last.product.id : null)
+        : state.selectedCartItemId;
     state = state.copyWith(
       cartItems: newItems,
       selectedCartItemId: () => newSelectedId,
     );
+    return removedItem;
   }
 
   void selectClient(DBClient client) {
@@ -171,17 +266,20 @@ class PosController extends StateNotifier<PosCheckoutState> {
   }) async {
     if (state.cartItems.isEmpty) return null;
 
+    // 100% ONLINE Mode Check: Block checkout if offline
+    if (!await NoInternetDialog.ensureOnline(context, ref)) {
+      return null;
+    }
+    if (!context.mounted) return null;
+
     // STRICT REQUIREMENT: Prompt cashier to select or register a customer if not already selected
     if (state.selectedClient == null && state.editingPendingInvoice?.client == null) {
       final selected = await SelectCustomerDialog.show(context);
       if (!selected || state.selectedClient == null) {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Customer selection is required to finalize the invoice.'),
-              backgroundColor: Colors.orange,
-              duration: Duration(seconds: 2),
-            ),
+          AppFeedback.showWarning(
+            context,
+            'Debe seleccionar un cliente para finalizar y emitir la factura.',
           );
         }
         return null;
@@ -288,18 +386,14 @@ class PosController extends StateNotifier<PosCheckoutState> {
 
           if (context.mounted) {
             if (!markPending) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Order finalized: ${updatedInvoice.invoiceNumber} (${updatedInvoice.ticketNumber})'),
-                  backgroundColor: Colors.green,
-                ),
+              AppFeedback.showSuccess(
+                context,
+                '✓ Venta finalizada: ${updatedInvoice.invoiceNumber} (${updatedInvoice.ticketNumber})',
               );
             } else {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Pending order updated: ${updatedInvoice.invoiceNumber}'),
-                  backgroundColor: Colors.orange,
-                ),
+              AppFeedback.showSuccess(
+                context,
+                '✓ Pedido en espera actualizado: ${updatedInvoice.invoiceNumber}',
               );
             }
           }
@@ -354,13 +448,18 @@ class PosController extends StateNotifier<PosCheckoutState> {
           preferredTemplate: templateStyle,
         );
 
-        if (context.mounted && markPending) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Order saved as pending: ${savedInvoice.invoiceNumber}'),
-              backgroundColor: Colors.orange,
-            ),
-          );
+        if (context.mounted) {
+          if (markPending) {
+            AppFeedback.showSuccess(
+              context,
+              '✓ Pedido guardado en espera: ${savedInvoice.invoiceNumber}',
+            );
+          } else {
+            AppFeedback.showSuccess(
+              context,
+              '✓ Venta finalizada con éxito: ${savedInvoice.invoiceNumber} (${savedInvoice.ticketNumber ?? ""})',
+            );
+          }
         }
       }
 
@@ -369,18 +468,21 @@ class PosController extends StateNotifier<PosCheckoutState> {
       return savedInvoice;
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error completing sale: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        if (e.toString().contains('conexión') || e.toString().contains('SocketException') || e.toString().contains('Failed host lookup')) {
+          NoInternetDialog.show(context);
+        } else {
+          AppFeedback.showError(context, 'Error al completar la venta: $e');
+        }
       }
       return null;
     }
   }
 
   Future<void> finalizePendingOrder(BuildContext? context, DBInvoice pendingInvoice, {List<DBInvoiceItem>? revisedItems}) async {
+    if (context != null && !await NoInternetDialog.ensureOnline(context, ref)) {
+      return;
+    }
+    if (context != null && !context.mounted) return;
     try {
       final db = ref.read(dbServiceProvider);
       final settings = ref.read(settingsProvider);
@@ -454,12 +556,7 @@ class PosController extends StateNotifier<PosCheckoutState> {
       }
     } catch (e) {
       if (context != null && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error finalizing order: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        AppFeedback.showError(context, 'Error al finalizar pedido: $e');
       }
     }
   }

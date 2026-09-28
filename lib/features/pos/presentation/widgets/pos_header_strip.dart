@@ -9,6 +9,9 @@ import '../../../settings/presentation/controllers/settings_controller.dart';
 import '../controllers/pos_controller.dart';
 import 'select_customer_dialog.dart';
 import 'select_section_dialog.dart';
+import '../../../../core/network/network_monitor.dart';
+import '../../../../core/widgets/no_internet_dialog.dart';
+import '../../../../core/widgets/app_feedback.dart';
 
 class PosHeaderStrip extends ConsumerWidget {
   const PosHeaderStrip({super.key});
@@ -18,6 +21,7 @@ class PosHeaderStrip extends ConsumerWidget {
     final db = ref.watch(dbServiceProvider);
     final settings = ref.watch(settingsProvider);
     final posState = ref.watch(posControllerProvider);
+    final isOnline = ref.watch(networkMonitorProvider);
     final isDark = context.isDarkMode;
     final screenWidth = context.screenWidth;
     final isMobile = screenWidth < 800;
@@ -76,6 +80,21 @@ class PosHeaderStrip extends ConsumerWidget {
               icon: Icons.confirmation_number_outlined,
               color: Colors.amber,
               isDark: isDark,
+            ),
+            InkWell(
+              onTap: () {
+                if (!isOnline) {
+                  NoInternetDialog.show(context);
+                } else {
+                  AppFeedback.showInfo(context, 'Sistema 100% ONLINE.');
+                }
+              },
+              child: _buildBadge(
+                label: isOnline ? 'ONLINE' : 'OFFLINE',
+                icon: isOnline ? Icons.wifi : Icons.wifi_off,
+                color: isOnline ? Colors.green : Colors.red,
+                isDark: isDark,
+              ),
             ),
             Text(
               formattedDate,
@@ -243,6 +262,55 @@ class PosHeaderStrip extends ConsumerWidget {
                   ),
                   const SizedBox(width: 4),
                   Icon(Icons.arrow_drop_down, size: 16, color: selectedClient != null ? primary : textMuted),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 16),
+          SizedBox(height: 24, child: VerticalDivider(width: 1, color: border)),
+          const SizedBox(width: 16),
+
+          // Real-time Online / Offline Indicator Chip
+          InkWell(
+            onTap: () {
+              if (isOnline) {
+                AppFeedback.showInfo(context, 'Sistema 100% ONLINE. Conectado al servidor.');
+              } else {
+                NoInternetDialog.show(context);
+              }
+            },
+            borderRadius: BorderRadius.circular(6),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: isOnline
+                    ? Colors.green.withValues(alpha: 0.12)
+                    : Colors.red.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(
+                  color: isOnline
+                      ? Colors.green.withValues(alpha: 0.4)
+                      : Colors.red.withValues(alpha: 0.5),
+                  width: 1.2,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    isOnline ? Icons.wifi_rounded : Icons.wifi_off_rounded,
+                    size: 14,
+                    color: isOnline ? Colors.greenAccent.shade700 : Colors.redAccent,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    isOnline ? 'ONLINE' : 'SIN CONEXIÓN',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: isOnline ? (isDark ? Colors.greenAccent : Colors.green.shade800) : Colors.redAccent,
+                    ),
+                  ),
                 ],
               ),
             ),
