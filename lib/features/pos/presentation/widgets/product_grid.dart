@@ -23,12 +23,12 @@ class ProductGrid extends ConsumerWidget {
 
     if (isMobile) {
       return GridView.builder(
-        padding: const EdgeInsets.all(8),
+        padding: const EdgeInsets.all(6),
         gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-          maxCrossAxisExtent: 150,
-          childAspectRatio: 0.9,
-          crossAxisSpacing: 8,
-          mainAxisSpacing: 8,
+          maxCrossAxisExtent: 100,
+          childAspectRatio: 1.3,
+          crossAxisSpacing: 6,
+          mainAxisSpacing: 6,
         ),
         itemCount: products.length,
         itemBuilder: (context, index) {
@@ -38,12 +38,12 @@ class ProductGrid extends ConsumerWidget {
     }
 
     return GridView.builder(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(8),
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 160,
-        childAspectRatio: 1.0,
-        crossAxisSpacing: 10,
-        mainAxisSpacing: 10,
+        maxCrossAxisExtent: 115,
+        childAspectRatio: 1.35,
+        crossAxisSpacing: 6,
+        mainAxisSpacing: 6,
       ),
       itemCount: products.length,
       itemBuilder: (context, index) {

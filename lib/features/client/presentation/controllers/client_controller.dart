@@ -58,6 +58,12 @@ class ClientNotifier extends StateNotifier<List<DBClient>> {
     loadClients();
     return updated;
   }
+
+  Future<void> deleteClient(int id) async {
+    final db = ref.read(dbServiceProvider);
+    await db.deleteClient(id);
+    loadClients();
+  }
 }
 
 final clientListProvider = StateNotifierProvider<ClientNotifier, List<DBClient>>((ref) {

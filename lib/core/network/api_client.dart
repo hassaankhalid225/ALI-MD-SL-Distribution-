@@ -283,6 +283,13 @@ class ApiClient {
     throw Exception('Failed to update client (status: ${res.statusCode}): ${res.body}');
   }
 
+  Future<void> deleteClient(int id) async {
+    final res = await _client.delete(_uri('/clients/$id'), headers: _headers).timeout(const Duration(seconds: 15));
+    if (res.statusCode != 200 && res.statusCode != 204) {
+      throw Exception('Failed to delete client (status: ${res.statusCode}): ${res.body}');
+    }
+  }
+
   Future<DBClient> updateClientBalance(int clientId, double newBalance) async {
     final res = await _client
         .patch(

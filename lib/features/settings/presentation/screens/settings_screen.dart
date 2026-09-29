@@ -71,7 +71,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Future<void> _saveSettings() async {
-    final taxRate = double.tryParse(_taxRateController.text.trim()) ?? 5.0;
+    final taxRate = double.tryParse(_taxRateController.text.trim()) ?? 0.0;
     final baseYear = int.tryParse(_sectionBaseYearController.text.trim()) ?? 2026;
     final newSettings = ref.read(settingsProvider).copyWith(
           shopName: _shopNameController.text.trim(),

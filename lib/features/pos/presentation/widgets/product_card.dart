@@ -96,7 +96,7 @@ class _ProductCardState extends ConsumerState<ProductCard> with SingleTickerProv
               onTap: _onTap,
               borderRadius: AppRadiiShadows.borderRadiusMd,
               child: Container(
-                padding: const EdgeInsets.all(6),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
                 decoration: BoxDecoration(
                   borderRadius: AppRadiiShadows.borderRadiusMd,
                   border: Border.all(
@@ -107,97 +107,49 @@ class _ProductCardState extends ConsumerState<ProductCard> with SingleTickerProv
                   ),
                 ),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        if (widget.product.category != null)
-                          Flexible(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                                decoration: BoxDecoration(
-                                  color: (isDark ? AppColors.darkPrimary : const Color(0xFF2563EB)).withValues(alpha: 0.1),
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: Text(
-                                  widget.product.category!.name,
-                                  style: TextStyle(
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.normal,
-                                    color: isDark ? AppColors.darkPrimary : const Color(0xFF1D4ED8),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          )
-                        else
-                          const SizedBox.shrink(),
-                        if (inCartQty > 0)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF10B981),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.shopping_cart, size: 10, color: Colors.white),
-                                const SizedBox(width: 2),
-                                Text(
-                                  'x$inCartQty',
-                                  style: const TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
                     Expanded(
-                      child: Text(
-                        widget.product.name,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: inCartQty > 0 ? FontWeight.w600 : FontWeight.normal,
-                          color: isDark ? Colors.white : const Color(0xFF0F172A),
-                          height: 1.25,
+                      child: Center(
+                        child: Text(
+                          widget.product.name,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: inCartQty > 0 ? FontWeight.bold : FontWeight.w600,
+                            color: isDark ? Colors.white : const Color(0xFF0F172A),
+                            height: 1.2,
+                          ),
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 2),
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.end,
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
                           formattedPrice,
                           style: TextStyle(
-                            fontSize: 13.5,
+                            fontSize: 11.5,
                             fontWeight: FontWeight.w700,
                             fontFamily: 'monospace',
                             color: isDark ? const Color(0xFF60A5FA) : const Color(0xFF1E3A8A),
                           ),
                         ),
-                        if (widget.product.quantity <= 0)
+                        if (widget.product.quantity <= 0) ...[
+                          const SizedBox(width: 4),
                           const Text(
-                            'Sin stock',
+                            '(Agotado)',
                             style: TextStyle(
-                              fontSize: 9.5,
+                              fontSize: 9,
                               color: Color(0xFFEF4444),
                               fontWeight: FontWeight.w600,
                             ),
                           ),
+                        ],
                       ],
                     ),
                   ],

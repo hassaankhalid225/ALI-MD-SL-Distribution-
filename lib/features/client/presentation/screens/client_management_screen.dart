@@ -5,10 +5,12 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_feedback.dart';
 import '../../../../core/widgets/app_reload_button.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/extensions/build_context_extensions.dart';
 import '../../../settings/presentation/controllers/settings_controller.dart';
+import '../../data/models/client_model.dart';
 import '../controllers/client_controller.dart';
 import '../widgets/register_client_dialog.dart';
 
@@ -233,6 +235,11 @@ class ClientManagementScreen extends ConsumerWidget {
                                               tooltip: 'Editar Cliente',
                                               onPressed: () => RegisterClientDialog.show(context, clientToEdit: client),
                                             ),
+                                            IconButton(
+                                              icon: const Icon(Icons.delete_outline, size: 18, color: Color(0xFFEF4444)),
+                                              tooltip: 'Eliminar Cliente',
+                                              onPressed: () => _confirmDeleteClient(context, ref, client),
+                                            ),
                                           ],
                                         ),
                                       ),
@@ -312,10 +319,20 @@ class ClientManagementScreen extends ConsumerWidget {
                                     ),
                                     DataCell(Text(DateFormatter.formatDateOnly(client.createdAt), style: const TextStyle(color: Color(0xFF64748B)))),
                                     DataCell(
-                                      IconButton(
-                                        icon: const Icon(Icons.edit_outlined, size: 18),
-                                        tooltip: 'Editar Cliente',
-                                        onPressed: () => RegisterClientDialog.show(context, clientToEdit: client),
+                                      Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          IconButton(
+                                            icon: const Icon(Icons.edit_outlined, size: 18),
+                                            tooltip: 'Editar Cliente',
+                                            onPressed: () => RegisterClientDialog.show(context, clientToEdit: client),
+                                          ),
+                                          IconButton(
+                                            icon: const Icon(Icons.delete_outline, size: 18, color: Color(0xFFEF4444)),
+                                            tooltip: 'Eliminar Cliente',
+                                            onPressed: () => _confirmDeleteClient(context, ref, client),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ],
@@ -329,5 +346,50 @@ class ClientManagementScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  void _confirmDeleteClient(BuildContext context, WidgetRef ref, DBClient client) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: Color(0xFFEF4444), size: 22),
+            SizedBox(width: 8),
+            Text('Eliminar Cliente'),
+          ],
+        ),
+        content: Text(
+          '¿Está seguro de que desea eliminar a "${client.name}"?\nEsta acción no se puede deshacer.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFEF4444),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true && context.mounted) {
+      try {
+        await ref.read(clientListProvider.notifier).deleteClient(client.id);
+        if (context.mounted) {
+          AppFeedback.showSuccess(context, 'Cliente "${client.name}" eliminado correctamente.');
+        }
+      } catch (e) {
+        if (context.mounted) {
+          AppFeedback.showError(context, 'Error al eliminar cliente: $e');
+        }
+      }
+    }
   }
 }

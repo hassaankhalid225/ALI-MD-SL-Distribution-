@@ -16,7 +16,7 @@ class PosCheckoutState {
     this.cartItems = const [],
     this.selectedClient,
     this.discount = 0.0,
-    this.taxRate = 0.05,
+    this.taxRate = 0.0,
     this.selectedCartItemId,
     this.tableNumber = '---',
     this.orderNotes = '',
@@ -24,9 +24,9 @@ class PosCheckoutState {
   });
 
   double get grossSubtotal => cartItems.fold(0.0, (sum, item) => sum + item.subtotal);
-  double get taxAmount => grossSubtotal * taxRate;
+  double get taxAmount => 0.0;
   double get netTotalPayable {
-    final net = grossSubtotal + taxAmount - discount;
+    final net = grossSubtotal - discount;
     return net < 0.0 ? 0.0 : net;
   }
 

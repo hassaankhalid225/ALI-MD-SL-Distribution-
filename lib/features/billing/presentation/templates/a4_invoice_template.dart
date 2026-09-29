@@ -262,11 +262,11 @@ class A4InvoiceTemplate {
                       children: [
                         pw.Text(
                           'Total:  ',
-                          style: pw.TextStyle(fontSize: szTotalLabel, fontWeight: pw.FontWeight.bold),
+                          style: pw.TextStyle(fontSize: szTotalLabel, fontWeight: pw.FontWeight.normal),
                         ),
                         pw.Text(
                           CurrencyFormatter.format(invoice.totalAmount, symbol: settings.currencySymbol),
-                          style: pw.TextStyle(fontSize: szTotalVal, fontWeight: pw.FontWeight.bold),
+                          style: pw.TextStyle(fontSize: szTotalVal, fontWeight: pw.FontWeight.normal),
                         ),
                       ],
                     ),
@@ -334,7 +334,7 @@ class A4InvoiceTemplate {
                                   : (invoice.previousBalance + invoice.balanceDue),
                               symbol: settings.currencySymbol,
                             ),
-                            style: pw.TextStyle(fontSize: szTotalVal, fontWeight: pw.FontWeight.bold, color: PdfColors.red900),
+                            style: pw.TextStyle(fontSize: szTotalVal, fontWeight: pw.FontWeight.bold, color: PdfColors.black),
                           ),
                         ],
                       ),

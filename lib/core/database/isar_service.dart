@@ -399,6 +399,20 @@ class LocalDatabaseService {
     }
   }
 
+  Future<void> deleteClient(int id) async {
+    if (_inMemoryOnly) {
+      _clients.removeWhere((c) => c.id == id);
+      return;
+    }
+    try {
+      await _apiClient.deleteClient(id);
+      _clients.removeWhere((c) => c.id == id);
+    } catch (e) {
+      dev.log('Error deleting client on server: $e', name: 'DatabaseService');
+      throw Exception('Error al eliminar cliente en el servidor: $e');
+    }
+  }
+
   Future<DBClient?> updateClientBalance(int clientId, double newBalance) async {
     if (_inMemoryOnly) {
       final index = _clients.indexWhere((c) => c.id == clientId);
