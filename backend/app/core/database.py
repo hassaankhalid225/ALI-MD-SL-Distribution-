@@ -64,6 +64,10 @@ def ensure_postgres_database(db_url: str) -> str:
             return db_url
 
 effective_db_url = ensure_postgres_database(settings.DATABASE_URL)
+if effective_db_url.startswith("postgres://"):
+    effective_db_url = effective_db_url.replace("postgres://", "postgresql+psycopg2://", 1)
+elif effective_db_url.startswith("postgresql://") and not effective_db_url.startswith("postgresql+"):
+    effective_db_url = effective_db_url.replace("postgresql://", "postgresql+psycopg2://", 1)
 
 connect_args = {}
 engine_kwargs = {"pool_pre_ping": True}

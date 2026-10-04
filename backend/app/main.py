@@ -40,21 +40,33 @@ def init_database():
                 command.upgrade(alembic_cfg, "head")
 
             # Drop unique constraint on clients phone_number to allow multi-shop customers with same phone
-            with engine.connect() as conn:
+            for stmt in [
+                "DROP INDEX IF EXISTS ix_clients_phone_number",
+                "ALTER TABLE clients DROP CONSTRAINT IF EXISTS clients_phone_number_key",
+                "CREATE INDEX IF NOT EXISTS ix_clients_phone_number ON clients (phone_number)",
+                "ALTER TABLE clients ALTER COLUMN phone_number DROP NOT NULL",
+            ]:
                 try:
-                    conn.execute(text("DROP INDEX IF EXISTS ix_clients_phone_number; ALTER TABLE clients DROP CONSTRAINT IF EXISTS clients_phone_number_key; CREATE INDEX IF NOT EXISTS ix_clients_phone_number ON clients (phone_number); ALTER TABLE clients ALTER COLUMN phone_number DROP NOT NULL;"))
-                    conn.commit()
+                    with engine.connect() as conn:
+                        conn.execute(text(stmt))
+                        conn.commit()
                 except Exception as ex:
-                    print(f"Index migration note: {ex}", flush=True)
+                    print(f"Index migration note ({stmt}): {ex}", flush=True)
 
             print("Database initialization and schema validation completed successfully.", flush=True)
         else:
             Base.metadata.create_all(bind=engine)
-            with engine.connect() as conn:
+            for stmt in [
+                "DROP INDEX IF EXISTS ix_clients_phone_number",
+                "ALTER TABLE clients DROP CONSTRAINT IF EXISTS clients_phone_number_key",
+                "CREATE INDEX IF NOT EXISTS ix_clients_phone_number ON clients (phone_number)",
+                "ALTER TABLE clients ALTER COLUMN phone_number DROP NOT NULL",
+            ]:
                 try:
-                    conn.execute(text("DROP INDEX IF EXISTS ix_clients_phone_number; ALTER TABLE clients DROP CONSTRAINT IF EXISTS clients_phone_number_key; CREATE INDEX IF NOT EXISTS ix_clients_phone_number ON clients (phone_number); ALTER TABLE clients ALTER COLUMN phone_number DROP NOT NULL;"))
-                    conn.commit()
-                except Exception as ex:
+                    with engine.connect() as conn:
+                        conn.execute(text(stmt))
+                        conn.commit()
+                except Exception:
                     pass
             print("Database tables initialized via SQLAlchemy Base metadata.", flush=True)
     except Exception as e:
