@@ -30,7 +30,8 @@ class AppColors {
   // --- SPANISH POS BRAND TOKENS (From reference system photo) ---
   static const Color brandYellow = Color(0xFFF6CA38); // Spanish POS yellow ticket background
   static const Color brandYellowBorder = Color(0xFFD97706);
-  static const Color brandYellowLight = Color(0xFFFEF3C7);
+  static const Color brandYellowLight = Color(0xFFFEF9C3); // Soft 30% light yellow
+  static const Color brandYellowTicket = Color(0xFFFEF9C3); // 30% light ticket background
   static const Color posCategoryPeach = Color(0xFFFFEDD5); // Warm peach/cream category tile
   static const Color posCategoryPeachBorder = Color(0xFFFDBA74);
   static const Color posTotalBarDark = Color(0xFF0F172A); // Dark total bar strip

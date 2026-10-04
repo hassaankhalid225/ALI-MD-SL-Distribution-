@@ -8,7 +8,7 @@ class Client(Base):
 
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     name = Column(String(255), nullable=False, index=True)
-    phone_number = Column(String(50), nullable=False, unique=True, index=True)
+    phone_number = Column(String(50), nullable=True, default="", index=True)
     street_name = Column(String(255), nullable=False, default="")
     street_number = Column(String(50), nullable=False, default="")
     postal_code = Column(String(50), nullable=False, default="")

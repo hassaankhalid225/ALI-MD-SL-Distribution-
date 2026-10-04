@@ -318,11 +318,6 @@ class LocalDatabaseService {
     double balance = 0.0,
     String? notes,
   }) async {
-    final cleanPhone = phoneNumber.trim();
-    if (cleanPhone.isNotEmpty && _clients.any((c) => c.phoneNumber.trim() == cleanPhone)) {
-      throw Exception('Phone number $cleanPhone is already registered to another customer.');
-    }
-
     if (_inMemoryOnly) {
       final newId = _clients.isEmpty ? 1 : (_clients.map((c) => c.id).reduce((a, b) => a > b ? a : b) + 1);
       final fallback = DBClient(
@@ -368,11 +363,6 @@ class LocalDatabaseService {
   }
 
   Future<DBClient> updateClient(DBClient client) async {
-    final cleanPhone = client.phoneNumber.trim();
-    if (cleanPhone.isNotEmpty && _clients.any((c) => c.id != client.id && c.phoneNumber.trim() == cleanPhone)) {
-      throw Exception('Phone number $cleanPhone is already registered to another customer');
-    }
-
     if (_inMemoryOnly) {
       final index = _clients.indexWhere((c) => c.id == client.id);
       if (index != -1) {

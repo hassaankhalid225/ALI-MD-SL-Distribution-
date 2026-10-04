@@ -38,9 +38,24 @@ def init_database():
                 command.stamp(alembic_cfg, "head")
             else:
                 command.upgrade(alembic_cfg, "head")
+
+            # Drop unique constraint on clients phone_number to allow multi-shop customers with same phone
+            with engine.connect() as conn:
+                try:
+                    conn.execute(text("DROP INDEX IF EXISTS ix_clients_phone_number; ALTER TABLE clients DROP CONSTRAINT IF EXISTS clients_phone_number_key; CREATE INDEX IF NOT EXISTS ix_clients_phone_number ON clients (phone_number); ALTER TABLE clients ALTER COLUMN phone_number DROP NOT NULL;"))
+                    conn.commit()
+                except Exception as ex:
+                    print(f"Index migration note: {ex}", flush=True)
+
             print("Database initialization and schema validation completed successfully.", flush=True)
         else:
             Base.metadata.create_all(bind=engine)
+            with engine.connect() as conn:
+                try:
+                    conn.execute(text("DROP INDEX IF EXISTS ix_clients_phone_number; ALTER TABLE clients DROP CONSTRAINT IF EXISTS clients_phone_number_key; CREATE INDEX IF NOT EXISTS ix_clients_phone_number ON clients (phone_number); ALTER TABLE clients ALTER COLUMN phone_number DROP NOT NULL;"))
+                    conn.commit()
+                except Exception as ex:
+                    pass
             print("Database tables initialized via SQLAlchemy Base metadata.", flush=True)
     except Exception as e:
         print(f"Database migration notice: {e}", flush=True)

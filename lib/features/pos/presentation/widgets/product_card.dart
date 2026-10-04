@@ -89,7 +89,9 @@ class _ProductCardState extends ConsumerState<ProductCard> with SingleTickerProv
           duration: const Duration(milliseconds: 120),
           curve: Curves.easeInOut,
           child: Material(
-            color: cardBg,
+            color: inCartQty > 0
+                ? (isDark ? const Color(0xFF26200A) : const Color(0xFFFEF9C3).withValues(alpha: 0.45))
+                : cardBg,
             borderRadius: AppRadiiShadows.borderRadiusMd,
             elevation: _isHovered ? 2 : 0,
             child: InkWell(
@@ -101,7 +103,7 @@ class _ProductCardState extends ConsumerState<ProductCard> with SingleTickerProv
                   borderRadius: AppRadiiShadows.borderRadiusMd,
                   border: Border.all(
                     color: inCartQty > 0
-                        ? (isDark ? Colors.amber : const Color(0xFFF59E0B))
+                        ? (isDark ? Colors.amber.withValues(alpha: 0.45) : const Color(0xFFF59E0B).withValues(alpha: 0.45))
                         : border,
                     width: inCartQty > 0 ? 1.4 : 1.0,
                   ),

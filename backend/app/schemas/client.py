@@ -4,7 +4,7 @@ from datetime import datetime
 
 class ClientBase(BaseModel):
     name: str
-    phone_number: str
+    phone_number: str = ""
     street_name: str = ""
     street_number: str = ""
     postal_code: str = ""

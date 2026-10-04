@@ -54,11 +54,12 @@ class CartItemRow extends ConsumerWidget {
     dynamic settings,
     bool isSelected,
   ) {
+    final isDark = context.isDarkMode;
     final currency = settings.currencySymbol;
     return InkWell(
       onTap: () => posNotifier.selectCartItem(item.product.id),
       child: Container(
-        color: isSelected ? const Color(0xFFFFF9DB) : Colors.transparent,
+        color: isSelected ? (isDark ? const Color(0xFF27272A) : const Color(0xFFFEF08A)) : Colors.transparent,
         padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 8),
         child: Row(
           children: [
@@ -216,10 +217,11 @@ class CartItemRow extends ConsumerWidget {
       ),
     );
 
+    final isDark = context.isDarkMode;
     final isEven = index % 2 == 0;
     final rowBg = isSelected
-        ? const Color(0xFFFFF9DB)
-        : (isEven ? Colors.transparent : const Color(0xFFF1C332).withValues(alpha: 0.25));
+        ? (isDark ? const Color(0xFF27272A) : const Color(0xFFFEF08A))
+        : (isEven ? Colors.transparent : (isDark ? Colors.white.withValues(alpha: 0.03) : const Color(0xFFFDE68A).withValues(alpha: 0.25)));
 
     Widget rowContent = Container(
       color: rowBg,

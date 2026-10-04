@@ -135,7 +135,7 @@ class CartPanel extends ConsumerWidget {
           );
 
           Widget cartItemsView = Container(
-            color: const Color(0xFFF6CA38), // Classic Spanish POS yellow ticket background
+            color: isDark ? const Color(0xFF18181B) : const Color(0xFFFEF9C3), // Soft 30% light yellow ticket background
             child: posState.cartItems.isEmpty
                 ? Center(
                     child: Padding(
@@ -143,23 +143,23 @@ class CartPanel extends ConsumerWidget {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.receipt_long, size: 40, color: const Color(0xFF78350F).withValues(alpha: 0.6)),
+                          Icon(Icons.receipt_long, size: 40, color: (isDark ? Colors.amber : const Color(0xFFD97706)).withValues(alpha: 0.5)),
                           const SizedBox(height: 8),
                           Text(
                             ref.tr('cart_empty_title'),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF78350F),
+                              color: isDark ? Colors.white : const Color(0xFF92400E),
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             ref.tr('cart_empty_msg'),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF92400E),
+                              color: isDark ? AppColors.darkTextMuted : const Color(0xFFB45309),
                             ),
                             textAlign: TextAlign.center,
                           ),
@@ -170,10 +170,10 @@ class CartPanel extends ConsumerWidget {
                 : ListView.separated(
                     padding: EdgeInsets.zero,
                     itemCount: posState.cartItems.length,
-                    separatorBuilder: (_, __) => const Divider(
+                    separatorBuilder: (_, __) => Divider(
                       height: 1,
                       thickness: 0.5,
-                      color: Color(0xFFE5B836),
+                      color: isDark ? AppColors.darkBorder : const Color(0xFFFDE68A),
                     ),
                     itemBuilder: (context, index) {
                       return CartItemRow(

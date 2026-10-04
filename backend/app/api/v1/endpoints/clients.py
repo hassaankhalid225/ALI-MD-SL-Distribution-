@@ -31,17 +31,10 @@ def read_client(client_id: int, db: Session = Depends(get_db)):
 
 @router.post("/", response_model=ClientResponse, status_code=status.HTTP_201_CREATED)
 def create_client(client_in: ClientCreate, db: Session = Depends(get_db)):
-    existing = crud_client.get_client_by_phone(db, phone_number=client_in.phone_number)
-    if existing:
-        raise HTTPException(status_code=400, detail=f"A client with phone number '{client_in.phone_number}' already exists.")
     return crud_client.create_client(db, client_in=client_in)
 
 @router.put("/{client_id}", response_model=ClientResponse)
 def update_client(client_id: int, client_in: ClientUpdate, db: Session = Depends(get_db)):
-    if client_in.phone_number:
-        existing = crud_client.get_client_by_phone(db, phone_number=client_in.phone_number)
-        if existing and existing.id != client_id:
-            raise HTTPException(status_code=400, detail=f"A client with phone number '{client_in.phone_number}' already exists.")
     client = crud_client.update_client(db, client_id=client_id, client_in=client_in)
     if not client:
         raise HTTPException(status_code=404, detail=f"Client with ID {client_id} not found.")

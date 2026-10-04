@@ -104,12 +104,12 @@ class _RegisterClientDialogState extends ConsumerState<RegisterClientDialog> {
       _nameError = 'Customer name is required';
       hasError = true;
     }
-    if (phone.isEmpty) {
-      _phoneError = 'Phone number is required';
-      hasError = true;
-    }
-    if (street.isEmpty || streetNum.isEmpty || postal.isEmpty || city.isEmpty || province.isEmpty) {
-      _addressError = 'Street, number, postal code, city, and province are required for delivery';
+    // Phone number is optional per user request (multi-shop owners or walk-ins)
+
+    // Street number is optional; if address details are entered, require street name
+    final hasAddressDetails = street.isNotEmpty || postal.isNotEmpty || city.isNotEmpty || province.isNotEmpty;
+    if (hasAddressDetails && street.isEmpty) {
+      _addressError = 'Street name is required';
       hasError = true;
     }
 
@@ -203,18 +203,18 @@ class _RegisterClientDialogState extends ConsumerState<RegisterClientDialog> {
             ),
             const SizedBox(height: 12),
             AppTextField(
-              label: 'Phone Number *',
+              label: 'Phone Number',
               hintText: 'e.g. 632192245',
               controller: _phoneController,
               errorText: _phoneError,
               keyboardType: TextInputType.phone,
             ),
             const SizedBox(height: 12),
-            Text('Delivery Address *', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Colors.grey[600])),
+            Text('Delivery Address', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Colors.grey[600])),
             if (_addressError != null)
               Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(_addressError!, style: const TextStyle(fontSize: 11, color: Colors.red)),
+                 padding: const EdgeInsets.only(top: 4),
+                 child: Text(_addressError!, style: const TextStyle(fontSize: 11, color: Colors.red)),
               ),
             const SizedBox(height: 6),
             Row(
@@ -222,7 +222,7 @@ class _RegisterClientDialogState extends ConsumerState<RegisterClientDialog> {
                 Expanded(
                   flex: 2,
                   child: AppTextField(
-                    label: 'Street Name *',
+                    label: 'Street Name',
                     hintText: 'e.g. Main Street',
                     controller: _streetNameController,
                   ),
@@ -251,7 +251,7 @@ class _RegisterClientDialogState extends ConsumerState<RegisterClientDialog> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: AppTextField(
-                    label: 'City *',
+                    label: 'City',
                     hintText: 'Madrid',
                     controller: _cityController,
                   ),
