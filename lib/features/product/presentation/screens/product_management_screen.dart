@@ -17,12 +17,42 @@ import '../../data/models/product_model.dart';
 import '../controllers/category_controller.dart';
 import '../controllers/product_controller.dart';
 
-class ProductManagementScreen extends ConsumerWidget {
+class ProductManagementScreen extends ConsumerStatefulWidget {
   const ProductManagementScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ProductManagementScreen> createState() => _ProductManagementScreenState();
+}
+
+class _ProductManagementScreenState extends ConsumerState<ProductManagementScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+  int? _selectedCategoryId;
+  String _stockFilter = 'ALL'; // 'ALL', 'IN_STOCK', 'LOW_NEGATIVE'
+  String _selectedCompany = 'ALL';
+  String _sortBy = 'NAME_ASC'; // 'NAME_ASC', 'NAME_DESC', 'PRICE_ASC', 'PRICE_DESC', 'STOCK_DESC', 'STOCK_ASC'
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _clearFilters() {
+    setState(() {
+      _searchController.clear();
+      _searchQuery = '';
+      _selectedCategoryId = null;
+      _stockFilter = 'ALL';
+      _selectedCompany = 'ALL';
+      _sortBy = 'NAME_ASC';
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final products = ref.watch(productCatalogProvider);
+    final categories = ref.watch(categoryListProvider);
     final settings = ref.watch(settingsProvider);
     final isDark = context.isDarkMode;
     final screenWidth = context.screenWidth;
@@ -31,6 +61,84 @@ class ProductManagementScreen extends ConsumerWidget {
     final border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
     final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
     final textMuted = isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted;
+
+    // Unique non-empty companies
+    final companies = <String>{};
+    for (final p in products) {
+      final comp = p.company?.trim() ?? '';
+      if (comp.isNotEmpty) {
+        companies.add(comp);
+      }
+    }
+    final sortedCompanies = companies.toList()..sort();
+
+    // Counts
+    final inStockCount = products.where((p) => p.quantity > 0).length;
+    final lowStockCount = products.where((p) => p.quantity <= 0).length;
+
+    // Filter products
+    final filteredProducts = products.where((prod) {
+      // 1. Search Query
+      if (_searchQuery.isNotEmpty) {
+        final q = _searchQuery.toLowerCase();
+        final nameMatch = prod.name.toLowerCase().contains(q);
+        final skuMatch = (prod.sku ?? '').toLowerCase().contains(q);
+        final compMatch = (prod.company ?? '').toLowerCase().contains(q);
+        final catMatch = (prod.category?.name ?? '').toLowerCase().contains(q);
+        if (!nameMatch && !skuMatch && !compMatch && !catMatch) {
+          return false;
+        }
+      }
+
+      // 2. Category Filter
+      if (_selectedCategoryId != null) {
+        if (prod.category?.id != _selectedCategoryId) {
+          return false;
+        }
+      }
+
+      // 3. Stock Filter
+      if (_stockFilter == 'IN_STOCK' && prod.quantity <= 0) {
+        return false;
+      } else if (_stockFilter == 'LOW_NEGATIVE' && prod.quantity > 0) {
+        return false;
+      }
+
+      // 4. Company Filter
+      if (_selectedCompany != 'ALL' && (prod.company?.trim().toLowerCase() ?? '') != _selectedCompany.toLowerCase()) {
+        return false;
+      }
+
+      return true;
+    }).toList();
+
+    // Sort products
+    switch (_sortBy) {
+      case 'NAME_ASC':
+        filteredProducts.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+        break;
+      case 'NAME_DESC':
+        filteredProducts.sort((a, b) => b.name.toLowerCase().compareTo(a.name.toLowerCase()));
+        break;
+      case 'PRICE_ASC':
+        filteredProducts.sort((a, b) => a.price.compareTo(b.price));
+        break;
+      case 'PRICE_DESC':
+        filteredProducts.sort((a, b) => b.price.compareTo(a.price));
+        break;
+      case 'STOCK_ASC':
+        filteredProducts.sort((a, b) => a.quantity.compareTo(b.quantity));
+        break;
+      case 'STOCK_DESC':
+        filteredProducts.sort((a, b) => b.quantity.compareTo(a.quantity));
+        break;
+    }
+
+    final hasActiveFilters = _searchQuery.isNotEmpty ||
+        _selectedCategoryId != null ||
+        _stockFilter != 'ALL' ||
+        _selectedCompany != 'ALL' ||
+        _sortBy != 'NAME_ASC';
 
     return Scaffold(
       body: Padding(
@@ -52,7 +160,7 @@ class ProductManagementScreen extends ConsumerWidget {
                       label: 'Add Product',
                       icon: const Icon(Icons.add, size: 16),
                       fullWidth: true,
-                      onPressed: () => _showProductDialog(context, ref),
+                      onPressed: () => _showProductDialog(context),
                     ),
                   ),
                 ],
@@ -76,35 +184,49 @@ class ProductManagementScreen extends ConsumerWidget {
                       AppButton.primary(
                         label: 'Add Product',
                         icon: const Icon(Icons.add, size: 16),
-                        onPressed: () => _showProductDialog(context, ref),
+                        onPressed: () => _showProductDialog(context),
                       ),
                     ],
                   ),
                 ],
               ),
             ],
-            // Top Metric Bar matching the Spanish POS info strip
+            const SizedBox(height: 14),
+
+            // Top Metric Bar matching the Spanish POS info strip (Interactive)
             Wrap(
               spacing: 10,
               runSpacing: 8,
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFEF3C7),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFF6CA38), width: 1.0),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.inventory_2_outlined, size: 16, color: Color(0xFF92400E)),
-                      const SizedBox(width: 6),
-                      Text(
-                        'Total Products: ${products.length}',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF92400E)),
+                InkWell(
+                  onTap: () {
+                    setState(() {
+                      _stockFilter = 'ALL';
+                      _selectedCategoryId = null;
+                    });
+                  },
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEF3C7),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: _stockFilter == 'ALL' && _selectedCategoryId == null ? const Color(0xFFB45309) : const Color(0xFFF6CA38),
+                        width: _stockFilter == 'ALL' && _selectedCategoryId == null ? 2.0 : 1.0,
                       ),
-                    ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.inventory_2_outlined, size: 16, color: Color(0xFF92400E)),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Total Products: ${products.length}',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF92400E)),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 Container(
@@ -120,53 +242,245 @@ class ProductManagementScreen extends ConsumerWidget {
                       const Icon(Icons.label_outlined, size: 16, color: Color(0xFF9A3412)),
                       const SizedBox(width: 6),
                       Text(
-                        'Categories: ${ref.watch(categoryListProvider).length}',
+                        'Categories: ${categories.length}',
                         style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF9A3412)),
                       ),
                     ],
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0F172A),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.check_circle_outline, size: 16, color: Color(0xFF4ADE80)),
-                      const SizedBox(width: 6),
-                      Text(
-                        'In Stock: ${products.where((p) => p.quantity > 0).length}',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
+                InkWell(
+                  onTap: () {
+                    setState(() {
+                      _stockFilter = _stockFilter == 'IN_STOCK' ? 'ALL' : 'IN_STOCK';
+                    });
+                  },
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0F172A),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: _stockFilter == 'IN_STOCK' ? const Color(0xFF4ADE80) : Colors.transparent,
+                        width: _stockFilter == 'IN_STOCK' ? 2.0 : 0.0,
                       ),
-                    ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.check_circle_outline, size: 16, color: Color(0xFF4ADE80)),
+                        const SizedBox(width: 6),
+                        Text(
+                          'In Stock: $inStockCount',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFEE2E2),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFFCA5A5), width: 1.0),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.warning_amber_rounded, size: 16, color: Color(0xFF991B1B)),
-                      const SizedBox(width: 6),
-                      Text(
-                        'Negative / Low: ${products.where((p) => p.quantity <= 0).length}',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF991B1B)),
+                InkWell(
+                  onTap: () {
+                    setState(() {
+                      _stockFilter = _stockFilter == 'LOW_NEGATIVE' ? 'ALL' : 'LOW_NEGATIVE';
+                    });
+                  },
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEE2E2),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: _stockFilter == 'LOW_NEGATIVE' ? const Color(0xFFDC2626) : const Color(0xFFFCA5A5),
+                        width: _stockFilter == 'LOW_NEGATIVE' ? 2.0 : 1.0,
                       ),
-                    ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.warning_amber_rounded, size: 16, color: Color(0xFF991B1B)),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Negative / Low: $lowStockCount',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF991B1B)),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 14),
-            Divider(height: 1, color: border),
+
+            // Search and Filter Controls Toolbar
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: isDark ? AppColors.darkCard : const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: border),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (isMobile) ...[
+                    // Search Input (Mobile)
+                    _buildSearchField(isDark, border, textPrimary, textMuted),
+                    const SizedBox(height: 10),
+                    // Stock & Dropdowns row
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          _buildFilterChip(
+                            label: 'All Stock',
+                            isSelected: _stockFilter == 'ALL',
+                            onTap: () => setState(() => _stockFilter = 'ALL'),
+                            context: context,
+                          ),
+                          const SizedBox(width: 6),
+                          _buildFilterChip(
+                            label: 'In Stock ($inStockCount)',
+                            isSelected: _stockFilter == 'IN_STOCK',
+                            onTap: () => setState(() => _stockFilter = _stockFilter == 'IN_STOCK' ? 'ALL' : 'IN_STOCK'),
+                            activeColor: const Color(0xFF166534),
+                            activeBgColor: const Color(0xFFDCFCE7),
+                            activeBorderColor: const Color(0xFF166534),
+                            context: context,
+                          ),
+                          const SizedBox(width: 6),
+                          _buildFilterChip(
+                            label: 'Low / Negative ($lowStockCount)',
+                            isSelected: _stockFilter == 'LOW_NEGATIVE',
+                            onTap: () => setState(() => _stockFilter = _stockFilter == 'LOW_NEGATIVE' ? 'ALL' : 'LOW_NEGATIVE'),
+                            activeColor: const Color(0xFF991B1B),
+                            activeBgColor: const Color(0xFFFEE2E2),
+                            activeBorderColor: const Color(0xFFDC2626),
+                            context: context,
+                          ),
+                          if (sortedCompanies.isNotEmpty) ...[
+                            const SizedBox(width: 8),
+                            _buildCompanyDropdown(sortedCompanies, isDark, border, textPrimary, textMuted),
+                          ],
+                          const SizedBox(width: 8),
+                          _buildSortDropdown(isDark, border, textPrimary, textMuted),
+                          if (hasActiveFilters) ...[
+                            const SizedBox(width: 8),
+                            _buildClearButton(),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ] else ...[
+                    // Desktop Filter Toolbar
+                    Row(
+                      children: [
+                        // Search Field
+                        Expanded(
+                          flex: 3,
+                          child: _buildSearchField(isDark, border, textPrimary, textMuted),
+                        ),
+                        const SizedBox(width: 10),
+                        // Stock Status Filter Chips
+                        _buildFilterChip(
+                          label: 'All (${products.length})',
+                          isSelected: _stockFilter == 'ALL',
+                          onTap: () => setState(() => _stockFilter = 'ALL'),
+                          context: context,
+                        ),
+                        const SizedBox(width: 6),
+                        _buildFilterChip(
+                          label: 'In Stock ($inStockCount)',
+                          isSelected: _stockFilter == 'IN_STOCK',
+                          onTap: () => setState(() => _stockFilter = _stockFilter == 'IN_STOCK' ? 'ALL' : 'IN_STOCK'),
+                          activeColor: const Color(0xFF166534),
+                          activeBgColor: const Color(0xFFDCFCE7),
+                          activeBorderColor: const Color(0xFF166534),
+                          context: context,
+                        ),
+                        const SizedBox(width: 6),
+                        _buildFilterChip(
+                          label: 'Low / Negative ($lowStockCount)',
+                          isSelected: _stockFilter == 'LOW_NEGATIVE',
+                          onTap: () => setState(() => _stockFilter = _stockFilter == 'LOW_NEGATIVE' ? 'ALL' : 'LOW_NEGATIVE'),
+                          activeColor: const Color(0xFF991B1B),
+                          activeBgColor: const Color(0xFFFEE2E2),
+                          activeBorderColor: const Color(0xFFDC2626),
+                          context: context,
+                        ),
+                        if (sortedCompanies.isNotEmpty) ...[
+                          const SizedBox(width: 8),
+                          _buildCompanyDropdown(sortedCompanies, isDark, border, textPrimary, textMuted),
+                        ],
+                        const SizedBox(width: 8),
+                        _buildSortDropdown(isDark, border, textPrimary, textMuted),
+                        if (hasActiveFilters) ...[
+                          const SizedBox(width: 8),
+                          _buildClearButton(),
+                        ],
+                      ],
+                    ),
+                  ],
+
+                  // Category Filter Chips Strip (Horizontal Scrollable)
+                  if (categories.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Icon(Icons.label_outlined, size: 14, color: textMuted),
+                        const SizedBox(width: 6),
+                        Text('Category: ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: textMuted)),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                _buildCategoryChip(
+                                  label: 'All Categories',
+                                  isSelected: _selectedCategoryId == null,
+                                  onTap: () => setState(() => _selectedCategoryId = null),
+                                  context: context,
+                                ),
+                                ...categories.map((cat) {
+                                  final catProductCount = products.where((p) => p.category?.id == cat.id).length;
+                                  return Padding(
+                                    padding: const EdgeInsets.only(left: 6),
+                                    child: _buildCategoryChip(
+                                      label: '${cat.name} ($catProductCount)',
+                                      isSelected: _selectedCategoryId == cat.id,
+                                      onTap: () => setState(() {
+                                        _selectedCategoryId = _selectedCategoryId == cat.id ? null : cat.id;
+                                      }),
+                                      context: context,
+                                    ),
+                                  );
+                                }),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+
+                  // Counter summary
+                  if (hasActiveFilters || filteredProducts.length != products.length) ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Icon(Icons.filter_list, size: 14, color: textMuted),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Showing ${filteredProducts.length} of ${products.length} products',
+                          style: TextStyle(fontSize: 12, color: textMuted, fontWeight: FontWeight.w500),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
             const SizedBox(height: 14),
 
             Expanded(
@@ -175,12 +489,44 @@ class ProductManagementScreen extends ConsumerWidget {
                       title: 'No products in catalog',
                       message: 'Click "Add Product" above to create your first catalog product.',
                     )
-                  : isMobile
-                      ? ListView.separated(
-                          itemCount: products.length,
+                  : filteredProducts.isEmpty
+                      ? Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: isDark ? AppColors.darkCard : const Color(0xFFF1F5F9),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(Icons.search_off_outlined, size: 36, color: Color(0xFF94A3B8)),
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                'No products found',
+                                style: AppTypography.heading(textPrimary).copyWith(fontSize: 16),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'No products match your search query or selected filters.',
+                                style: AppTypography.caption(textMuted),
+                              ),
+                              const SizedBox(height: 12),
+                              AppButton.outline(
+                                label: 'Clear Filters',
+                                icon: const Icon(Icons.filter_alt_off, size: 16),
+                                onPressed: _clearFilters,
+                              ),
+                            ],
+                          ),
+                        )
+                      : isMobile
+                          ? ListView.separated(
+                              itemCount: filteredProducts.length,
                           separatorBuilder: (_, __) => const SizedBox(height: 8),
                           itemBuilder: (context, index) {
-                    final prod = products[index];
+                    final prod = filteredProducts[index];
                     return Container(
                       decoration: BoxDecoration(
                         color: isDark ? AppColors.darkCard : Colors.white,
@@ -275,11 +621,11 @@ class ProductManagementScreen extends ConsumerWidget {
                                     const SizedBox(width: 4),
                                     IconButton(
                                       icon: const Icon(Icons.edit_outlined, size: 16),
-                                      onPressed: () => _showProductDialog(context, ref, product: prod),
+                                      onPressed: () => _showProductDialog(context, product: prod),
                                     ),
                                     IconButton(
                                       icon: const Icon(Icons.delete_outline, size: 16, color: AppColors.destructive),
-                                      onPressed: () => _confirmDelete(context, ref, prod),
+                                      onPressed: () => _confirmDelete(context, prod),
                                     ),
                                   ],
                                 ),
@@ -317,7 +663,7 @@ class ProductManagementScreen extends ConsumerWidget {
                                 DataColumn(label: Text('Stock')),
                                 DataColumn(label: Text('Actions')),
                               ],
-                              rows: products.asMap().entries.map((entry) {
+                              rows: filteredProducts.asMap().entries.map((entry) {
                                 final idx = entry.key + 1;
                                 final prod = entry.value;
                                 return DataRow(
@@ -392,11 +738,11 @@ class ProductManagementScreen extends ConsumerWidget {
                                         children: [
                                           IconButton(
                                             icon: const Icon(Icons.edit_outlined, size: 16),
-                                            onPressed: () => _showProductDialog(context, ref, product: prod),
+                                            onPressed: () => _showProductDialog(context, product: prod),
                                           ),
                                           IconButton(
                                             icon: const Icon(Icons.delete_outline, size: 16, color: AppColors.destructive),
-                                            onPressed: () => _confirmDelete(context, ref, prod),
+                                            onPressed: () => _confirmDelete(context, prod),
                                           ),
                                         ],
                                       ),
@@ -414,7 +760,222 @@ class ProductManagementScreen extends ConsumerWidget {
     );
   }
 
-  void _showProductDialog(BuildContext context, WidgetRef ref, {DBProduct? product}) {
+  Widget _buildSearchField(bool isDark, Color border, Color textPrimary, Color textMuted) {
+    return Container(
+      height: 38,
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkCard : Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: border),
+      ),
+      child: TextField(
+        controller: _searchController,
+        onChanged: (val) => setState(() => _searchQuery = val.trim()),
+        style: TextStyle(fontSize: 13, color: textPrimary),
+        decoration: InputDecoration(
+          hintText: 'Search products by name, SKU, company, category...',
+          hintStyle: TextStyle(fontSize: 12.5, color: textMuted),
+          prefixIcon: Icon(Icons.search, size: 18, color: textMuted),
+          suffixIcon: _searchQuery.isNotEmpty
+              ? IconButton(
+                  icon: const Icon(Icons.clear, size: 16),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                  onPressed: () {
+                    _searchController.clear();
+                    setState(() => _searchQuery = '');
+                  },
+                )
+              : null,
+          border: InputBorder.none,
+          isDense: true,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFilterChip({
+    required String label,
+    required bool isSelected,
+    required VoidCallback onTap,
+    required BuildContext context,
+    Color? activeColor,
+    Color? activeBgColor,
+    Color? activeBorderColor,
+  }) {
+    final isDark = context.isDarkMode;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        height: 38,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: isSelected
+              ? (activeBgColor ?? const Color(0xFFFEF3C7))
+              : (isDark ? AppColors.darkCard : Colors.white),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: isSelected
+                ? (activeBorderColor ?? const Color(0xFFF6CA38))
+                : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
+            width: isSelected ? 1.5 : 1.0,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+            color: isSelected
+                ? (activeColor ?? const Color(0xFF92400E))
+                : (isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCategoryChip({
+    required String label,
+    required bool isSelected,
+    required VoidCallback onTap,
+    required BuildContext context,
+  }) {
+    final isDark = context.isDarkMode;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(6),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? const Color(0xFFFFEDD5)
+              : (isDark ? AppColors.darkCard : const Color(0xFFF1F5F9)),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(
+            color: isSelected ? const Color(0xFFFDBA74) : (isDark ? AppColors.darkBorder : const Color(0xFFE2E8F0)),
+            width: isSelected ? 1.5 : 1.0,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+            color: isSelected
+                ? const Color(0xFF9A3412)
+                : (isDark ? AppColors.darkTextPrimary : const Color(0xFF475569)),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCompanyDropdown(List<String> companies, bool isDark, Color border, Color textPrimary, Color textMuted) {
+    return Container(
+      height: 38,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkCard : Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: _selectedCompany != 'ALL' ? const Color(0xFFF6CA38) : border,
+          width: _selectedCompany != 'ALL' ? 1.5 : 1.0,
+        ),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: _selectedCompany,
+          isDense: true,
+          icon: Icon(Icons.business_outlined, size: 16, color: _selectedCompany != 'ALL' ? const Color(0xFF92400E) : textMuted),
+          style: TextStyle(
+            fontSize: 12,
+            color: _selectedCompany != 'ALL' ? const Color(0xFF92400E) : textPrimary,
+            fontWeight: _selectedCompany != 'ALL' ? FontWeight.bold : FontWeight.w500,
+          ),
+          dropdownColor: isDark ? AppColors.darkCard : Colors.white,
+          items: [
+            const DropdownMenuItem(value: 'ALL', child: Text('All Companies')),
+            ...companies.map((c) => DropdownMenuItem(value: c, child: Text(c))),
+          ],
+          onChanged: (val) {
+            if (val != null) setState(() => _selectedCompany = val);
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSortDropdown(bool isDark, Color border, Color textPrimary, Color textMuted) {
+    return Container(
+      height: 38,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkCard : Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: _sortBy != 'NAME_ASC' ? const Color(0xFFF6CA38) : border,
+          width: _sortBy != 'NAME_ASC' ? 1.5 : 1.0,
+        ),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: _sortBy,
+          isDense: true,
+          icon: Icon(Icons.sort, size: 16, color: _sortBy != 'NAME_ASC' ? const Color(0xFF92400E) : textMuted),
+          style: TextStyle(
+            fontSize: 12,
+            color: _sortBy != 'NAME_ASC' ? const Color(0xFF92400E) : textPrimary,
+            fontWeight: _sortBy != 'NAME_ASC' ? FontWeight.bold : FontWeight.w500,
+          ),
+          dropdownColor: isDark ? AppColors.darkCard : Colors.white,
+          items: const [
+            DropdownMenuItem(value: 'NAME_ASC', child: Text('Sort: Name (A-Z)')),
+            DropdownMenuItem(value: 'NAME_DESC', child: Text('Sort: Name (Z-A)')),
+            DropdownMenuItem(value: 'PRICE_ASC', child: Text('Sort: Price (Low → High)')),
+            DropdownMenuItem(value: 'PRICE_DESC', child: Text('Sort: Price (High → Low)')),
+            DropdownMenuItem(value: 'STOCK_DESC', child: Text('Sort: Stock (High → Low)')),
+            DropdownMenuItem(value: 'STOCK_ASC', child: Text('Sort: Stock (Low → High)')),
+          ],
+          onChanged: (val) {
+            if (val != null) setState(() => _sortBy = val);
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildClearButton() {
+    return InkWell(
+      onTap: _clearFilters,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        height: 38,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFEE2E2),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: const Color(0xFFFCA5A5)),
+        ),
+        child: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.filter_alt_off_outlined, size: 14, color: Color(0xFFDC2626)),
+            SizedBox(width: 4),
+            Text(
+              'Clear',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFDC2626)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showProductDialog(BuildContext context, {DBProduct? product}) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -423,7 +984,7 @@ class ProductManagementScreen extends ConsumerWidget {
     );
   }
 
-  void _confirmDelete(BuildContext context, WidgetRef ref, DBProduct product) {
+  void _confirmDelete(BuildContext context, DBProduct product) {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
