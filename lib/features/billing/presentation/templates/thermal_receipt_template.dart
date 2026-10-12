@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import '../../../../core/utils/currency_formatter.dart';
@@ -13,10 +14,21 @@ class ThermalReceiptTemplate {
     AppSettings settings, [
     double? fontSize,
     bool? showDisclaimer,
+    bool? showLogo,
   ]) async {
     final pdf = pw.Document();
     final base = fontSize ?? settings.invoiceFontSize;
     final displayDisclaimer = showDisclaimer ?? settings.showInvoiceDisclaimer;
+    final displayLogo = showLogo ?? settings.showInvoiceLogo;
+
+    pw.MemoryImage? logo;
+    if (displayLogo) {
+      try {
+        final data = await rootBundle.load('assets/logo/image.png');
+        final bytes = data.buffer.asUint8List();
+        logo = pw.MemoryImage(bytes);
+      } catch (_) {}
+    }
 
     const roll80 = PdfPageFormat(
       80 * PdfPageFormat.mm,
@@ -34,6 +46,10 @@ class ThermalReceiptTemplate {
             crossAxisAlignment: pw.CrossAxisAlignment.center,
             children: [
               // Header
+              if (logo != null) ...[
+                pw.Image(logo, height: 40),
+                pw.SizedBox(height: 3),
+              ],
               pw.Text(
                 settings.shopName,
                 style: pw.TextStyle(fontSize: base * 1.8, fontWeight: pw.FontWeight.bold),

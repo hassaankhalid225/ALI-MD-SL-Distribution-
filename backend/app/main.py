@@ -45,6 +45,7 @@ def init_database():
                 "ALTER TABLE clients DROP CONSTRAINT IF EXISTS clients_phone_number_key",
                 "CREATE INDEX IF NOT EXISTS ix_clients_phone_number ON clients (phone_number)",
                 "ALTER TABLE clients ALTER COLUMN phone_number DROP NOT NULL",
+                "ALTER TABLE app_settings ADD COLUMN IF NOT EXISTS show_invoice_logo BOOLEAN DEFAULT TRUE",
             ]:
                 try:
                     with engine.connect() as conn:
@@ -61,6 +62,7 @@ def init_database():
                 "ALTER TABLE clients DROP CONSTRAINT IF EXISTS clients_phone_number_key",
                 "CREATE INDEX IF NOT EXISTS ix_clients_phone_number ON clients (phone_number)",
                 "ALTER TABLE clients ALTER COLUMN phone_number DROP NOT NULL",
+                "ALTER TABLE app_settings ADD COLUMN IF NOT EXISTS show_invoice_logo BOOLEAN DEFAULT TRUE",
             ]:
                 try:
                     with engine.connect() as conn:

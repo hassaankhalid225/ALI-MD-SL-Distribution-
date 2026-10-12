@@ -18,6 +18,7 @@ class AppSettingsBase(BaseModel):
     invoice_product_font_size: float = 11.0
     show_invoice_disclaimer: bool = True
     enable_invoice_edit_every_time: bool = False
+    show_invoice_logo: bool = True
 
 class AppSettingsUpdate(BaseModel):
     shop_name: Optional[str] = None
@@ -36,6 +37,7 @@ class AppSettingsUpdate(BaseModel):
     invoice_product_font_size: Optional[float] = None
     show_invoice_disclaimer: Optional[bool] = None
     enable_invoice_edit_every_time: Optional[bool] = None
+    show_invoice_logo: Optional[bool] = None
 
 class AppSettingsResponse(AppSettingsBase):
     id: int

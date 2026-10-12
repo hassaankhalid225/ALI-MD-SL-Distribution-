@@ -15,6 +15,7 @@ class AppSettings {
   double invoiceProductFontSize; // Product table font size in points, default 11.0
   bool showInvoiceDisclaimer; // Whether disclaimer is printed, default true
   bool enableInvoiceEditEveryTime; // Whether to show edit preview dialog on every print/checkout, default false
+  bool showInvoiceLogo; // Whether logo is printed on invoices, default true
 
   AppSettings({
     this.shopName = 'ALI MD SL',
@@ -33,6 +34,7 @@ class AppSettings {
     this.invoiceProductFontSize = 11.0,
     this.showInvoiceDisclaimer = true,
     this.enableInvoiceEditEveryTime = false,
+    this.showInvoiceLogo = true,
   });
 
   /// Computes the active section letter ('A' - 'Z') based on the current year.
@@ -72,6 +74,7 @@ class AppSettings {
     double? invoiceProductFontSize,
     bool? showInvoiceDisclaimer,
     bool? enableInvoiceEditEveryTime,
+    bool? showInvoiceLogo,
   }) {
     return AppSettings(
       shopName: shopName ?? this.shopName,
@@ -90,6 +93,7 @@ class AppSettings {
       invoiceProductFontSize: invoiceProductFontSize ?? this.invoiceProductFontSize,
       showInvoiceDisclaimer: showInvoiceDisclaimer ?? this.showInvoiceDisclaimer,
       enableInvoiceEditEveryTime: enableInvoiceEditEveryTime ?? this.enableInvoiceEditEveryTime,
+      showInvoiceLogo: showInvoiceLogo ?? this.showInvoiceLogo,
     );
   }
 
@@ -110,6 +114,7 @@ class AppSettings {
         'invoiceProductFontSize': invoiceProductFontSize,
         'showInvoiceDisclaimer': showInvoiceDisclaimer,
         'enableInvoiceEditEveryTime': enableInvoiceEditEveryTime,
+        'showInvoiceLogo': showInvoiceLogo,
       };
 
   Map<String, dynamic> toBackendJson() => {
@@ -129,6 +134,7 @@ class AppSettings {
         'invoice_product_font_size': invoiceProductFontSize,
         'show_invoice_disclaimer': showInvoiceDisclaimer,
         'enable_invoice_edit_every_time': enableInvoiceEditEveryTime,
+        'show_invoice_logo': showInvoiceLogo,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) => AppSettings(
@@ -148,5 +154,6 @@ class AppSettings {
         invoiceProductFontSize: ((json['invoice_product_font_size'] ?? json['invoiceProductFontSize']) as num?)?.toDouble() ?? 11.0,
         showInvoiceDisclaimer: (json['show_invoice_disclaimer'] ?? json['showInvoiceDisclaimer']) as bool? ?? true,
         enableInvoiceEditEveryTime: (json['enable_invoice_edit_every_time'] ?? json['enableInvoiceEditEveryTime']) as bool? ?? false,
+        showInvoiceLogo: (json['show_invoice_logo'] ?? json['showInvoiceLogo']) as bool? ?? true,
       );
 }

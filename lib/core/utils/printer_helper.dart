@@ -18,6 +18,7 @@ class PrinterHelper {
     required AppSettings settings,
     String? preferredTemplate,
     bool forcePreview = false,
+    bool? showLogo,
   }) async {
     try {
       final resolvedTemplate = preferredTemplate ?? settings.defaultTemplate;
@@ -30,6 +31,7 @@ class PrinterHelper {
           preferredTemplate: resolvedTemplate,
           fontSize: settings.invoiceFontSize,
           showDisclaimer: settings.showInvoiceDisclaimer,
+          showLogo: showLogo ?? settings.showInvoiceLogo,
           context: context,
         );
         return;
@@ -54,6 +56,7 @@ class PrinterHelper {
     String? preferredTemplate,
     double? fontSize,
     bool? showDisclaimer,
+    bool? showLogo,
     BuildContext? context,
   }) async {
     try {
@@ -61,6 +64,7 @@ class PrinterHelper {
       final isThermal = template == 'thermal';
       final effectiveFontSize = fontSize ?? settings.invoiceFontSize;
       final effectiveDisclaimer = showDisclaimer ?? settings.showInvoiceDisclaimer;
+      final effectiveShowLogo = showLogo ?? settings.showInvoiceLogo;
 
       await Printing.layoutPdf(
         onLayout: (PdfPageFormat format) async {
@@ -70,6 +74,7 @@ class PrinterHelper {
               settings,
               effectiveFontSize,
               effectiveDisclaimer,
+              effectiveShowLogo,
             );
             return pdfDoc.save();
           } else {
@@ -79,6 +84,8 @@ class PrinterHelper {
               format,
               effectiveFontSize,
               effectiveDisclaimer,
+              settings.invoiceProductFontSize,
+              effectiveShowLogo,
             );
             return pdfDoc.save();
           }
@@ -99,6 +106,7 @@ class PrinterHelper {
     double? fontSize,
     bool? showDisclaimer,
     double? productFontSize,
+    bool? showLogo,
     BuildContext? context,
   }) async {
     try {
@@ -107,6 +115,7 @@ class PrinterHelper {
       final effectiveFontSize = fontSize ?? settings.invoiceFontSize;
       final effectiveDisclaimer = showDisclaimer ?? settings.showInvoiceDisclaimer;
       final effectiveProductFontSize = productFontSize ?? settings.invoiceProductFontSize;
+      final effectiveShowLogo = showLogo ?? settings.showInvoiceLogo;
 
       final pdfDoc = isThermal
           ? await ThermalReceiptTemplate.build(
@@ -114,6 +123,7 @@ class PrinterHelper {
               settings,
               effectiveFontSize,
               effectiveDisclaimer,
+              effectiveShowLogo,
             )
           : await A4InvoiceTemplate.build(
               invoice,
@@ -122,6 +132,7 @@ class PrinterHelper {
               effectiveFontSize,
               effectiveDisclaimer,
               effectiveProductFontSize,
+              effectiveShowLogo,
             );
 
       final pdfBytes = await pdfDoc.save();

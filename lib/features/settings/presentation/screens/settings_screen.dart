@@ -34,6 +34,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   late double _invoiceProductFontSize;
   late bool _showInvoiceDisclaimer;
   late bool _enableInvoiceEditEveryTime;
+  late bool _showInvoiceLogo;
 
   @override
   void initState() {
@@ -55,6 +56,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     _invoiceProductFontSize = settings.invoiceProductFontSize;
     _showInvoiceDisclaimer = settings.showInvoiceDisclaimer;
     _enableInvoiceEditEveryTime = settings.enableInvoiceEditEveryTime;
+    _showInvoiceLogo = settings.showInvoiceLogo;
   }
 
   @override
@@ -90,6 +92,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           invoiceProductFontSize: _invoiceProductFontSize,
           showInvoiceDisclaimer: _showInvoiceDisclaimer,
           enableInvoiceEditEveryTime: _enableInvoiceEditEveryTime,
+          showInvoiceLogo: _showInvoiceLogo,
         );
 
     await ref.read(settingsProvider.notifier).updateSettings(newSettings);
@@ -381,6 +384,51 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ],
                   ),
                   const SizedBox(height: 18),
+
+                  // Show Logo on Invoices Toggle
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: isDark ? AppColors.darkBackground : AppColors.lightBackground,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: border),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.image_outlined,
+                          size: 22,
+                          color: _showInvoiceLogo ? Colors.teal : textMuted,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Show Logo on Invoices: ${_showInvoiceLogo ? "Yes (ON)" : "No (OFF)"}',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: textPrimary,
+                                  fontSize: 13,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Display company logo header on printed and exported invoices by default.',
+                                style: TextStyle(fontSize: 11, color: textMuted),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Switch(
+                          value: _showInvoiceLogo,
+                          onChanged: (val) => setState(() => _showInvoiceLogo = val),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
 
                   // Show Disclaimer on Invoices Toggle
                   Container(

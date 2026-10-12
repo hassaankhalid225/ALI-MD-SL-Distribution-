@@ -17,11 +17,13 @@ class A4InvoiceTemplate {
     double? fontSize,
     bool? showDisclaimer,
     double? productFontSize,
+    bool? showLogo,
   ]) async {
     final resolvedPageFormat = pageFormat ?? PdfPageFormat.a4;
     final base = fontSize ?? settings.invoiceFontSize;
     final displayDisclaimer = showDisclaimer ?? settings.showInvoiceDisclaimer;
     final prodFont = productFontSize ?? settings.invoiceProductFontSize;
+    final displayLogo = showLogo ?? settings.showInvoiceLogo;
 
     final szTitle = base * 1.6;
     final szHeader = base * 1.05;
@@ -62,11 +64,13 @@ class A4InvoiceTemplate {
     final pdf = pw.Document(theme: theme);
 
     pw.MemoryImage? logo;
-    try {
-      final data = await rootBundle.load('assets/logo/image.png');
-      final bytes = data.buffer.asUint8List();
-      logo = pw.MemoryImage(bytes);
-    } catch (_) {}
+    if (displayLogo) {
+      try {
+        final data = await rootBundle.load('assets/logo/image.png');
+        final bytes = data.buffer.asUint8List();
+        logo = pw.MemoryImage(bytes);
+      } catch (_) {}
+    }
 
     pdf.addPage(
       pw.Page(

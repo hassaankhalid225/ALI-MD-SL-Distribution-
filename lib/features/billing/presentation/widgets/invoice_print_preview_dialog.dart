@@ -55,6 +55,7 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
   late double _fontSize;
   late double _productFontSize;
   late bool _showDisclaimer;
+  late bool _showLogo;
   late String _template;
   late bool _enableInvoiceEditEveryTime;
 
@@ -64,6 +65,7 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
     _fontSize = widget.settings.invoiceFontSize;
     _productFontSize = widget.settings.invoiceProductFontSize;
     _showDisclaimer = widget.settings.showInvoiceDisclaimer;
+    _showLogo = widget.settings.showInvoiceLogo;
     _enableInvoiceEditEveryTime = widget.settings.enableInvoiceEditEveryTime;
     _template = widget.preferredTemplate ?? widget.invoice.templateStyle;
     if (_template.isEmpty) _template = 'classic';
@@ -79,6 +81,7 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
             widget.settings,
             _fontSize,
             _showDisclaimer,
+            _showLogo,
           );
           return pdfDoc.save();
         } else {
@@ -89,6 +92,7 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
             _fontSize,
             _showDisclaimer,
             _productFontSize,
+            _showLogo,
           );
           return pdfDoc.save();
         }
@@ -107,6 +111,7 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
           widget.settings,
           _fontSize,
           _showDisclaimer,
+          _showLogo,
         );
         pdfBytes = await pdfDoc.save();
       } else {
@@ -117,6 +122,7 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
           _fontSize,
           _showDisclaimer,
           _productFontSize,
+          _showLogo,
         );
         pdfBytes = await pdfDoc.save();
       }
@@ -295,6 +301,88 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  // 0. Show Logo Toggle (Yes / No)
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: isDark ? AppColors.darkCard : AppColors.lightCard,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: _showLogo
+                            ? Colors.teal.withValues(alpha: 0.4)
+                            : border,
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.image_outlined,
+                                  size: 16,
+                                  color: _showLogo ? Colors.teal : textMuted,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Show Logo',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: textPrimary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: _showLogo
+                                    ? Colors.teal.withValues(alpha: 0.15)
+                                    : Colors.grey.withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                _showLogo ? 'Yes (ON)' : 'No (OFF)',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: _showLogo ? Colors.teal : textMuted,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Include or hide company logo on this invoice.',
+                          style: TextStyle(fontSize: 10.5, color: textMuted),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: SegmentedButton<bool>(
+                                segments: const [
+                                  ButtonSegment(value: true, label: Text('Yes', style: TextStyle(fontSize: 11))),
+                                  ButtonSegment(value: false, label: Text('No', style: TextStyle(fontSize: 11))),
+                                ],
+                                selected: {_showLogo},
+                                onSelectionChanged: (set) {
+                                  setState(() => _showLogo = set.first);
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+
                   // 1. Show Disclaimer Toggle (Yes / No)
                   Container(
                     padding: const EdgeInsets.all(12),
@@ -604,7 +692,7 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
   Widget _buildPreviewCanvas() {
     final fileName = 'Invoice_${widget.invoice.ticketNumber ?? widget.invoice.invoiceNumber}.pdf';
     return PdfPreview(
-      key: ValueKey('$_fontSize-$_productFontSize-$_showDisclaimer-$_template'),
+      key: ValueKey('$_fontSize-$_productFontSize-$_showDisclaimer-$_showLogo-$_template'),
       build: (PdfPageFormat format) async {
         if (_template == 'thermal') {
           final pdf = await ThermalReceiptTemplate.build(
@@ -612,6 +700,7 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
             widget.settings,
             _fontSize,
             _showDisclaimer,
+            _showLogo,
           );
           return pdf.save();
         } else {
@@ -622,6 +711,7 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
             _fontSize,
             _showDisclaimer,
             _productFontSize,
+            _showLogo,
           );
           return pdf.save();
         }
@@ -649,6 +739,14 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
           ),
           child: Row(
             children: [
+              Text('Logo:', style: TextStyle(fontSize: 11, color: textMuted)),
+              const SizedBox(width: 4),
+              ChoiceChip(
+                label: Text(_showLogo ? 'ON' : 'OFF', style: const TextStyle(fontSize: 10)),
+                selected: _showLogo,
+                onSelected: (val) => setState(() => _showLogo = val),
+              ),
+              const SizedBox(width: 8),
               Text('Disclaimer:', style: TextStyle(fontSize: 11, color: textMuted)),
               const SizedBox(width: 4),
               ChoiceChip(

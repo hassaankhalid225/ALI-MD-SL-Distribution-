@@ -21,4 +21,5 @@ class AppSettingsModel(Base):
     invoice_product_font_size = Column(Float, nullable=False, default=11.0)
     show_invoice_disclaimer = Column(Boolean, nullable=False, default=True)
     enable_invoice_edit_every_time = Column(Boolean, nullable=False, default=False)
+    show_invoice_logo = Column(Boolean, nullable=False, default=True)
 
