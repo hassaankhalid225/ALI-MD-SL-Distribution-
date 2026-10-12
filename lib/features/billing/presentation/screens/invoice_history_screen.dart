@@ -9,6 +9,8 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_reload_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/empty_state.dart';
+import '../../../../core/widgets/app_bottom_sheet.dart';
+import '../../../../core/widgets/app_feedback.dart';
 import '../../../../core/extensions/build_context_extensions.dart';
 import '../../../../core/database/isar_service.dart';
 import '../../../settings/presentation/controllers/settings_controller.dart';
@@ -429,10 +431,20 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
                               },
                             ),
                             if (isPending) ...[
-                              const SizedBox(width: 8),
+                              const SizedBox(width: 6),
+                              AppButton.destructive(
+                                label: 'Cancel',
+                                icon: const Icon(Icons.delete_outline, size: 14),
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                                fontSize: 12,
+                                onPressed: () => _deletePendingOrder(context, ref, invoice),
+                              ),
+                              const SizedBox(width: 6),
                               AppButton.primary(
                                 label: 'Edit in POS',
-                                icon: const Icon(Icons.edit_note_outlined, size: 16),
+                                icon: const Icon(Icons.edit_note_outlined, size: 14),
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                                fontSize: 12,
                                 onPressed: () => _finalizeOrder(context, ref, invoice),
                               ),
                             ],
@@ -578,6 +590,12 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
                     ),
                     if (isPending) ...[
                       const SizedBox(width: 8),
+                      AppButton.destructive(
+                        label: 'Cancel Order',
+                        icon: const Icon(Icons.delete_outline, size: 16),
+                        onPressed: () => _deletePendingOrder(context, ref, invoice),
+                      ),
+                      const SizedBox(width: 8),
                       AppButton.primary(
                         label: 'Edit in POS',
                         icon: const Icon(Icons.edit_note_outlined, size: 16),
@@ -604,6 +622,43 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
         backgroundColor: Colors.green,
       ),
     );
+  }
+
+  Future<void> _deletePendingOrder(BuildContext context, WidgetRef ref, DBInvoice pendingInvoice) async {
+    final confirm = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => AppBottomSheet(
+        title: '¿Cancelar y eliminar pedido pendiente?',
+        content: Text(
+          '¿Deseas cancelar y eliminar definitivamente este pedido pendiente (${pendingInvoice.invoiceNumber})? Se borrará de la lista de pedidos.',
+        ),
+        actions: [
+          AppButton.ghost(label: 'No', onPressed: () => Navigator.pop(ctx, false)),
+          const SizedBox(width: 8),
+          AppButton.destructive(label: 'Sí, Eliminar', onPressed: () => Navigator.pop(ctx, true)),
+        ],
+      ),
+    );
+
+    if (confirm == true && context.mounted) {
+      try {
+        final db = ref.read(dbServiceProvider);
+        await db.deleteInvoice(pendingInvoice.id);
+        ref.read(invoiceHistoryProvider.notifier).loadInvoices();
+        final posState = ref.read(posControllerProvider);
+        if (posState.editingPendingInvoice?.id == pendingInvoice.id) {
+          ref.read(posControllerProvider.notifier).clearCart();
+        }
+        if (context.mounted) {
+          AppFeedback.showInfo(context, 'Pedido pendiente ${pendingInvoice.invoiceNumber} eliminado.');
+        }
+      } catch (e) {
+        if (context.mounted) {
+          AppFeedback.showError(context, 'Error al eliminar pedido pendiente: $e');
+        }
+      }
+    }
   }
 }
 

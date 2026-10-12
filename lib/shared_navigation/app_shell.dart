@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../core/database/isar_service.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_typography.dart';
 import '../core/extensions/build_context_extensions.dart';
 import '../core/localization/app_localizations.dart';
 import '../core/widgets/app_reload_button.dart';
 import '../features/settings/presentation/controllers/settings_controller.dart';
+import '../features/billing/presentation/controllers/invoice_history_controller.dart';
 
 class AppShell extends ConsumerWidget {
   final Widget child;
@@ -248,7 +248,7 @@ class AppShell extends ConsumerWidget {
                         _buildDesktopNavItem(
                           icon: Icons.receipt_long_outlined,
                           label: ref.tr('invoices'),
-                          badgeCount: ref.watch(dbServiceProvider).getPendingInvoices().length,
+                          badgeCount: ref.watch(pendingInvoicesCountProvider),
                           isSelected: selectedIndex == 5,
                           onTap: () => _onDestinationSelected(context, 5),
                           isDark: isDark,

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/database/isar_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii_shadows.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -15,6 +14,7 @@ import '../controllers/pos_controller.dart';
 import 'client_history_dialog.dart';
 import 'pending_sales_dialog.dart';
 import 'select_customer_dialog.dart';
+import '../../../billing/presentation/controllers/invoice_history_controller.dart';
 
 class ClientSelectorHeader extends ConsumerStatefulWidget {
   const ClientSelectorHeader({super.key});
@@ -43,9 +43,8 @@ class _ClientSelectorHeaderState extends ConsumerState<ClientSelectorHeader> {
     final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
     final textMuted = isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted;
     final border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
-    final db = ref.watch(dbServiceProvider);
     final settings = ref.watch(settingsProvider);
-    final pendingCount = db.getPendingInvoices().length;
+    final pendingCount = ref.watch(pendingInvoicesCountProvider);
 
     if (selectedClient != null) {
       final hasDebt = selectedClient.balance > 0;

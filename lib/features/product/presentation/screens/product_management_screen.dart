@@ -422,42 +422,48 @@ class _ProductManagementScreenState extends ConsumerState<ProductManagementScree
                     ),
                   ],
 
-                  // Category Filter Chips Strip (Horizontal Scrollable)
+                  // Category Filter Chips Strip (All visible on screen, wrapped)
                   if (categories.isNotEmpty) ...[
                     const SizedBox(height: 10),
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.label_outlined, size: 14, color: textMuted),
-                        const SizedBox(width: 6),
-                        Text('Category: ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: textMuted)),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 5),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.label_outlined, size: 14, color: textMuted),
+                              const SizedBox(width: 6),
+                              Text('Category: ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: textMuted)),
+                            ],
+                          ),
+                        ),
                         const SizedBox(width: 6),
                         Expanded(
-                          child: SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: [
-                                _buildCategoryChip(
-                                  label: 'All Categories',
-                                  isSelected: _selectedCategoryId == null,
-                                  onTap: () => setState(() => _selectedCategoryId = null),
+                          child: Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              _buildCategoryChip(
+                                label: 'All Categories',
+                                isSelected: _selectedCategoryId == null,
+                                onTap: () => setState(() => _selectedCategoryId = null),
+                                context: context,
+                              ),
+                              ...categories.map((cat) {
+                                final catProductCount = products.where((p) => p.category?.id == cat.id).length;
+                                return _buildCategoryChip(
+                                  label: '${cat.name} ($catProductCount)',
+                                  isSelected: _selectedCategoryId == cat.id,
+                                  onTap: () => setState(() {
+                                    _selectedCategoryId = _selectedCategoryId == cat.id ? null : cat.id;
+                                  }),
                                   context: context,
-                                ),
-                                ...categories.map((cat) {
-                                  final catProductCount = products.where((p) => p.category?.id == cat.id).length;
-                                  return Padding(
-                                    padding: const EdgeInsets.only(left: 6),
-                                    child: _buildCategoryChip(
-                                      label: '${cat.name} ($catProductCount)',
-                                      isSelected: _selectedCategoryId == cat.id,
-                                      onTap: () => setState(() {
-                                        _selectedCategoryId = _selectedCategoryId == cat.id ? null : cat.id;
-                                      }),
-                                      context: context,
-                                    ),
-                                  );
-                                }),
-                              ],
-                            ),
+                                );
+                              }),
+                            ],
                           ),
                         ),
                       ],

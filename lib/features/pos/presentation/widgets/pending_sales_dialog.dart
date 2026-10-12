@@ -7,8 +7,11 @@ import '../../../../core/utils/printer_helper.dart';
 import '../../../../core/widgets/app_badge.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/widgets/app_bottom_sheet.dart';
+import '../../../../core/widgets/app_feedback.dart';
 import '../../../settings/presentation/controllers/settings_controller.dart';
 import '../../../billing/data/models/invoice_model.dart';
+import '../../../billing/presentation/controllers/invoice_history_controller.dart';
 import '../controllers/pos_controller.dart';
 
 class PendingSalesDialog extends ConsumerStatefulWidget {
@@ -49,6 +52,7 @@ class _PendingSalesDialogState extends ConsumerState<PendingSalesDialog> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(invoiceHistoryProvider);
     final db = ref.watch(dbServiceProvider);
     final settings = ref.watch(settingsProvider);
     final pendingInvoices = db.getPendingInvoices();
@@ -218,9 +222,19 @@ class _PendingSalesDialogState extends ConsumerState<PendingSalesDialog> {
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.end,
                                 children: [
+                                  AppButton.destructive(
+                                    label: 'Cancel',
+                                    icon: const Icon(Icons.delete_outline, size: 14),
+                                    fontSize: 12,
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                    onPressed: () => _confirmDeletePendingInvoice(ref, inv, context),
+                                  ),
+                                  const SizedBox(width: 8),
                                   AppButton.outline(
                                     label: 'View / Print',
                                     icon: const Icon(Icons.print_outlined, size: 14),
+                                    fontSize: 12,
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                     onPressed: () {
                                       PrinterHelper.showPrintPreview(
                                         context,
@@ -233,6 +247,8 @@ class _PendingSalesDialogState extends ConsumerState<PendingSalesDialog> {
                                   AppButton.primary(
                                     label: 'Edit in POS',
                                     icon: const Icon(Icons.edit_note_outlined, size: 16),
+                                    fontSize: 12,
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                     onPressed: () {
                                       _loadInvoiceIntoCart(ref, inv, context);
                                     },
@@ -265,5 +281,43 @@ class _PendingSalesDialogState extends ConsumerState<PendingSalesDialog> {
         duration: const Duration(seconds: 3),
       ),
     );
+  }
+
+  Future<void> _confirmDeletePendingInvoice(WidgetRef ref, DBInvoice invoice, BuildContext context) async {
+    final confirm = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => AppBottomSheet(
+        title: '¿Cancelar y eliminar pedido pendiente?',
+        content: Text(
+          '¿Deseas cancelar y eliminar definitivamente este pedido pendiente (${invoice.invoiceNumber})? Se borrará de la lista de pedidos.',
+        ),
+        actions: [
+          AppButton.ghost(label: 'No', onPressed: () => Navigator.pop(ctx, false)),
+          const SizedBox(width: 8),
+          AppButton.destructive(label: 'Sí, Eliminar', onPressed: () => Navigator.pop(ctx, true)),
+        ],
+      ),
+    );
+
+    if (confirm == true && context.mounted) {
+      try {
+        final db = ref.read(dbServiceProvider);
+        await db.deleteInvoice(invoice.id);
+        ref.read(invoiceHistoryProvider.notifier).loadInvoices();
+        final posState = ref.read(posControllerProvider);
+        if (posState.editingPendingInvoice?.id == invoice.id) {
+          ref.read(posControllerProvider.notifier).clearCart();
+        }
+        if (context.mounted) {
+          AppFeedback.showInfo(context, 'Pedido pendiente ${invoice.invoiceNumber} eliminado.');
+        }
+        setState(() {});
+      } catch (e) {
+        if (context.mounted) {
+          AppFeedback.showError(context, 'Error al eliminar pedido: $e');
+        }
+      }
+    }
   }
 }

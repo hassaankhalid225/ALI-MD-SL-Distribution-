@@ -124,15 +124,23 @@ class OrderSummaryCard extends ConsumerWidget {
                     fontSize: 12,
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     fullWidth: true,
-                    onPressed: isCartEmpty
+                    onPressed: (isCartEmpty && posState.editingPendingInvoice == null)
                         ? () => AppFeedback.showWarning(context, 'El carrito ya está vacío.')
                         : () async {
+                            final isEditingPending = posState.editingPendingInvoice != null;
+                            final pendingInv = posState.editingPendingInvoice;
                             final confirm = await showModalBottomSheet<bool>(
                               context: context,
                               backgroundColor: Colors.transparent,
                               builder: (context) => AppBottomSheet(
-                                title: ref.tr('cancel_sale_confirm_title'),
-                                content: Text(ref.tr('cancel_sale_confirm_msg')),
+                                title: isEditingPending
+                                    ? '¿Cancelar y eliminar pedido pendiente?'
+                                    : ref.tr('cancel_sale_confirm_title'),
+                                content: Text(
+                                  isEditingPending
+                                      ? '¿Deseas cancelar y eliminar definitivamente este pedido pendiente (${pendingInv!.invoiceNumber})? Se borrará de la lista de pedidos.'
+                                      : ref.tr('cancel_sale_confirm_msg'),
+                                ),
                                 actions: [
                                   AppButton.ghost(label: ref.tr('no'), onPressed: () => Navigator.pop(context, false)),
                                   const SizedBox(width: 8),
@@ -141,8 +149,15 @@ class OrderSummaryCard extends ConsumerWidget {
                               ),
                             );
                             if (confirm == true && context.mounted) {
-                              posNotifier.clearCart();
-                              AppFeedback.showInfo(context, 'Venta cancelada. Carrito vaciado.');
+                              if (isEditingPending) {
+                                final success = await posNotifier.deleteCurrentPendingInvoice(context);
+                                if (success && context.mounted) {
+                                  AppFeedback.showInfo(context, 'Pedido pendiente cancelado y eliminado.');
+                                }
+                              } else {
+                                posNotifier.clearCart();
+                                AppFeedback.showInfo(context, 'Venta cancelada. Carrito vaciado.');
+                              }
                             }
                           },
                   ),

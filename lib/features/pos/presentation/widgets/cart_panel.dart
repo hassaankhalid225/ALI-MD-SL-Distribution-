@@ -8,6 +8,9 @@ import 'client_selector_header.dart';
 import 'order_summary_card.dart';
 import 'pos_action_bar.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/app_bottom_sheet.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_feedback.dart';
 
 class CartPanel extends ConsumerWidget {
   final bool showBorder;
@@ -53,6 +56,52 @@ class CartPanel extends ConsumerWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
+                      // Cancel and delete pending order button
+                      InkWell(
+                        onTap: () async {
+                          final confirm = await showModalBottomSheet<bool>(
+                            context: context,
+                            backgroundColor: Colors.transparent,
+                            builder: (ctx) => AppBottomSheet(
+                              title: '¿Cancelar y eliminar pedido pendiente?',
+                              content: Text(
+                                '¿Deseas cancelar y eliminar definitivamente este pedido pendiente (${posState.editingPendingInvoice!.invoiceNumber})? Se borrará de la lista de pedidos.',
+                              ),
+                              actions: [
+                                AppButton.ghost(label: 'No', onPressed: () => Navigator.pop(ctx, false)),
+                                const SizedBox(width: 8),
+                                AppButton.destructive(label: 'Sí, Eliminar', onPressed: () => Navigator.pop(ctx, true)),
+                              ],
+                            ),
+                          );
+                          if (confirm == true && context.mounted) {
+                            final success = await ref.read(posControllerProvider.notifier).deleteCurrentPendingInvoice(context);
+                            if (success && context.mounted) {
+                              AppFeedback.showInfo(context, 'Pedido pendiente cancelado y eliminado.');
+                            }
+                          }
+                        },
+                        borderRadius: BorderRadius.circular(4),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                          decoration: BoxDecoration(
+                            color: Colors.red[700],
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.delete_outline, color: Colors.white, size: 12),
+                              SizedBox(width: 3),
+                              Text(
+                                'Cancelar Pedido',
+                                style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
                       InkWell(
                         onTap: () {
                           ref.read(posControllerProvider.notifier).cancelEditingPendingInvoice();

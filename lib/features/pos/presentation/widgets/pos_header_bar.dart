@@ -5,6 +5,7 @@ import '../../../../core/database/isar_service.dart';
 import '../../../../core/widgets/app_reload_button.dart';
 import '../controllers/pos_controller.dart';
 import 'pending_sales_dialog.dart';
+import '../../../billing/presentation/controllers/invoice_history_controller.dart';
 
 class PosHeaderBar extends ConsumerWidget {
   final VoidCallback onOpenCashDrawer;
@@ -18,7 +19,7 @@ class PosHeaderBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final posState = ref.watch(posControllerProvider);
     final db = ref.watch(dbServiceProvider);
-    final pendingCount = db.getPendingInvoices().length;
+    final pendingCount = ref.watch(pendingInvoicesCountProvider);
 
     final ticketSeq = db.getNextTicketSequence();
     final customerName = posState.selectedClient?.name ?? '1 - General Customer';

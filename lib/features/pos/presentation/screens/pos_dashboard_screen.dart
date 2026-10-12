@@ -11,6 +11,8 @@ import '../widgets/cart_panel.dart';
 import '../controllers/pos_controller.dart';
 import '../../../product/data/models/product_model.dart';
 import '../../../../core/widgets/app_feedback.dart';
+import '../../../../core/widgets/app_bottom_sheet.dart';
+import '../../../../core/widgets/app_button.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/network/network_monitor.dart';
 import '../../../../core/widgets/no_internet_dialog.dart';
@@ -35,7 +37,44 @@ class PosDashboardScreen extends ConsumerWidget {
     void onF1() => posNotifier.commitCheckout(context, markPending: true);
     void onF2() => posNotifier.commitCheckout(context, templateStyle: 'classic');
     void onF3() => posNotifier.commitCheckout(context, templateStyle: 'classic');
-    void onF5() => posNotifier.clearCart();
+    Future<void> onF5() async {
+      final posState = ref.read(posControllerProvider);
+      final isEditingPending = posState.editingPendingInvoice != null;
+      if (posState.cartItems.isEmpty && !isEditingPending) {
+        AppFeedback.showWarning(context, 'El carrito ya está vacío.');
+        return;
+      }
+      final confirm = await showModalBottomSheet<bool>(
+        context: context,
+        backgroundColor: Colors.transparent,
+        builder: (context) => AppBottomSheet(
+          title: isEditingPending
+              ? '¿Cancelar y eliminar pedido pendiente?'
+              : ref.tr('cancel_sale_confirm_title'),
+          content: Text(
+            isEditingPending
+                ? '¿Deseas cancelar y eliminar definitivamente este pedido pendiente (${posState.editingPendingInvoice!.invoiceNumber})? Se borrará de la lista de pedidos.'
+                : ref.tr('cancel_sale_confirm_msg'),
+          ),
+          actions: [
+            AppButton.ghost(label: ref.tr('no'), onPressed: () => Navigator.pop(context, false)),
+            const SizedBox(width: 8),
+            AppButton.destructive(label: ref.tr('yes'), onPressed: () => Navigator.pop(context, true)),
+          ],
+        ),
+      );
+      if (confirm == true && context.mounted) {
+        if (isEditingPending) {
+          final success = await posNotifier.deleteCurrentPendingInvoice(context);
+          if (success && context.mounted) {
+            AppFeedback.showInfo(context, 'Pedido pendiente cancelado y eliminado.');
+          }
+        } else {
+          posNotifier.clearCart();
+          AppFeedback.showInfo(context, 'Venta cancelada. Carrito vaciado.');
+        }
+      }
+    }
 
     return Scaffold(
       body: CallbackShortcuts(

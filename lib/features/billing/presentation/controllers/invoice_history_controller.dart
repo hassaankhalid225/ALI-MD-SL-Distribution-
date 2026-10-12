@@ -19,6 +19,12 @@ class InvoiceHistoryNotifier extends StateNotifier<List<DBInvoice>> {
     state = db.getPendingInvoices();
   }
 
+  Future<void> deleteInvoice(int id) async {
+    final db = ref.read(dbServiceProvider);
+    await db.deleteInvoice(id);
+    loadInvoices();
+  }
+
   void loadAll() {
     loadInvoices();
   }
@@ -28,10 +34,22 @@ final invoiceHistoryProvider = StateNotifierProvider<InvoiceHistoryNotifier, Lis
   return InvoiceHistoryNotifier(ref);
 });
 
+final pendingInvoicesCountProvider = Provider<int>((ref) {
+  final invoices = ref.watch(invoiceHistoryProvider);
+  return invoices.where((i) => i.status == 'pending').length;
+});
+
 final invoiceSearchQueryProvider = StateProvider<String>((ref) => '');
 
 final filteredInvoiceHistoryProvider = Provider<List<DBInvoice>>((ref) {
-  final query = ref.watch(invoiceSearchQueryProvider);
-  final db = ref.read(dbServiceProvider);
-  return db.searchInvoices(query);
+  final query = ref.watch(invoiceSearchQueryProvider).trim().toLowerCase();
+  final allInvoices = ref.watch(invoiceHistoryProvider);
+  if (query.isEmpty) return allInvoices;
+  return allInvoices.where((inv) {
+    final matchNum = inv.invoiceNumber.toLowerCase().contains(query);
+    final matchTicket = inv.ticketNumber?.toLowerCase().contains(query) ?? false;
+    final matchClient = inv.client?.name.toLowerCase().contains(query) ?? false;
+    final matchPhone = inv.client?.phoneNumber.contains(query) ?? false;
+    return matchNum || matchTicket || matchClient || matchPhone;
+  }).toList();
 });

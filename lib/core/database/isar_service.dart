@@ -596,6 +596,22 @@ class LocalDatabaseService {
     }
   }
 
+  Future<void> deleteInvoice(int id) async {
+    if (_inMemoryOnly) {
+      _invoices.removeWhere((i) => i.id == id);
+      return;
+    }
+    try {
+      await _apiClient.deleteInvoice(id);
+      _invoices.removeWhere((i) => i.id == id);
+      _refreshProductsAndClientsSilently();
+    } catch (e) {
+      dev.log('Error deleting invoice on server: $e', name: 'DatabaseService');
+      _invoices.removeWhere((i) => i.id == id);
+      throw Exception('Error al eliminar la venta en el servidor: $e');
+    }
+  }
+
   void _refreshProductsAndClientsSilently() async {
     try {
       final freshProds = await _apiClient.getProducts();

@@ -9,6 +9,8 @@ import '../../../client/data/models/client_model.dart';
 import '../../../product/data/models/product_model.dart';
 import '../../../product/presentation/controllers/product_controller.dart';
 import '../../../settings/presentation/controllers/settings_controller.dart';
+import '../../../billing/presentation/controllers/invoice_history_controller.dart';
+import '../../../client/presentation/controllers/client_controller.dart';
 import '../../data/models/cart_item.dart';
 import '../../data/models/pos_checkout_state.dart';
 import '../widgets/payment_collection_dialog.dart';
@@ -258,6 +260,28 @@ class PosController extends StateNotifier<PosCheckoutState> {
     clearCart();
   }
 
+  Future<bool> deleteCurrentPendingInvoice(BuildContext context) async {
+    final pendingInvoice = state.editingPendingInvoice;
+    if (pendingInvoice == null) {
+      clearCart();
+      return true;
+    }
+
+    try {
+      final db = ref.read(dbServiceProvider);
+      await db.deleteInvoice(pendingInvoice.id);
+      clearCart();
+      ref.read(invoiceHistoryProvider.notifier).loadInvoices();
+      ref.read(clientListProvider.notifier).loadClients();
+      return true;
+    } catch (e) {
+      if (context.mounted) {
+        AppFeedback.showError(context, 'Error al cancelar y eliminar el pedido: $e');
+      }
+      return false;
+    }
+  }
+
   Future<DBInvoice?> commitCheckout(
     BuildContext context, {
     String? templateStyle,
@@ -401,6 +425,8 @@ class PosController extends StateNotifier<PosCheckoutState> {
 
         clearCart();
         ref.read(productCatalogProvider.notifier).loadProducts();
+        ref.read(invoiceHistoryProvider.notifier).loadInvoices();
+        ref.read(clientListProvider.notifier).loadClients();
 
         return updatedInvoice;
       }
@@ -464,6 +490,9 @@ class PosController extends StateNotifier<PosCheckoutState> {
       }
 
       clearCart();
+      ref.read(productCatalogProvider.notifier).loadProducts();
+      ref.read(invoiceHistoryProvider.notifier).loadInvoices();
+      ref.read(clientListProvider.notifier).loadClients();
 
       return savedInvoice;
     } catch (e) {
