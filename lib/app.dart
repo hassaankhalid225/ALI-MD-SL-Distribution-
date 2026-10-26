@@ -23,13 +23,15 @@ class AliPosApp extends ConsumerWidget {
         themeMode = ThemeMode.system;
     }
 
+    final router = ref.watch(appRouterProvider);
+
     return MaterialApp.router(
       title: 'Local POS & Billing',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme(),
       darkTheme: AppTheme.darkTheme(),
       themeMode: themeMode,
-      routerConfig: appRouter,
+      routerConfig: router,
     );
   }
 }

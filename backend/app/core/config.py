@@ -8,6 +8,9 @@ class Settings(BaseSettings):
     API_V1_STR: str = "/api/v1"
     DATABASE_URL: str = "sqlite:///./sql_app.db"
     BACKEND_CORS_ORIGINS: Union[List[str], str] = ["*"]
+    SECRET_KEY: str = "ali_md_sl_pos_auth_secret_token_key_2026_super_secure"
+    ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 30  # 30 days session
 
     @field_validator("BACKEND_CORS_ORIGINS", mode="before")
     def assemble_cors_origins(cls, v: Union[str, List[str]]) -> List[str]:

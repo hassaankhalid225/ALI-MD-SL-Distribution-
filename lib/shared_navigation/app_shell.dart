@@ -8,11 +8,45 @@ import '../core/localization/app_localizations.dart';
 import '../core/widgets/app_reload_button.dart';
 import '../features/settings/presentation/controllers/settings_controller.dart';
 import '../features/billing/presentation/controllers/invoice_history_controller.dart';
+import '../features/auth/presentation/controllers/auth_controller.dart';
 
 class AppShell extends ConsumerWidget {
   final Widget child;
 
   const AppShell({super.key, required this.child});
+
+  void _showLogoutDialog(BuildContext context, WidgetRef ref) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Row(
+          children: [
+            const Icon(Icons.logout_rounded, color: AppColors.destructive, size: 22),
+            const SizedBox(width: 8),
+            Text(ref.tr('logout')),
+          ],
+        ),
+        content: Text(ref.tr('logout_confirm')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(ref.tr('cancel')),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.destructive,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () {
+              Navigator.pop(ctx);
+              ref.read(authControllerProvider.notifier).logout();
+            },
+            child: Text(ref.tr('confirm')),
+          ),
+        ],
+      ),
+    );
+  }
 
   int _calculateSelectedIndex(BuildContext context) {
     final String location = GoRouterState.of(context).matchedLocation;
@@ -97,6 +131,11 @@ class AppShell extends ConsumerWidget {
               icon: const Icon(Icons.settings_outlined, size: 20),
               onPressed: () => context.go('/settings'),
               tooltip: ref.tr('settings'),
+            ),
+            IconButton(
+              icon: const Icon(Icons.logout_rounded, size: 20, color: AppColors.destructive),
+              onPressed: () => _showLogoutDialog(context, ref),
+              tooltip: ref.tr('logout'),
             ),
           ],
           bottom: PreferredSize(
@@ -352,6 +391,64 @@ class AppShell extends ConsumerWidget {
                         ),
                       ],
                     ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                VerticalDivider(width: 1, indent: 14, endIndent: 14, color: border),
+                const SizedBox(width: 8),
+
+                // User Profile Badge & Logout
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: border),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 24,
+                        height: 24,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFF6CA38),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Center(
+                          child: Icon(
+                            Icons.person,
+                            size: 15,
+                            color: Color(0xFF1E293B),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        ref.watch(authControllerProvider).user?.email ?? 'ali-md@system.com',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: textPrimary,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      InkWell(
+                        onTap: () => _showLogoutDialog(context, ref),
+                        borderRadius: BorderRadius.circular(12),
+                        child: Padding(
+                          padding: const EdgeInsets.all(2.0),
+                          child: Tooltip(
+                            message: ref.tr('logout'),
+                            child: const Icon(
+                              Icons.logout_rounded,
+                              size: 16,
+                              color: AppColors.destructive,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],

@@ -22,6 +22,21 @@ def run_tests():
     assert res.status_code == 200, f"Health check failed: {res.text}"
     print("[OK] Health check passed")
 
+    # Verify unauthenticated request is blocked
+    res_unauth = client.get("/api/v1/settings/")
+    assert res_unauth.status_code == 401, f"Expected 401 without auth, got {res_unauth.status_code}"
+    print("[OK] Unauthenticated access blocked with 401")
+
+    # Login and set Authorization header
+    login_res = client.post("/api/v1/auth/login", json={
+        "email": "ali-md@system.com",
+        "password": "ali123456"
+    })
+    assert login_res.status_code == 200, f"Login failed: {login_res.text}"
+    token = login_res.json()["access_token"]
+    client.headers.update({"Authorization": f"Bearer {token}"})
+    print("[OK] Client authenticated successfully")
+
     # 2. Test Settings with new fields
     res = client.get("/api/v1/settings/")
     assert res.status_code == 200, f"Get settings failed: {res.text}"

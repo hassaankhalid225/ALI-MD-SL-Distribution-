@@ -24,16 +24,29 @@ class LocalDatabaseService {
 
   ApiClient get apiClient => _apiClient;
 
-  Future<void> init() async {
+  Future<void> init({bool shouldSync = false}) async {
     if (_initialized) return;
     _initialized = true;
-    if (!_inMemoryOnly) {
+    if (shouldSync && !_inMemoryOnly && _apiClient.authToken != null && _apiClient.authToken!.isNotEmpty) {
       await syncFromBackend();
     }
   }
 
+  void clearAllData() {
+    _categories.clear();
+    _products.clear();
+    _clients.clear();
+    _invoices.clear();
+    _settings = AppSettings();
+    dev.log('All local data cleared from memory on unauthenticated state', name: 'DatabaseService');
+  }
+
   /// Syncs all live records from the PostgreSQL production backend
   Future<void> syncFromBackend() async {
+    if (_apiClient.authToken == null || _apiClient.authToken!.isEmpty) {
+      dev.log('Aborting syncFromBackend: No active authenticated session', name: 'DatabaseService');
+      return;
+    }
     try {
       dev.log('Connecting to live backend: ${_apiClient.baseUrl}...', name: 'DatabaseService');
 

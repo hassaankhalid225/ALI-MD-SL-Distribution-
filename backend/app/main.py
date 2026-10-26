@@ -1,8 +1,11 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
-from app.core.database import Base, engine
+from app.core.database import Base, engine, SessionLocal
 from app.api.v1.api import api_router
+import app.models
+from app.models.user import User
+from app.crud.crud_user import ensure_default_admin
 
 import os
 from sqlalchemy import inspect, text
@@ -39,37 +42,106 @@ def init_database():
             else:
                 command.upgrade(alembic_cfg, "head")
 
-            # Drop unique constraint on clients phone_number to allow multi-shop customers with same phone
-            for stmt in [
-                "DROP INDEX IF EXISTS ix_clients_phone_number",
-                "ALTER TABLE clients DROP CONSTRAINT IF EXISTS clients_phone_number_key",
-                "CREATE INDEX IF NOT EXISTS ix_clients_phone_number ON clients (phone_number)",
-                "ALTER TABLE clients ALTER COLUMN phone_number DROP NOT NULL",
-                "ALTER TABLE app_settings ADD COLUMN IF NOT EXISTS show_invoice_logo BOOLEAN DEFAULT TRUE",
-            ]:
-                try:
-                    with engine.connect() as conn:
-                        conn.execute(text(stmt))
-                        conn.commit()
-                except Exception as ex:
-                    print(f"Index migration note ({stmt}): {ex}", flush=True)
+            # Ensure all columns exist in app_settings
+            try:
+                app_settings_cols = [c["name"] for c in inspector.get_columns("app_settings")] if "app_settings" in existing_tables else []
+                for col_name, col_type in [
+                    ("invoice_section", "VARCHAR(10) DEFAULT 'A'"),
+                    ("section_base_year", "INTEGER DEFAULT 2026"),
+                    ("invoice_font_size", "FLOAT DEFAULT 9.0"),
+                    ("invoice_product_font_size", "FLOAT DEFAULT 10.0"),
+                    ("show_invoice_disclaimer", "BOOLEAN DEFAULT 1"),
+                    ("enable_invoice_edit_every_time", "BOOLEAN DEFAULT 0"),
+                    ("show_invoice_logo", "BOOLEAN DEFAULT 1"),
+                ]:
+                    if col_name not in app_settings_cols:
+                        try:
+                            with engine.connect() as conn:
+                                conn.execute(text(f"ALTER TABLE app_settings ADD COLUMN {col_name} {col_type}"))
+                                conn.commit()
+                        except Exception as ex:
+                            print(f"Column migration note ({col_name}): {ex}", flush=True)
+            except Exception as e:
+                print(f"App settings inspection note: {e}", flush=True)
 
+            # Ensure all columns exist in invoices
+            try:
+                invoice_cols = [c["name"] for c in inspector.get_columns("invoices")] if "invoices" in existing_tables else []
+                for col_name, col_type in [
+                    ("section", "VARCHAR(10) DEFAULT 'A'"),
+                    ("section_sequence", "INTEGER DEFAULT 0"),
+                    ("subtotal", "FLOAT DEFAULT 0.0"),
+                    ("discount", "FLOAT DEFAULT 0.0"),
+                    ("tax", "FLOAT DEFAULT 0.0"),
+                    ("total_amount", "FLOAT DEFAULT 0.0"),
+                    ("paid_amount", "FLOAT DEFAULT 0.0"),
+                    ("balance_due", "FLOAT DEFAULT 0.0"),
+                    ("previous_balance", "FLOAT DEFAULT 0.0"),
+                    ("total_outstanding", "FLOAT DEFAULT 0.0"),
+                    ("payment_method", "VARCHAR(50) DEFAULT 'Cash'"),
+                    ("template_style", "VARCHAR(50) DEFAULT 'classic'"),
+                    ("status", "VARCHAR(50) DEFAULT 'pending'"),
+                    ("ticket_number", "VARCHAR(100)"),
+                    ("client_id", "INTEGER"),
+                ]:
+                    if col_name not in invoice_cols:
+                        try:
+                            with engine.connect() as conn:
+                                conn.execute(text(f"ALTER TABLE invoices ADD COLUMN {col_name} {col_type}"))
+                                conn.commit()
+                        except Exception as ex:
+                            print(f"Column migration note (invoices.{col_name}): {ex}", flush=True)
+            except Exception as e:
+                print(f"Invoices inspection error: {e}", flush=True)
+
+            Base.metadata.create_all(bind=engine)
             print("Database initialization and schema validation completed successfully.", flush=True)
         else:
             Base.metadata.create_all(bind=engine)
-            for stmt in [
-                "DROP INDEX IF EXISTS ix_clients_phone_number",
-                "ALTER TABLE clients DROP CONSTRAINT IF EXISTS clients_phone_number_key",
-                "CREATE INDEX IF NOT EXISTS ix_clients_phone_number ON clients (phone_number)",
-                "ALTER TABLE clients ALTER COLUMN phone_number DROP NOT NULL",
-                "ALTER TABLE app_settings ADD COLUMN IF NOT EXISTS show_invoice_logo BOOLEAN DEFAULT TRUE",
+            inspector = inspect(engine)
+            existing_tables = inspector.get_table_names()
+            app_settings_cols = [c["name"] for c in inspector.get_columns("app_settings")] if "app_settings" in existing_tables else []
+            for col_name, col_type in [
+                ("invoice_section", "VARCHAR(10) DEFAULT 'A'"),
+                ("section_base_year", "INTEGER DEFAULT 2026"),
+                ("invoice_font_size", "FLOAT DEFAULT 9.0"),
+                ("invoice_product_font_size", "FLOAT DEFAULT 10.0"),
+                ("show_invoice_disclaimer", "BOOLEAN DEFAULT 1"),
+                ("enable_invoice_edit_every_time", "BOOLEAN DEFAULT 0"),
+                ("show_invoice_logo", "BOOLEAN DEFAULT 1"),
             ]:
-                try:
-                    with engine.connect() as conn:
-                        conn.execute(text(stmt))
-                        conn.commit()
-                except Exception:
-                    pass
+                if col_name not in app_settings_cols:
+                    try:
+                        with engine.connect() as conn:
+                            conn.execute(text(f"ALTER TABLE app_settings ADD COLUMN {col_name} {col_type}"))
+                            conn.commit()
+                    except Exception:
+                        pass
+            invoice_cols = [c["name"] for c in inspector.get_columns("invoices")] if "invoices" in existing_tables else []
+            for col_name, col_type in [
+                ("section", "VARCHAR(10) DEFAULT 'A'"),
+                ("section_sequence", "INTEGER DEFAULT 0"),
+                ("subtotal", "FLOAT DEFAULT 0.0"),
+                ("discount", "FLOAT DEFAULT 0.0"),
+                ("tax", "FLOAT DEFAULT 0.0"),
+                ("total_amount", "FLOAT DEFAULT 0.0"),
+                ("paid_amount", "FLOAT DEFAULT 0.0"),
+                ("balance_due", "FLOAT DEFAULT 0.0"),
+                ("previous_balance", "FLOAT DEFAULT 0.0"),
+                ("total_outstanding", "FLOAT DEFAULT 0.0"),
+                ("payment_method", "VARCHAR(50) DEFAULT 'Cash'"),
+                ("template_style", "VARCHAR(50) DEFAULT 'classic'"),
+                ("status", "VARCHAR(50) DEFAULT 'pending'"),
+                ("ticket_number", "VARCHAR(100)"),
+                ("client_id", "INTEGER"),
+            ]:
+                if col_name not in invoice_cols:
+                    try:
+                        with engine.connect() as conn:
+                            conn.execute(text(f"ALTER TABLE invoices ADD COLUMN {col_name} {col_type}"))
+                            conn.commit()
+                    except Exception:
+                        pass
             print("Database tables initialized via SQLAlchemy Base metadata.", flush=True)
     except Exception as e:
         print(f"Database migration notice: {e}", flush=True)
@@ -78,7 +150,17 @@ def init_database():
         except Exception as inner_e:
             print(f"Fallback schema notice: {inner_e}", flush=True)
 
+def seed_default_admin():
+    try:
+        with SessionLocal() as db:
+            admin = ensure_default_admin(db, "ali-md@system.com", "ali123456")
+            print(f">> Admin user verified: {admin.email}", flush=True)
+    except Exception as ex:
+        print(f"Notice initializing default admin user: {ex}", flush=True)
+
 init_database()
+seed_default_admin()
+
 
 # Ensure uvicorn and app loggers remain at INFO level
 import logging

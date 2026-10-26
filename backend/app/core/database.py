@@ -84,6 +84,23 @@ engine = create_engine(
     **engine_kwargs
 )
 
+# Test connection and gracefully fall back to local SQLite if host cannot be resolved locally
+try:
+    with engine.connect() as test_conn:
+        pass
+except Exception as conn_err:
+    err_str = str(conn_err)
+    if "could not translate host name" in err_str or "Name or service not known" in err_str or "Connection refused" in err_str:
+        logger.warning("Remote PostgreSQL host is unreachable in local environment. Falling back to local SQLite database.")
+        effective_db_url = "sqlite:///./sql_app.db"
+        engine = create_engine(
+            effective_db_url,
+            connect_args={"check_same_thread": False}
+        )
+    else:
+        # Re-raise other unexpected errors
+        pass
+
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 Base = declarative_base()

@@ -165,6 +165,23 @@ class AppLocalizations {
       'add': 'Añadir',
       'back': 'Volver',
       'close': 'Cerrar',
+
+      // Auth
+      'login': 'Iniciar Sesión',
+      'logout': 'Cerrar Sesión',
+      'email': 'Correo Electrónico',
+      'password': 'Contraseña',
+      'remember_me': 'Recordarme en este equipo',
+      'login_subtitle': 'Introduce tus credenciales para acceder al sistema TPV',
+      'welcome_back': '¡Bienvenido de nuevo!',
+      'logout_confirm': '¿Estás seguro de que deseas cerrar sesión?',
+      'confirm': 'Confirmar',
+      'login_error': 'Correo o contraseña incorrectos',
+      'login_success': 'Inicio de sesión exitoso',
+      'email_required': 'Por favor introduce tu correo electrónico',
+      'password_required': 'Por favor introduce tu contraseña',
+      'logging_in': 'Iniciando sesión...',
+      'email_placeholder': 'usuario@dominio.com',
     },
     'en': {
       // Navigation & Shell
@@ -324,6 +341,23 @@ class AppLocalizations {
       'add': 'Add',
       'back': 'Back',
       'close': 'Close',
+
+      // Auth
+      'login': 'Log In',
+      'logout': 'Log Out',
+      'email': 'Email Address',
+      'password': 'Password',
+      'remember_me': 'Remember me on this computer',
+      'login_subtitle': 'Enter your credentials to access the POS system',
+      'welcome_back': 'Welcome back!',
+      'logout_confirm': 'Are you sure you want to log out?',
+      'confirm': 'Confirm',
+      'login_error': 'Invalid email or password',
+      'login_success': 'Login successful',
+      'email_required': 'Please enter your email',
+      'password_required': 'Please enter your password',
+      'logging_in': 'Logging in...',
+      'email_placeholder': 'user@domain.com',
     },
   };
 
