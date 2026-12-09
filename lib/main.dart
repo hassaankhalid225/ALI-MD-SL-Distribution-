@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:window_manager/window_manager.dart';
 import 'app.dart';
 import 'core/database/isar_service.dart';
-import 'features/auth/presentation/controllers/auth_controller.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -37,13 +36,10 @@ void main() async {
   }
 
   // Create ProviderContainer and initialize Local Database Service
-  // Note: shouldSync is set to false to guarantee no business data is fetched without authentication
+  // (no login required: app opens directly and loads live data from the backend)
   final container = ProviderContainer();
   final dbService = container.read(dbServiceProvider);
-  await dbService.init(shouldSync: false);
-
-  // Initialize auth controller to inspect session (only syncs if authenticated session restored)
-  await container.read(authControllerProvider.notifier).init();
+  await dbService.init();
 
   runApp(
     UncontrolledProviderScope(

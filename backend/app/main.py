@@ -1,11 +1,9 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
-from app.core.database import Base, engine, SessionLocal
+from app.core.database import Base, engine
 from app.api.v1.api import api_router
 import app.models
-from app.models.user import User
-from app.crud.crud_user import ensure_default_admin
 
 import os
 from sqlalchemy import inspect, text
@@ -150,17 +148,28 @@ def init_database():
         except Exception as inner_e:
             print(f"Fallback schema notice: {inner_e}", flush=True)
 
-def seed_default_admin():
-    try:
-        with SessionLocal() as db:
-            admin = ensure_default_admin(db, "ali-md@system.com", "ali123456")
-            print(f">> Admin user verified: {admin.email}", flush=True)
-    except Exception as ex:
-        print(f"Notice initializing default admin user: {ex}", flush=True)
+def allow_duplicate_client_phones():
+    """
+    Several customers (e.g. different shops of the same owner) may share a phone number.
+    The initial Alembic migration created a UNIQUE index on clients.phone_number, so replace it
+    with a normal index and make the column optional. Each statement runs on its own so that
+    statements not supported by the current database (e.g. SQLite) are simply skipped.
+    """
+    for stmt in [
+        "DROP INDEX IF EXISTS ix_clients_phone_number",
+        "ALTER TABLE clients DROP CONSTRAINT IF EXISTS clients_phone_number_key",
+        "CREATE INDEX IF NOT EXISTS ix_clients_phone_number ON clients (phone_number)",
+        "ALTER TABLE clients ALTER COLUMN phone_number DROP NOT NULL",
+    ]:
+        try:
+            with engine.connect() as conn:
+                conn.execute(text(stmt))
+                conn.commit()
+        except Exception as ex:
+            print(f"Index migration note ({stmt}): {ex}", flush=True)
 
 init_database()
-seed_default_admin()
-
+allow_duplicate_client_phones()
 
 # Ensure uvicorn and app loggers remain at INFO level
 import logging

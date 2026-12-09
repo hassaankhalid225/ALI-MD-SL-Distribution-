@@ -22,20 +22,10 @@ def run_tests():
     assert res.status_code == 200, f"Health check failed: {res.text}"
     print("[OK] Health check passed")
 
-    # Verify unauthenticated request is blocked
-    res_unauth = client.get("/api/v1/settings/")
-    assert res_unauth.status_code == 401, f"Expected 401 without auth, got {res_unauth.status_code}"
-    print("[OK] Unauthenticated access blocked with 401")
-
-    # Login and set Authorization header
-    login_res = client.post("/api/v1/auth/login", json={
-        "email": "ali-md@system.com",
-        "password": "ali123456"
-    })
-    assert login_res.status_code == 200, f"Login failed: {login_res.text}"
-    token = login_res.json()["access_token"]
-    client.headers.update({"Authorization": f"Bearer {token}"})
-    print("[OK] Client authenticated successfully")
+    # Verify API is open (no login / token required)
+    res_open = client.get("/api/v1/settings/")
+    assert res_open.status_code == 200, f"Expected open access without auth, got {res_open.status_code}"
+    print("[OK] API accessible without authentication")
 
     # 2. Test Settings with new fields
     res = client.get("/api/v1/settings/")
@@ -120,12 +110,12 @@ def run_tests():
     assert res2.status_code == 201
     client_2_id = res2.json()["id"]
 
-    # Try to update Maria to Juan's phone number -> Should fail with 400
+    # Update Maria to Juan's phone number -> Allowed (several shops/customers may share one phone)
     res_dup = client.put(f"/api/v1/clients/{client_2_id}", json={
         "phone_number": "600112233"
     })
-    assert res_dup.status_code == 400, "Should have rejected duplicate phone number"
-    print("[OK] Client duplicate phone update correctly blocked with 400")
+    assert res_dup.status_code == 200, f"Shared phone number should be allowed: {res_dup.text}"
+    print("[OK] Clients can share the same phone number")
 
     # Update Juan's details (name, shop_name, address) keeping same phone -> Should succeed
     res_upd = client.put(f"/api/v1/clients/{client_1_id}", json={
