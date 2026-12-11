@@ -1,0 +1,15 @@
+ALI MD SL - Sistema TPV y Facturacion
+=====================================
+
+INSTALACION (solo la primera vez, o para actualizar)
+
+1. Haga doble clic en "AliPOS_Setup.exe".
+2. Si Windows muestra "Windows protegio su PC":
+   pulse "Mas informacion" y despues "Ejecutar de todas formas".
+3. Pulse "Siguiente" hasta terminar. Marque "Crear un acceso directo
+   en el escritorio".
+4. Abra "Ali POS" desde el escritorio o el menu Inicio.
+
+- No necesita usuario ni contrasena: el programa se abre directamente.
+- Necesita conexion a Internet (los datos se guardan en el servidor).
+- Si ya tenia una version anterior instalada, se actualiza sola.

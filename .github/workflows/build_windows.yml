@@ -1,0 +1,70 @@
+name: Build Windows App
+
+on:
+  push:
+    branches: [ main, 'claude/**' ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build Windows installer and portable package
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Windows application (release)
+        run: flutter build windows --release
+
+      - name: Bundle Visual C++ runtime
+        shell: pwsh
+        run: |
+          $release = "build\windows\x64\runner\Release"
+          foreach ($dll in "msvcp140.dll", "msvcp140_1.dll", "msvcp140_2.dll", "vcruntime140.dll", "vcruntime140_1.dll") {
+            $src = Join-Path "$env:WINDIR\System32" $dll
+            if (Test-Path $src) { Copy-Item $src -Destination $release -Force }
+          }
+          curl.exe -fsSL "https://aka.ms/vs/17/release/vc_redist.x64.exe" -o "$release\vc_redist.x64.exe"
+          Get-ChildItem $release
+
+      - name: Build installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc installer.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Prepare client packages
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "dist\client", "dist\portable\Ali POS" | Out-Null
+          Copy-Item "dist\AliPOS_Setup.exe" -Destination "dist\client\"
+          Copy-Item "packaging\windows\LEEME - Instrucciones.txt" -Destination "dist\client\"
+          Copy-Item "build\windows\x64\runner\Release\*" -Destination "dist\portable\Ali POS\" -Recurse -Force
+          Copy-Item "packaging\windows\LEEME - Portable.txt" -Destination "dist\portable\"
+          Get-ChildItem -Recurse dist\client, dist\portable | Select-Object FullName, Length
+
+      - name: Upload installer (send this to the client)
+        uses: actions/upload-artifact@v4
+        with:
+          name: AliPOS_Instalador_Windows
+          path: dist/client/
+          if-no-files-found: error
+
+      - name: Upload portable package
+        uses: actions/upload-artifact@v4
+        with:
+          name: AliPOS_Portable_Windows
+          path: dist/portable/
+          if-no-files-found: error

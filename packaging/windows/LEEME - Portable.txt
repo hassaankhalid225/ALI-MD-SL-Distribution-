@@ -1,0 +1,19 @@
+ALI MD SL - Sistema TPV y Facturacion (version portable)
+=======================================================
+
+IMPORTANTE: el programa necesita TODOS los archivos de la carpeta
+"Ali POS". No copie ni mueva solo el archivo .exe.
+
+1. Haga clic derecho en el archivo ZIP y elija "Extraer todo...".
+2. Abra la carpeta extraida "Ali POS".
+3. Haga doble clic en "ali_pos_app.exe".
+   (Si Windows muestra "Windows protegio su PC": "Mas informacion" ->
+   "Ejecutar de todas formas".)
+4. Para tenerlo en el escritorio: clic derecho en "ali_pos_app.exe" ->
+   "Enviar a" -> "Escritorio (crear acceso directo)".
+
+Si el programa no abre, ejecute una vez "vc_redist.x64.exe" (dentro de
+la misma carpeta) y vuelva a intentarlo.
+
+- No necesita usuario ni contrasena.
+- Necesita conexion a Internet.
