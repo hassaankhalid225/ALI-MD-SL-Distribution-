@@ -170,6 +170,22 @@ def update_invoice(db: Session, invoice_id: int, invoice_in: InvoiceUpdate) -> O
 
     was_completed = (db_obj.status == "completed")
     update_data = invoice_in.model_dump(exclude_unset=True)
+
+    # Replace line items (edited pending order). Done before the completion step below,
+    # so stock is deducted for the final list of products.
+    new_items = update_data.pop("items", None)
+    if new_items is not None:
+        db_obj.items = [
+            InvoiceItem(
+                product_name=item["product_name"].strip(),
+                unit_price=item.get("unit_price", 0.0),
+                quantity=item.get("quantity", 1),
+                discount=item.get("discount", 0.0),
+                total_price=item.get("total_price", 0.0),
+            )
+            for item in new_items
+        ]
+
     for field, value in update_data.items():
         if field == "section" and isinstance(value, str):
             value = value.strip().upper()

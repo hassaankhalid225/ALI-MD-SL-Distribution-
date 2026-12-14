@@ -170,7 +170,12 @@ class _PaymentCollectionDialogState extends ConsumerState<PaymentCollectionDialo
         width: 520,
         constraints: const BoxConstraints(maxHeight: 700),
         padding: const EdgeInsets.all(24),
-        child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Flexible(
+              child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -485,32 +490,35 @@ class _PaymentCollectionDialogState extends ConsumerState<PaymentCollectionDialo
                 hintText: 'Add note or payment reference (optional)...',
                 prefixIcon: const Icon(Icons.note_alt_outlined, size: 16),
               ),
-              const SizedBox(height: 20),
-
-              // Actions
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  AppButton.ghost(
-                    label: 'Cancel',
-                    onPressed: () => Navigator.pop(context, null),
-                  ),
-                  const SizedBox(width: 10),
-                  ElevatedButton.icon(
-                    onPressed: _confirm,
-                    icon: const Icon(Icons.check_circle_outline, size: 18),
-                    label: const Text('Confirm & Finalize Sale'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF18181B),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                    ),
-                  ),
-                ],
-              ),
             ],
           ),
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Actions: kept outside the scroll area so Confirm is always visible
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                AppButton.ghost(
+                  label: 'Cancel',
+                  onPressed: () => Navigator.pop(context, null),
+                ),
+                const SizedBox(width: 10),
+                ElevatedButton.icon(
+                  onPressed: _confirm,
+                  icon: const Icon(Icons.check_circle_outline, size: 18),
+                  label: const Text('Confirm & Finalize Sale'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF18181B),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

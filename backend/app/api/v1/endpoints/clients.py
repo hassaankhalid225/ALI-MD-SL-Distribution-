@@ -50,6 +50,17 @@ def update_client_balance(client_id: int, new_balance: float = Query(..., descri
     db.refresh(client)
     return client
 
+@router.post("/{client_id}/payment", response_model=ClientResponse)
+def record_client_payment(client_id: int, amount: float = Query(..., gt=0, description="Amount the customer paid"), db: Session = Depends(get_db)):
+    """Records a payment from the customer: reduces the pending balance (never below 0)."""
+    client = crud_client.get_client_by_id(db, client_id=client_id)
+    if not client:
+        raise HTTPException(status_code=404, detail=f"Client with ID {client_id} not found.")
+    client.balance = max(0.0, round((client.balance or 0.0) - amount, 2))
+    db.commit()
+    db.refresh(client)
+    return client
+
 @router.delete("/{client_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_client(client_id: int, db: Session = Depends(get_db)):
     success = crud_client.delete_client(db, client_id=client_id)

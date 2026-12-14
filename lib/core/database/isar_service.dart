@@ -550,6 +550,21 @@ class LocalDatabaseService {
     }
   }
 
+  /// In-memory equivalent of the backend's update_client_balance_for_invoice
+  void _applyClientBalanceForInvoice(DBInvoice invoice) {
+    final clientId = invoice.client?.id;
+    if (clientId == null) return;
+    final index = _clients.indexWhere((c) => c.id == clientId);
+    if (index == -1) return;
+    final client = _clients[index];
+    if (invoice.paidAmount < invoice.totalAmount) {
+      client.balance = client.balance + invoice.balanceDue;
+    } else {
+      final surplus = invoice.paidAmount - invoice.totalAmount;
+      client.balance = (client.balance - surplus).clamp(0.0, double.infinity);
+    }
+  }
+
   Future<DBInvoice> createInvoice(DBInvoice invoice) async {
     if (_inMemoryOnly) {
       if (invoice.id == 0) {
@@ -558,6 +573,7 @@ class LocalDatabaseService {
       _invoices.insert(0, invoice);
       if (invoice.status == 'completed') {
         deductStockForInvoice(invoice);
+        _applyClientBalanceForInvoice(invoice);
       }
       return invoice;
     }

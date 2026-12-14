@@ -346,6 +346,8 @@ class PosController extends StateNotifier<PosCheckoutState> {
         final liveClient = allClients.firstWhere((c) => c.id == clientToUse.id, orElse: () => clientToUse);
         previousBalance = liveClient.balance;
 
+        // Only computed for display on the invoice: the backend itself updates the
+        // customer's balance when the invoice is saved as completed.
         if (!markPending) {
           if (paidAmount < totalPayable) {
             // Unpaid balance added to customer ledger
@@ -355,9 +357,6 @@ class PosController extends StateNotifier<PosCheckoutState> {
             final surplus = paidAmount - totalPayable;
             newCustomerBalance = (previousBalance - surplus).clamp(0.0, double.infinity);
           }
-          // Automatically update client balance in database
-          await db.updateClientBalance(clientToUse.id, newCustomerBalance);
-          clientToUse.balance = newCustomerBalance;
         } else {
           newCustomerBalance = previousBalance + balanceDue;
         }
@@ -399,6 +398,10 @@ class PosController extends StateNotifier<PosCheckoutState> {
         }
 
         final updatedInvoice = await db.updateInvoice(existing);
+        if (!markPending && clientToUse != null) {
+          // Show the new balance right away (the server already saved it)
+          clientToUse.balance = newCustomerBalance;
+        }
 
         if (context.mounted) {
           await PrinterHelper.showPrintPreview(
@@ -465,6 +468,10 @@ class PosController extends StateNotifier<PosCheckoutState> {
       );
 
       final savedInvoice = await db.createInvoice(invoice);
+      if (!markPending && clientToUse != null) {
+        // Show the new balance right away (the server already saved it)
+        clientToUse.balance = newCustomerBalance;
+      }
 
       if (context.mounted) {
         await PrinterHelper.showPrintPreview(
@@ -546,15 +553,14 @@ class PosController extends StateNotifier<PosCheckoutState> {
         final liveClient = allClients.firstWhere((c) => c.id == clientToUse.id, orElse: () => clientToUse);
         previousBalance = liveClient.balance;
 
+        // For display on the invoice only: the backend updates the customer's balance
+        // when this pending invoice is saved as completed.
         if (paidAmount < effectiveTotal) {
           newCustomerBalance = previousBalance + balanceDue;
         } else {
           final surplus = paidAmount - effectiveTotal;
           newCustomerBalance = (previousBalance - surplus).clamp(0.0, double.infinity);
         }
-
-        await db.updateClientBalance(clientToUse.id, newCustomerBalance);
-        clientToUse.balance = newCustomerBalance;
       }
 
       final ticketSeq = db.getNextTicketSequence();
@@ -574,6 +580,10 @@ class PosController extends StateNotifier<PosCheckoutState> {
       pendingInvoice.paymentMethod = paymentMethod;
 
       await db.updateInvoice(pendingInvoice);
+      if (clientToUse != null) {
+        // Show the new balance right away (the server already saved it)
+        clientToUse.balance = newCustomerBalance;
+      }
       ref.read(productCatalogProvider.notifier).loadProducts();
 
       if (context != null && context.mounted) {

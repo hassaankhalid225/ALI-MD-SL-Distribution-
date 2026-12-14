@@ -5,6 +5,7 @@ import 'package:pdf/pdf.dart';
 import 'package:printing/printing.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/currency_formatter.dart';
+import '../../../../core/utils/printer_helper.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_feedback.dart';
 import '../../../../core/extensions/build_context_extensions.dart';
@@ -58,10 +59,13 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
   late bool _showLogo;
   late String _template;
   late bool _enableInvoiceEditEveryTime;
+  late int _copies;
+  bool _printing = false;
 
   @override
   void initState() {
     super.initState();
+    _copies = PrinterHelper.lastCopies;
     _fontSize = widget.settings.invoiceFontSize;
     _productFontSize = widget.settings.invoiceProductFontSize;
     _showDisclaimer = widget.settings.showInvoiceDisclaimer;
@@ -71,35 +75,89 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
     if (_template.isEmpty) _template = 'classic';
   }
 
+  /// Prints the selected number of copies straight to the default printer
+  /// (no Windows print dialog), then closes the popup.
   Future<void> _handlePrint() async {
+    if (_printing) return;
+    setState(() => _printing = true);
+    PrinterHelper.lastCopies = _copies;
     final isThermal = _template == 'thermal';
-    await Printing.layoutPdf(
-      onLayout: (PdfPageFormat format) async {
-        if (isThermal) {
-          final pdfDoc = await ThermalReceiptTemplate.build(
-            widget.invoice,
-            widget.settings,
-            _fontSize,
-            _showDisclaimer,
-            _showLogo,
-          );
-          return pdfDoc.save();
-        } else {
-          final pdfDoc = await A4InvoiceTemplate.build(
-            widget.invoice,
-            widget.settings,
-            format,
-            _fontSize,
-            _showDisclaimer,
-            _productFontSize,
-            _showLogo,
-          );
-          return pdfDoc.save();
-        }
-      },
-      name: 'Invoice_${widget.invoice.ticketNumber ?? widget.invoice.invoiceNumber}',
+    try {
+      await PrinterHelper.printPdf(
+        onLayout: (PdfPageFormat format) async {
+          if (isThermal) {
+            final pdfDoc = await ThermalReceiptTemplate.build(
+              widget.invoice,
+              widget.settings,
+              _fontSize,
+              _showDisclaimer,
+              _showLogo,
+            );
+            return pdfDoc.save();
+          } else {
+            final pdfDoc = await A4InvoiceTemplate.build(
+              widget.invoice,
+              widget.settings,
+              format,
+              _fontSize,
+              _showDisclaimer,
+              _productFontSize,
+              _showLogo,
+            );
+            return pdfDoc.save();
+          }
+        },
+        name: 'Invoice_${widget.invoice.ticketNumber ?? widget.invoice.invoiceNumber}',
+        copies: _copies,
+      );
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      Navigator.pop(context);
+      messenger?.showSnackBar(
+        SnackBar(
+          content: Text(_copies == 1 ? 'Imprimiendo factura...' : 'Imprimiendo $_copies copias de la factura...'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        setState(() => _printing = false);
+        AppFeedback.showError(context, 'Error al imprimir: $e');
+      }
+    }
+  }
+
+  Widget _buildCopiesSelector(Color textPrimary) {
+    return Row(
+      children: [
+        Icon(Icons.copy_all_outlined, size: 16, color: textPrimary),
+        const SizedBox(width: 6),
+        Text(
+          'Copies',
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: textPrimary),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: SegmentedButton<int>(
+            showSelectedIcon: false,
+            style: SegmentedButton.styleFrom(
+              selectedBackgroundColor: AppColors.brandYellow,
+              selectedForegroundColor: Colors.black,
+            ),
+            segments: const [
+              ButtonSegment(value: 1, label: Text('1', style: TextStyle(fontSize: 12))),
+              ButtonSegment(value: 2, label: Text('2', style: TextStyle(fontSize: 12))),
+              ButtonSegment(value: 3, label: Text('3', style: TextStyle(fontSize: 12))),
+            ],
+            selected: {_copies},
+            onSelectionChanged: (set) => setState(() => _copies = set.first),
+          ),
+        ),
+      ],
     );
   }
+
+  String get _printLabel => _copies == 1 ? 'Print Invoice' : 'Print $_copies Copies';
 
   Future<void> _handleShare() async {
     try {
@@ -649,6 +707,10 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
           ),
           const SizedBox(height: 12),
 
+          // Number of copies to print
+          _buildCopiesSelector(textPrimary),
+          const SizedBox(height: 10),
+
           // Primary Actions: Share & Print
           Row(
             children: [
@@ -664,9 +726,10 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
               Expanded(
                 flex: 2,
                 child: AppButton.primary(
-                  label: 'Print Invoice',
+                  label: _printLabel,
                   icon: const Icon(Icons.print, size: 18),
-                  onPressed: _handlePrint,
+                  isLoading: _printing,
+                  onPressed: _printing ? null : _handlePrint,
                 ),
               ),
             ],
@@ -716,7 +779,7 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
           return pdf.save();
         }
       },
-      allowPrinting: true,
+      allowPrinting: false, // use the Print button (direct print + copies)
       allowSharing: true,
       canChangePageFormat: false,
       canChangeOrientation: false,
@@ -775,8 +838,23 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
                 label: const Text('Share', style: TextStyle(fontSize: 11)),
               ),
               const SizedBox(width: 6),
+              PopupMenuButton<int>(
+                tooltip: 'Copies',
+                initialValue: _copies,
+                onSelected: (val) => setState(() => _copies = val),
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 1, child: Text('1 copy')),
+                  PopupMenuItem(value: 2, child: Text('2 copies')),
+                  PopupMenuItem(value: 3, child: Text('3 copies')),
+                ],
+                child: Chip(
+                  label: Text('x$_copies', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
+              const SizedBox(width: 6),
               ElevatedButton.icon(
-                onPressed: _handlePrint,
+                onPressed: _printing ? null : _handlePrint,
                 icon: const Icon(Icons.print, size: 14),
                 label: const Text('Print', style: TextStyle(fontSize: 11)),
               ),

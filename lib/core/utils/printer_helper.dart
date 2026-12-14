@@ -12,6 +12,53 @@ import '../widgets/app_feedback.dart';
 class PrinterHelper {
   PrinterHelper._();
 
+  /// Number of copies chosen most recently in the print popup. Also used when
+  /// invoices are printed directly without the popup.
+  static int lastCopies = 1;
+
+  /// Prints straight to the default Windows printer, without the system print
+  /// dialog. Each copy is sent as its own print job. Falls back to the system
+  /// dialog only when no default printer can be used (e.g. in the web version).
+  static Future<void> printPdf({
+    required LayoutCallback onLayout,
+    required String name,
+    int copies = 1,
+  }) async {
+    final count = copies < 1 ? 1 : copies;
+    final printer = await _findDefaultPrinter();
+
+    for (var i = 0; i < count; i++) {
+      if (printer == null) {
+        await Printing.layoutPdf(onLayout: onLayout, name: name);
+        continue;
+      }
+      final sent = await Printing.directPrintPdf(
+        printer: printer,
+        onLayout: onLayout,
+        name: name,
+        // Same paper size/settings as the printer's own defaults (like the old dialog)
+        usePrinterSettings: true,
+      );
+      if (!sent) {
+        throw Exception('La impresora "${printer.name}" no aceptó la impresión.');
+      }
+    }
+  }
+
+  static Future<Printer?> _findDefaultPrinter() async {
+    try {
+      final info = await Printing.info();
+      if (!info.directPrint || !info.canListPrinters) return null;
+      final printers = await Printing.listPrinters();
+      for (final printer in printers) {
+        if (printer.isDefault) return printer;
+      }
+      return printers.length == 1 ? printers.first : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<void> showPrintPreview(
     BuildContext context, {
     required DBInvoice invoice,
@@ -66,7 +113,7 @@ class PrinterHelper {
       final effectiveDisclaimer = showDisclaimer ?? settings.showInvoiceDisclaimer;
       final effectiveShowLogo = showLogo ?? settings.showInvoiceLogo;
 
-      await Printing.layoutPdf(
+      await printPdf(
         onLayout: (PdfPageFormat format) async {
           if (isThermal) {
             final pdfDoc = await ThermalReceiptTemplate.build(
@@ -91,6 +138,7 @@ class PrinterHelper {
           }
         },
         name: 'Invoice_${invoice.invoiceNumber}${invoice.ticketNumber != null ? "_${invoice.ticketNumber}" : ""}',
+        copies: lastCopies,
       );
     } catch (e) {
       if (context != null && context.mounted) {

@@ -43,6 +43,10 @@ class InvoiceCreate(InvoiceBase):
 
 class InvoiceUpdate(BaseModel):
     status: Optional[str] = None
+    client_id: Optional[int] = None
+    subtotal: Optional[float] = None
+    # When given, replaces ALL line items of the invoice (used when a pending order is edited)
+    items: Optional[List[InvoiceItemCreate]] = None
     ticket_number: Optional[str] = None
     template_style: Optional[str] = None
     discount: Optional[float] = None

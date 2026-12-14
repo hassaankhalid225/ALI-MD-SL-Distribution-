@@ -293,7 +293,7 @@ class ApiClient {
   Future<DBClient> updateClientBalance(int clientId, double newBalance) async {
     final res = await _client
         .patch(
-          _uri('/clients/$clientId/balance', {'balance': newBalance.toString()}),
+          _uri('/clients/$clientId/balance', {'new_balance': newBalance.toString()}),
           headers: _headers,
         )
         .timeout(const Duration(seconds: 15));
