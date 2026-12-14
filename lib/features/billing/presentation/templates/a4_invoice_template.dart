@@ -7,6 +7,9 @@ import '../../../../core/utils/date_formatter.dart';
 import '../../../settings/data/models/app_settings_model.dart';
 import '../../data/models/invoice_model.dart';
 
+/// Credit line printed at the bottom of every invoice and ticket.
+const String poweredByText = 'Powered by Switch2iTech';
+
 class A4InvoiceTemplate {
   A4InvoiceTemplate._();
 
@@ -74,12 +77,22 @@ class A4InvoiceTemplate {
 
     pdf.addPage(
       pw.Page(
-        pageFormat: resolvedPageFormat,
-        margin: pw.EdgeInsets.only(
-          left: 24,
-          right: 24,
-          top: 12,
-          bottom: resolvedPageFormat.marginBottom + 6,
+        pageTheme: pw.PageTheme(
+          pageFormat: resolvedPageFormat,
+          margin: pw.EdgeInsets.only(
+            left: 24,
+            right: 24,
+            top: 12,
+            bottom: resolvedPageFormat.marginBottom + 6,
+          ),
+          // Always printed at the very bottom of the page, even when the invoice is long
+          buildForeground: (pw.Context context) => pw.Align(
+            alignment: pw.Alignment.bottomCenter,
+            child: pw.Text(
+              poweredByText,
+              style: pw.TextStyle(fontSize: szSmall, color: PdfColors.grey700),
+            ),
+          ),
         ),
         build: (pw.Context context) {
           final customer = invoice.client;
@@ -432,6 +445,9 @@ class A4InvoiceTemplate {
                   ],
                 ),
               ],
+
+              // Room for the "Powered by" line drawn in the page foreground
+              pw.SizedBox(height: szSmall + 8),
             ],
           );
         },

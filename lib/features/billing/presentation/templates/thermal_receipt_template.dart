@@ -5,6 +5,7 @@ import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../../settings/data/models/app_settings_model.dart';
 import '../../data/models/invoice_model.dart';
+import 'a4_invoice_template.dart' show poweredByText;
 
 class ThermalReceiptTemplate {
   ThermalReceiptTemplate._();
@@ -196,6 +197,13 @@ class ThermalReceiptTemplate {
                   textAlign: pw.TextAlign.center,
                 ),
               ],
+              // Powered by (always printed)
+              pw.SizedBox(height: 6),
+              pw.Text(
+                poweredByText,
+                style: pw.TextStyle(fontSize: base * 0.75, color: PdfColors.grey700),
+                textAlign: pw.TextAlign.center,
+              ),
             ],
           );
         },
