@@ -1,4 +1,9 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:printing/printing.dart';
 import '../../features/billing/data/models/invoice_model.dart';
@@ -16,47 +21,122 @@ class PrinterHelper {
   /// invoices are printed directly without the popup.
   static int lastCopies = 1;
 
-  /// Prints straight to the default Windows printer, without the system print
-  /// dialog. Each copy is sent as its own print job. Falls back to the system
-  /// dialog only when no default printer can be used (e.g. in the web version).
-  static Future<void> printPdf({
-    required LayoutCallback onLayout,
-    required String name,
-    int copies = 1,
-  }) async {
-    final count = copies < 1 ? 1 : copies;
-    final printer = await _findDefaultPrinter();
+  /// How long to wait for the printer to accept a job before reporting an error.
+  @visibleForTesting
+  static Duration printTimeout = const Duration(seconds: 40);
 
-    for (var i = 0; i < count; i++) {
-      if (printer == null) {
-        await Printing.layoutPdf(onLayout: onLayout, name: name);
-        continue;
-      }
-      final sent = await Printing.directPrintPdf(
-        printer: printer,
-        onLayout: onLayout,
-        name: name,
-        // Same paper size/settings as the printer's own defaults (like the old dialog)
-        usePrinterSettings: true,
-      );
-      if (!sent) {
-        throw Exception('La impresora "${printer.name}" no aceptó la impresión.');
-      }
-    }
-  }
+  static String? _savedPrinterName;
+  static bool _savedPrinterLoaded = false;
 
-  static Future<Printer?> _findDefaultPrinter() async {
+  static Future<File?> _printerFile() async {
+    if (kIsWeb) return null;
     try {
-      final info = await Printing.info();
-      if (!info.directPrint || !info.canListPrinters) return null;
-      final printers = await Printing.listPrinters();
-      for (final printer in printers) {
-        if (printer.isDefault) return printer;
-      }
-      return printers.length == 1 ? printers.first : null;
+      final dir = await getApplicationSupportDirectory();
+      return File('${dir.path}${Platform.pathSeparator}printer.txt');
     } catch (_) {
       return null;
     }
+  }
+
+  /// Printer the cashier chose in the print popup, saved on this computer.
+  static Future<String?> savedPrinterName() async {
+    if (!_savedPrinterLoaded) {
+      _savedPrinterLoaded = true;
+      try {
+        final file = await _printerFile();
+        if (file != null && await file.exists()) {
+          final name = (await file.readAsString()).trim();
+          _savedPrinterName = name.isEmpty ? null : name;
+        }
+      } catch (_) {}
+    }
+    return _savedPrinterName;
+  }
+
+  static Future<void> savePrinterName(String name) async {
+    _savedPrinterName = name;
+    _savedPrinterLoaded = true;
+    try {
+      final file = await _printerFile();
+      if (file != null) {
+        await file.parent.create(recursive: true);
+        await file.writeAsString(name);
+      }
+    } catch (_) {}
+  }
+
+  /// Printers this computer can print to directly (empty on the web).
+  static Future<List<Printer>> listPrinters() async {
+    try {
+      final info = await Printing.info();
+      if (!info.directPrint || !info.canListPrinters) return [];
+      return await Printing.listPrinters();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  /// The saved printer if it is still installed, otherwise the Windows default
+  /// printer, otherwise the only printer. Null when none of these apply.
+  static Printer? choosePrinter(List<Printer> printers, String? savedName) {
+    if (savedName != null) {
+      for (final printer in printers) {
+        if (printer.name == savedName) return printer;
+      }
+    }
+    for (final printer in printers) {
+      if (printer.isDefault) return printer;
+    }
+    return printers.length == 1 ? printers.first : null;
+  }
+
+  /// Prints straight to [printer] (or the saved/default printer), without the
+  /// Windows print dialog. Each copy is sent as its own print job. Falls back to
+  /// the system dialog only when no printer can be chosen (e.g. on the web).
+  /// Returns the printer used, or null when the system dialog was shown.
+  static Future<Printer?> printPdf({
+    required LayoutCallback onLayout,
+    required String name,
+    int copies = 1,
+    Printer? printer,
+  }) async {
+    final count = copies < 1 ? 1 : copies;
+    final target = printer ?? choosePrinter(await listPrinters(), await savedPrinterName());
+
+    if (target == null) {
+      await Printing.layoutPdf(onLayout: onLayout, name: name);
+      return null;
+    }
+
+    for (var i = 0; i < count; i++) {
+      final sent = await Future.value(
+        Printing.directPrintPdf(
+          printer: target,
+          onLayout: onLayout,
+          name: name,
+          // Same paper size/settings as the printer's own defaults (like the old dialog)
+          usePrinterSettings: true,
+        ),
+      ).timeout(
+        printTimeout,
+        onTimeout: () => throw Exception(
+          'La impresora "${target.name}" no respondió. '
+          'Compruebe que esté encendida y conectada, o elija otra impresora.',
+        ),
+      );
+      if (!sent) {
+        throw Exception('La impresora "${target.name}" no aceptó la impresión.');
+      }
+    }
+    return target;
+  }
+
+  /// Opens the Windows print dialog (manual choice of printer, paper and copies).
+  static Future<void> printWithSystemDialog({
+    required LayoutCallback onLayout,
+    required String name,
+  }) async {
+    await Printing.layoutPdf(onLayout: onLayout, name: name);
   }
 
   static Future<void> showPrintPreview(

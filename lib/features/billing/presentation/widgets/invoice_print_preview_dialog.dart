@@ -61,6 +61,8 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
   late bool _enableInvoiceEditEveryTime;
   late int _copies;
   bool _printing = false;
+  List<Printer> _printers = const [];
+  Printer? _printer;
 
   @override
   void initState() {
@@ -73,49 +75,64 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
     _enableInvoiceEditEveryTime = widget.settings.enableInvoiceEditEveryTime;
     _template = widget.preferredTemplate ?? widget.invoice.templateStyle;
     if (_template.isEmpty) _template = 'classic';
+    _loadPrinters();
   }
 
-  /// Prints the selected number of copies straight to the default printer
+  Future<void> _loadPrinters() async {
+    final printers = await PrinterHelper.listPrinters();
+    final saved = await PrinterHelper.savedPrinterName();
+    if (!mounted) return;
+    setState(() {
+      _printers = printers;
+      _printer = PrinterHelper.choosePrinter(printers, saved);
+    });
+  }
+
+  Future<Uint8List> _buildPdf(PdfPageFormat format) async {
+    if (_template == 'thermal') {
+      final pdfDoc = await ThermalReceiptTemplate.build(
+        widget.invoice,
+        widget.settings,
+        _fontSize,
+        _showDisclaimer,
+        _showLogo,
+      );
+      return pdfDoc.save();
+    }
+    final pdfDoc = await A4InvoiceTemplate.build(
+      widget.invoice,
+      widget.settings,
+      format,
+      _fontSize,
+      _showDisclaimer,
+      _productFontSize,
+      _showLogo,
+    );
+    return pdfDoc.save();
+  }
+
+  String get _jobName => 'Invoice_${widget.invoice.ticketNumber ?? widget.invoice.invoiceNumber}';
+
+  /// Prints the selected number of copies straight to the chosen printer
   /// (no Windows print dialog), then closes the popup.
   Future<void> _handlePrint() async {
     if (_printing) return;
     setState(() => _printing = true);
     PrinterHelper.lastCopies = _copies;
-    final isThermal = _template == 'thermal';
     try {
-      await PrinterHelper.printPdf(
-        onLayout: (PdfPageFormat format) async {
-          if (isThermal) {
-            final pdfDoc = await ThermalReceiptTemplate.build(
-              widget.invoice,
-              widget.settings,
-              _fontSize,
-              _showDisclaimer,
-              _showLogo,
-            );
-            return pdfDoc.save();
-          } else {
-            final pdfDoc = await A4InvoiceTemplate.build(
-              widget.invoice,
-              widget.settings,
-              format,
-              _fontSize,
-              _showDisclaimer,
-              _productFontSize,
-              _showLogo,
-            );
-            return pdfDoc.save();
-          }
-        },
-        name: 'Invoice_${widget.invoice.ticketNumber ?? widget.invoice.invoiceNumber}',
+      final usedPrinter = await PrinterHelper.printPdf(
+        onLayout: _buildPdf,
+        name: _jobName,
         copies: _copies,
+        printer: _printer,
       );
       if (!mounted) return;
       final messenger = ScaffoldMessenger.maybeOf(context);
       Navigator.pop(context);
+      final what = _copies == 1 ? 'Factura enviada' : '$_copies copias enviadas';
       messenger?.showSnackBar(
         SnackBar(
-          content: Text(_copies == 1 ? 'Imprimiendo factura...' : 'Imprimiendo $_copies copias de la factura...'),
+          content: Text(usedPrinter == null ? '$what a imprimir' : '$what a ${usedPrinter.name}'),
           backgroundColor: Colors.green,
         ),
       );
@@ -125,6 +142,75 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
         AppFeedback.showError(context, 'Error al imprimir: $e');
       }
     }
+  }
+
+  /// Backup option: the Windows print dialog, where printer, paper and copies
+  /// are chosen by hand.
+  Future<void> _handleSystemDialogPrint() async {
+    if (_printing) return;
+    setState(() => _printing = true);
+    try {
+      await PrinterHelper.printWithSystemDialog(onLayout: _buildPdf, name: _jobName);
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _printing = false);
+        AppFeedback.showError(context, 'Error al imprimir: $e');
+      }
+    }
+  }
+
+  Widget _buildPrinterSelector(Color textPrimary, Color border) {
+    if (_printers.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        children: [
+          Icon(Icons.print_outlined, size: 16, color: textPrimary),
+          const SizedBox(width: 6),
+          Text(
+            'Printer',
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: textPrimary),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: BoxDecoration(
+                border: Border.all(color: border),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  isExpanded: true,
+                  isDense: true,
+                  value: _printer?.name,
+                  hint: const Text('Choose printer', style: TextStyle(fontSize: 12)),
+                  items: [
+                    for (final printer in _printers)
+                      DropdownMenuItem(
+                        value: printer.name,
+                        child: Text(
+                          printer.isDefault ? '${printer.name} (predeterminada)' : printer.name,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                  ],
+                  onChanged: _printing
+                      ? null
+                      : (name) {
+                          if (name == null) return;
+                          setState(() => _printer = _printers.firstWhere((p) => p.name == name));
+                          PrinterHelper.savePrinterName(name);
+                        },
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildCopiesSelector(Color textPrimary) {
@@ -707,6 +793,9 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
           ),
           const SizedBox(height: 12),
 
+          // Printer to print on (saved on this computer)
+          _buildPrinterSelector(textPrimary, border),
+
           // Number of copies to print
           _buildCopiesSelector(textPrimary),
           const SizedBox(height: 10),
@@ -734,6 +823,18 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
               ),
             ],
           ),
+          if (_printers.isNotEmpty)
+            Align(
+              alignment: Alignment.center,
+              child: TextButton.icon(
+                onPressed: _printing ? null : _handleSystemDialogPrint,
+                icon: Icon(Icons.open_in_new, size: 14, color: textMuted),
+                label: Text(
+                  'Print with Windows dialog',
+                  style: TextStyle(fontSize: 11, color: textMuted),
+                ),
+              ),
+            ),
         ],
       ),
     );
