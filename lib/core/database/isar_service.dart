@@ -4,6 +4,7 @@ import '../../features/product/data/models/category_model.dart';
 import '../../features/product/data/models/product_model.dart';
 import '../../features/client/data/models/client_model.dart';
 import '../../features/billing/data/models/invoice_model.dart';
+import '../../features/billing/data/models/invoice_item_model.dart';
 import '../../features/settings/data/models/app_settings_model.dart';
 import '../network/api_client.dart';
 
@@ -599,10 +600,13 @@ class LocalDatabaseService {
     }
 
     try {
-      final updated = await _apiClient.updateInvoice(invoice);
+      final updated = await _saveEditedProductsFirst(invoice) ?? await _apiClient.updateInvoice(invoice);
+      // Same place in the list; the id changes when the invoice had to be replaced
       final index = _invoices.indexWhere((i) => i.id == invoice.id);
       if (index != -1) {
         _invoices[index] = updated;
+      } else {
+        _invoices.add(updated);
       }
       _refreshProductsAndClientsSilently();
       return updated;
@@ -610,6 +614,60 @@ class LocalDatabaseService {
       dev.log('Error updating invoice on server: $e', name: 'DatabaseService');
       throw Exception('Error al actualizar la venta en el servidor. Verifica tu conexión a Internet: $e');
     }
+  }
+
+  /// Products added or removed while a pending order was edited must reach the
+  /// server before the order is completed, so stock and the customer's balance
+  /// are applied once, to the final list of products.
+  ///
+  /// Returns null when the normal update can go ahead. Returns the saved invoice
+  /// when it had to be replaced: older servers ignore edited products on update,
+  /// so there the pending invoice is deleted and created again with the new
+  /// products (same number, section, date and customer).
+  Future<DBInvoice?> _saveEditedProductsFirst(DBInvoice invoice) async {
+    final onServer = await _apiClient.getInvoice(invoice.id);
+    if (onServer.status != 'pending' || _sameItems(onServer.items, invoice.items)) {
+      return null;
+    }
+
+    // Store the products while the order is still pending (no stock or balance change yet)
+    final saved = await _apiClient.updateInvoiceFields(invoice.id, {
+      'items': invoice.items.map((e) => e.toBackendJson()).toList(),
+      'subtotal': invoice.subtotal,
+    });
+    if (_sameItems(saved.items, invoice.items)) return null;
+
+    dev.log(
+      'Server ignored the edited products; replacing pending invoice ${invoice.invoiceNumber}',
+      name: 'DatabaseService',
+    );
+    await _apiClient.deleteInvoice(invoice.id);
+    try {
+      return await _apiClient.createInvoice(invoice);
+    } catch (e) {
+      // Put the original pending order back so it is not lost
+      try {
+        final restored = await _apiClient.createInvoice(onServer);
+        final index = _invoices.indexWhere((i) => i.id == invoice.id);
+        if (index != -1) _invoices[index] = restored;
+      } catch (restoreError) {
+        dev.log('Could not restore pending invoice: $restoreError', name: 'DatabaseService');
+      }
+      rethrow;
+    }
+  }
+
+  /// True when both lists hold the same products, quantities and prices (any order).
+  static bool _sameItems(List<DBInvoiceItem> a, List<DBInvoiceItem> b) {
+    if (a.length != b.length) return false;
+    String key(DBInvoiceItem item) => '${item.productName.trim().toLowerCase()}|${item.quantity}|'
+        '${item.unitPrice.toStringAsFixed(2)}|${item.totalPrice.toStringAsFixed(2)}';
+    final keysA = a.map(key).toList()..sort();
+    final keysB = b.map(key).toList()..sort();
+    for (var i = 0; i < keysA.length; i++) {
+      if (keysA[i] != keysB[i]) return false;
+    }
+    return true;
   }
 
   Future<void> deleteInvoice(int id) async {

@@ -389,6 +389,27 @@ class ApiClient {
     throw Exception('Failed to update invoice (status: ${res.statusCode}): ${res.body}');
   }
 
+  Future<DBInvoice> getInvoice(int id) async {
+    final res = await _client.get(_uri('/invoices/$id'), headers: _headers).timeout(const Duration(seconds: 15));
+    if (res.statusCode == 200) {
+      final data = json.decode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+      return DBInvoice.fromJson(data);
+    }
+    throw Exception('Failed to load invoice (status: ${res.statusCode}): ${res.body}');
+  }
+
+  /// Updates only the given fields of an invoice (fields left out stay as they are).
+  Future<DBInvoice> updateInvoiceFields(int id, Map<String, dynamic> fields) async {
+    final res = await _client
+        .put(_uri('/invoices/$id'), headers: _headers, body: json.encode(fields))
+        .timeout(const Duration(seconds: 15));
+    if (res.statusCode == 200) {
+      final data = json.decode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+      return DBInvoice.fromJson(data);
+    }
+    throw Exception('Failed to update invoice (status: ${res.statusCode}): ${res.body}');
+  }
+
   Future<void> deleteInvoice(int id) async {
     final res = await _client.delete(_uri('/invoices/$id'), headers: _headers).timeout(const Duration(seconds: 15));
     if (res.statusCode != 200 && res.statusCode != 204) {
