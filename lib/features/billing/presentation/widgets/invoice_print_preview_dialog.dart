@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -68,8 +69,11 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
   bool _showOptions = false;
 
   /// Page width as a share of the preview area (1.0 = as wide as the screen)
-  double _zoom = _defaultZoom;
-  static const _defaultZoom = 0.72;
+  /// 1 = the whole page fits on the screen (no scrolling); the zoom buttons
+  /// make it bigger or smaller from there
+  double _zoom = 1.0;
+  static const _minZoom = 0.6, _maxZoom = 2.4, _zoomStep = 0.2;
+  static const _pageMargin = EdgeInsets.fromLTRB(20, 10, 20, 10);
 
   @override
   void initState() {
@@ -383,12 +387,12 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
             const SizedBox(width: 12),
             IconButton(
               tooltip: 'Smaller',
-              onPressed: _zoom > 0.36 ? () => setState(() => _zoom -= 0.12) : null,
+              onPressed: _zoom > _minZoom + 0.01 ? () => setState(() => _zoom -= _zoomStep) : null,
               icon: const Icon(Icons.zoom_out),
             ),
             IconButton(
               tooltip: 'Bigger',
-              onPressed: _zoom < 0.96 ? () => setState(() => _zoom += 0.12) : null,
+              onPressed: _zoom < _maxZoom - 0.01 ? () => setState(() => _zoom += _zoomStep) : null,
               icon: const Icon(Icons.zoom_in),
             ),
             const SizedBox(width: 6),
@@ -818,13 +822,20 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
   Widget _buildPreviewCanvas() {
     final fileName = 'Invoice_${widget.invoice.ticketNumber ?? widget.invoice.invoiceNumber}.pdf';
     return LayoutBuilder(
-      builder: (context, constraints) => _buildPdfPreview(
-        fileName,
-        // Thermal tickets are narrow paper: never wider than about 2.5x
-        maxPageWidth: _template == 'thermal'
-            ? (constraints.maxWidth * _zoom).clamp(200.0, 560.0)
-            : (constraints.maxWidth * _zoom).clamp(320.0, 2400.0),
-      ),
+      builder: (context, constraints) {
+        final double maxPageWidth;
+        if (_template == 'thermal' || !constraints.hasBoundedHeight) {
+          // Thermal tickets are long and narrow paper: sized by the width,
+          // never wider than about 2.5x
+          maxPageWidth = (constraints.maxWidth * 0.72 * _zoom).clamp(200.0, 560.0);
+        } else {
+          // An A4 page as tall as the space: the whole invoice is seen at once
+          const a4 = PdfPageFormat.a4;
+          final fitWidth = (constraints.maxHeight - _pageMargin.vertical - 2) * a4.width / a4.height;
+          maxPageWidth = (fitWidth * _zoom + _pageMargin.horizontal).clamp(240.0, math.max(240.0, constraints.maxWidth));
+        }
+        return _buildPdfPreview(fileName, maxPageWidth: maxPageWidth);
+      },
     );
   }
 
@@ -855,6 +866,9 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
         }
       },
       maxPageWidth: maxPageWidth,
+      // Always A4, as printed (otherwise an English browser shows Letter)
+      initialPageFormat: PdfPageFormat.a4,
+      previewPageMargin: _pageMargin,
       useActions: false, // Print and Share are in the top bar
       allowPrinting: false, // use the Print button (direct print + copies)
       allowSharing: true,

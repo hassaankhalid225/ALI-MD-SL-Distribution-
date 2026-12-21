@@ -29,6 +29,7 @@ class OrderSummaryCard extends ConsumerWidget {
     final textMuted = isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted;
 
     final isCartEmpty = posState.cartItems.isEmpty;
+    final showBreakdown = posState.discount > 0 || (settings.taxRatePercent > 0 && posState.taxAmount > 0);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -40,43 +41,24 @@ class OrderSummaryCard extends ConsumerWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Subtotal + Tax + Discount in compact rows
-          _buildCompactRow(ref.tr('subtotal'), CurrencyFormatter.format(posState.grossSubtotal, symbol: settings.currencySymbol), textPrimary, textMuted),
-          if (settings.taxRatePercent > 0 && posState.taxAmount > 0)
-            _buildCompactRow('${ref.tr("tax")} ${settings.taxRatePercent}%', CurrencyFormatter.format(posState.taxAmount, symbol: settings.currencySymbol), textPrimary, textMuted),
-          _buildCompactRow(
-            ref.tr('discount'),
-            '- ${CurrencyFormatter.format(posState.discount, symbol: settings.currencySymbol)}',
-            posState.discount > 0 ? AppColors.destructive : textPrimary,
-            textMuted,
-            onTap: isCartEmpty
-                ? null
-                : () async {
-                    final newDiscount = await CalculatorDialog.show(
-                      context,
-                      title: ref.tr('apply_discount'),
-                      initialValue: posState.discount,
-                      isInteger: false,
-                    );
-                    if (newDiscount != null && context.mounted) {
-                      if (newDiscount < 0) {
-                        AppFeedback.showError(context, 'El descuento no puede ser negativo.');
-                      } else if (newDiscount > posState.grossSubtotal) {
-                        AppFeedback.showError(
-                          context,
-                          'El descuento (€${newDiscount.toStringAsFixed(2)}) supera el subtotal (€${posState.grossSubtotal.toStringAsFixed(2)}).',
-                        );
-                      } else {
-                        posNotifier.setDiscount(newDiscount);
-                        AppFeedback.showSuccess(context, 'Descuento de €${newDiscount.toStringAsFixed(2)} aplicado al ticket.');
-                      }
-                    }
-                  },
-          ),
-
-          const SizedBox(height: 4),
-          Divider(height: 1, color: border.withValues(alpha: 0.5)),
-          const SizedBox(height: 4),
+          // Subtotal, tax and discount only when there is a tax or a discount:
+          // otherwise they repeat the total and take room from the ticket
+          if (showBreakdown) ...[
+            _buildCompactRow(ref.tr('subtotal'), CurrencyFormatter.format(posState.grossSubtotal, symbol: settings.currencySymbol), textPrimary, textMuted),
+            if (settings.taxRatePercent > 0 && posState.taxAmount > 0)
+              _buildCompactRow('${ref.tr("tax")} ${settings.taxRatePercent}%', CurrencyFormatter.format(posState.taxAmount, symbol: settings.currencySymbol), textPrimary, textMuted),
+            if (posState.discount > 0)
+              _buildCompactRow(
+                ref.tr('discount'),
+                '- ${CurrencyFormatter.format(posState.discount, symbol: settings.currencySymbol)}',
+                AppColors.destructive,
+                textMuted,
+                onTap: () => _editDiscount(context, ref),
+              ),
+            const SizedBox(height: 4),
+            Divider(height: 1, color: border.withValues(alpha: 0.5)),
+            const SizedBox(height: 4),
+          ],
 
           // Net Total - highlighted box
           Container(
@@ -92,7 +74,18 @@ class OrderSummaryCard extends ConsumerWidget {
                   ref.tr('total_capital'),
                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF94A3B8)),
                 ),
-                Flexible(
+                // Discount for the whole ticket
+                IconButton(
+                  tooltip: ref.tr('apply_discount'),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints.tightFor(width: 30, height: 30),
+                  iconSize: 17,
+                  color: const Color(0xFF94A3B8),
+                  disabledColor: const Color(0xFF475569),
+                  icon: const Icon(Icons.percent),
+                  onPressed: isCartEmpty ? null : () => _editDiscount(context, ref),
+                ),
+                Expanded(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerRight,
@@ -244,6 +237,28 @@ class OrderSummaryCard extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _editDiscount(BuildContext context, WidgetRef ref) async {
+    final posState = ref.read(posControllerProvider);
+    final newDiscount = await CalculatorDialog.show(
+      context,
+      title: ref.tr('apply_discount'),
+      initialValue: posState.discount,
+      isInteger: false,
+    );
+    if (newDiscount == null || !context.mounted) return;
+    if (newDiscount < 0) {
+      AppFeedback.showError(context, 'El descuento no puede ser negativo.');
+    } else if (newDiscount > posState.grossSubtotal) {
+      AppFeedback.showError(
+        context,
+        'El descuento (€${newDiscount.toStringAsFixed(2)}) supera el subtotal (€${posState.grossSubtotal.toStringAsFixed(2)}).',
+      );
+    } else {
+      ref.read(posControllerProvider.notifier).setDiscount(newDiscount);
+      AppFeedback.showSuccess(context, 'Descuento de €${newDiscount.toStringAsFixed(2)} aplicado al ticket.');
+    }
   }
 
   Widget _buildCompactRow(String label, String value, Color textPrimary, Color textMuted, {VoidCallback? onTap}) {
