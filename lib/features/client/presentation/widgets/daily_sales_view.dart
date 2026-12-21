@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -47,10 +49,13 @@ class DailySalesSummary {
       salesCount++;
       salesTotal += inv.totalAmount;
       onCredit += inv.balanceDue;
-      // A payment above the invoice total settles older debt; it is still money taken today
-      collected += inv.paidAmount;
-      if (inv.paidAmount > 0) {
-        byMethod[inv.paymentMethod] = (byMethod[inv.paymentMethod] ?? 0) + inv.paidAmount;
+      // Money taken for the sale. From a walk-in customer anything above the
+      // total is change handed back; from a known customer it settles older
+      // debt, so it is still money taken today
+      final taken = inv.client == null ? math.min(inv.paidAmount, inv.totalAmount) : inv.paidAmount;
+      collected += taken;
+      if (taken > 0) {
+        byMethod[inv.paymentMethod] = (byMethod[inv.paymentMethod] ?? 0) + taken;
       }
     }
     return DailySalesSummary(

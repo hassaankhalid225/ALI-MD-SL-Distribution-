@@ -15,6 +15,7 @@ import '../../../../core/extensions/build_context_extensions.dart';
 import '../../../../core/database/isar_service.dart';
 import '../../../settings/presentation/controllers/settings_controller.dart';
 import '../../../pos/presentation/controllers/pos_controller.dart';
+import '../../../client/presentation/widgets/daily_sales_view.dart';
 import 'package:go_router/go_router.dart';
 import '../controllers/invoice_history_controller.dart';
 import '../../data/models/invoice_item_model.dart';
@@ -196,6 +197,7 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
                     ],
                   ),
                 ),
+                ..._buildTodayChips(settings.currencySymbol, border),
               ],
             ),
             const SizedBox(height: 12),
@@ -612,6 +614,66 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
     );
   }
 
+  /// Today's sales next to the totals, with what was taken in cash and by card.
+  /// Pending orders are part of the day's total but nothing was charged yet.
+  List<Widget> _buildTodayChips(String currency, Color border) {
+    final today = DailySalesSummary.of(
+      invoicesOfDay(ref.watch(invoiceHistoryProvider), DateTime.now()),
+    );
+    String money(double value) => CurrencyFormatter.format(value, symbol: currency);
+    final byMethod = today.collectedByMethod;
+    final orders = today.salesCount + today.pendingCount;
+
+    return [
+      Container(width: 1, height: 30, color: border),
+      _MetricChip(
+        icon: Icons.today_outlined,
+        label: "Today's Sales: ${money(today.salesTotal + today.pendingTotal)}  ($orders)",
+        foreground: Colors.white,
+        background: const Color(0xFF166534),
+      ),
+      _MetricChip(
+        icon: Icons.payments_outlined,
+        label: 'Cash: ${money(byMethod['Cash'] ?? 0)}',
+        foreground: const Color(0xFF166534),
+        background: const Color(0xFFDCFCE7),
+        borderColor: const Color(0xFF86EFAC),
+      ),
+      _MetricChip(
+        icon: Icons.credit_card_outlined,
+        label: 'Card: ${money(byMethod['Card'] ?? 0)}',
+        foreground: const Color(0xFF1E40AF),
+        background: const Color(0xFFDBEAFE),
+        borderColor: const Color(0xFF93C5FD),
+      ),
+      for (final entry in byMethod.entries)
+        if (entry.key != 'Cash' && entry.key != 'Card')
+          _MetricChip(
+            icon: Icons.account_balance_outlined,
+            label: '${entry.key}: ${money(entry.value)}',
+            foreground: const Color(0xFF334155),
+            background: const Color(0xFFF1F5F9),
+            borderColor: const Color(0xFFCBD5E1),
+          ),
+      if (today.onCredit > 0)
+        _MetricChip(
+          icon: Icons.schedule_outlined,
+          label: 'On Credit: ${money(today.onCredit)}',
+          foreground: const Color(0xFF991B1B),
+          background: const Color(0xFFFEE2E2),
+          borderColor: const Color(0xFFFCA5A5),
+        ),
+      if (today.pendingCount > 0)
+        _MetricChip(
+          icon: Icons.pending_actions_outlined,
+          label: 'Pending Today: ${money(today.pendingTotal)}  (${today.pendingCount})',
+          foreground: const Color(0xFF9A3412),
+          background: const Color(0xFFFFEDD5),
+          borderColor: const Color(0xFFFDBA74),
+        ),
+    ];
+  }
+
   void _finalizeOrder(BuildContext context, WidgetRef ref, DBInvoice pendingInvoice) {
     final db = ref.read(dbServiceProvider);
     ref.read(posControllerProvider.notifier).loadPendingInvoice(pendingInvoice, db);
@@ -659,6 +721,46 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
         }
       }
     }
+  }
+}
+
+/// Small figure in the metrics bar at the top of the page.
+class _MetricChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color foreground;
+  final Color background;
+  final Color? borderColor;
+
+  const _MetricChip({
+    required this.icon,
+    required this.label,
+    required this.foreground,
+    required this.background,
+    this.borderColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(8),
+        border: borderColor == null ? null : Border.all(color: borderColor!),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: foreground),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: foreground),
+          ),
+        ],
+      ),
+    );
   }
 }
 

@@ -96,7 +96,7 @@ class _ProductCardState extends ConsumerState<ProductCard> with SingleTickerProv
               onTap: _onTap,
               borderRadius: AppRadiiShadows.borderRadiusMd,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
                 decoration: BoxDecoration(
                   borderRadius: AppRadiiShadows.borderRadiusMd,
                   border: Border.all(
@@ -116,7 +116,7 @@ class _ProductCardState extends ConsumerState<ProductCard> with SingleTickerProv
                           widget.product.name,
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 13.5,
+                            fontSize: 11.5,
                             fontWeight: inCartQty > 0 ? FontWeight.bold : FontWeight.w600,
                             color: isDark ? Colors.white : const Color(0xFF0F172A),
                             height: 1.2,
@@ -133,7 +133,7 @@ class _ProductCardState extends ConsumerState<ProductCard> with SingleTickerProv
                         Text(
                           formattedPrice,
                           style: TextStyle(
-                            fontSize: 13.5,
+                            fontSize: 11.5,
                             fontWeight: FontWeight.w700,
                             fontFamily: 'monospace',
                             color: isDark ? const Color(0xFF60A5FA) : const Color(0xFF1E3A8A),

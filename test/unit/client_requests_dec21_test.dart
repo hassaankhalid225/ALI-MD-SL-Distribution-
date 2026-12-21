@@ -5,6 +5,7 @@ import 'package:ali_pos_app/core/network/api_client.dart';
 import 'package:ali_pos_app/features/billing/data/models/invoice_model.dart';
 import 'package:ali_pos_app/features/billing/presentation/templates/a4_invoice_template.dart';
 import 'package:ali_pos_app/features/billing/presentation/templates/thermal_receipt_template.dart';
+import 'package:ali_pos_app/features/client/data/models/client_model.dart';
 import 'package:ali_pos_app/features/client/presentation/widgets/daily_sales_view.dart';
 import 'package:ali_pos_app/features/settings/data/models/app_settings_model.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -114,6 +115,20 @@ void main() {
       expect(summary.pendingCount, 1);
       expect(summary.pendingTotal, 166);
       expect(summary.collectedByMethod, {'Cash': 100.0, 'Card': 50.0});
+    });
+
+    test('change handed back to a walk-in customer is not counted as money taken', () {
+      final regular = _invoice('A-6', day, total: 30, paid: 50, method: 'Cash')
+        ..client = DBClient(id: 1, name: 'Ankara kebab', phoneNumber: '611000001');
+      final summary = DailySalesSummary.of([
+        // Walk-in pays with a 20 note for 18: 2 back in change
+        _invoice('A-5', day, total: 18, paid: 20, method: 'Cash'),
+        // A customer paying more than the sale settles older debt: all of it was taken
+        regular,
+      ]);
+
+      expect(summary.collected, 68);
+      expect(summary.collectedByMethod, {'Cash': 68.0});
     });
   });
 
