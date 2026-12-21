@@ -15,7 +15,12 @@ flutter --version
 echo "Getting dependencies..."
 flutter pub get
 
+# Id of this build: open browser tabs compare it with build_id.txt and offer
+# to reload when a newer version has been published
+BUILD_ID="${VERCEL_GIT_COMMIT_SHA:-$(date +%s)}"
+
 echo "Building for web (disabling stale service worker cache)..."
-flutter build web --release --pwa-strategy=none
+flutter build web --release --pwa-strategy=none --dart-define=BUILD_ID="$BUILD_ID"
+printf '%s' "$BUILD_ID" > build/web/build_id.txt
 
 echo "Build completed successfully!"

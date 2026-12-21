@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/extensions/build_context_extensions.dart';
+import '../../data/models/pos_checkout_state.dart';
 import '../controllers/pos_controller.dart';
 import 'cart_item_row.dart';
 import 'client_selector_header.dart';
@@ -215,21 +216,7 @@ class CartPanel extends ConsumerWidget {
                       ),
                     ),
                   )
-                : ListView.separated(
-                    padding: EdgeInsets.zero,
-                    itemCount: posState.cartItems.length,
-                    separatorBuilder: (_, __) => Divider(
-                      height: 1,
-                      thickness: 0.5,
-                      color: isDark ? AppColors.darkBorder : const Color(0xFFFDE68A),
-                    ),
-                    itemBuilder: (context, index) {
-                      return CartItemRow(
-                        item: posState.cartItems[index],
-                        index: index,
-                      );
-                    },
-                  ),
+                : const _CartItemsList(),
           );
 
           Widget footerSection = SafeArea(
@@ -255,6 +242,99 @@ class CartPanel extends ConsumerWidget {
           );
         },
       ),
+    );
+  }
+}
+
+/// The ticket lines. New lines are added at the bottom; when a product is
+/// added or its quantity changes, the list scrolls by itself so that line is
+/// in view (older lines move up) and the cashier never has to scroll.
+class _CartItemsList extends ConsumerStatefulWidget {
+  const _CartItemsList();
+
+  @override
+  ConsumerState<_CartItemsList> createState() => _CartItemsListState();
+}
+
+class _CartItemsListState extends ConsumerState<_CartItemsList> {
+  final _scroll = ScrollController();
+  final _rowKeys = <int, GlobalKey>{};
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _follow(PosCheckoutState? previous, PosCheckoutState next) {
+    if (previous == null || next.cartItems.isEmpty) return;
+
+    // Another pending order loaded for editing: start from its first line
+    if (previous.editingPendingInvoice?.id != next.editingPendingInvoice?.id) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _scroll.hasClients) _scroll.jumpTo(0);
+      });
+      return;
+    }
+
+    // The line that was added, or whose quantity changed
+    final before = {for (final item in previous.cartItems) item.product.id: item.quantity};
+    int? index;
+    for (var i = 0; i < next.cartItems.length; i++) {
+      final item = next.cartItems[i];
+      if (before[item.product.id] != item.quantity) index = i;
+    }
+    if (index == null) return;
+    final target = index;
+    final productId = next.cartItems[target].product.id;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reveal(productId, target, next.cartItems.length));
+  }
+
+  void _reveal(int productId, int index, int count, {bool retried = false}) {
+    if (!mounted || !_scroll.hasClients) return;
+    final rowContext = _rowKeys[productId]?.currentContext;
+    if (rowContext != null) {
+      // Each call scrolls only when the line is cut off at that edge
+      const duration = Duration(milliseconds: 180);
+      Scrollable.ensureVisible(rowContext,
+          duration: duration, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
+      Scrollable.ensureVisible(rowContext,
+          duration: duration, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart);
+      return;
+    }
+    if (retried) return;
+    // The line is far out of view and not built yet: jump close to it first
+    final position = _scroll.position;
+    final estimate = count <= 1 ? 0.0 : position.maxScrollExtent * index / (count - 1);
+    _scroll.jumpTo(estimate.clamp(0.0, position.maxScrollExtent));
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reveal(productId, index, count, retried: true));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen<PosCheckoutState>(posControllerProvider, _follow);
+    final items = ref.watch(posControllerProvider.select((state) => state.cartItems));
+    final isDark = context.isDarkMode;
+
+    final ids = {for (final item in items) item.product.id};
+    _rowKeys.removeWhere((id, _) => !ids.contains(id));
+
+    return ListView.separated(
+      controller: _scroll,
+      padding: EdgeInsets.zero,
+      itemCount: items.length,
+      separatorBuilder: (_, __) => Divider(
+        height: 1,
+        thickness: 0.5,
+        color: isDark ? AppColors.darkBorder : const Color(0xFFFDE68A),
+      ),
+      itemBuilder: (context, index) {
+        final item = items[index];
+        return KeyedSubtree(
+          key: _rowKeys.putIfAbsent(item.product.id, () => GlobalKey()),
+          child: CartItemRow(item: item, index: index),
+        );
+      },
     );
   }
 }

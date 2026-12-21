@@ -33,12 +33,12 @@ class InvoicePrintPreviewDialog extends ConsumerStatefulWidget {
     required AppSettings settings,
     String? preferredTemplate,
   }) {
+    // Full screen, like the old program's print preview
     return showDialog(
       context: context,
       barrierDismissible: true,
-      builder: (context) => Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      useSafeArea: false,
+      builder: (context) => Dialog.fullscreen(
         child: InvoicePrintPreviewDialog(
           invoice: invoice,
           settings: settings,
@@ -63,6 +63,13 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
   bool _printing = false;
   List<Printer> _printers = const [];
   Printer? _printer;
+
+  /// Logo, disclaimer, font size... are hidden until "Options" is pressed
+  bool _showOptions = false;
+
+  /// Page width as a share of the preview area (1.0 = as wide as the screen)
+  double _zoom = _defaultZoom;
+  static const _defaultZoom = 0.72;
 
   @override
   void initState() {
@@ -165,49 +172,41 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
 
   Widget _buildPrinterSelector(Color textPrimary, Color border) {
     if (_printers.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        border: Border.all(color: border),
+        borderRadius: BorderRadius.circular(8),
+      ),
       child: Row(
         children: [
           Icon(Icons.print_outlined, size: 16, color: textPrimary),
           const SizedBox(width: 6),
-          Text(
-            'Printer',
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: textPrimary),
-          ),
-          const SizedBox(width: 10),
           Expanded(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              decoration: BoxDecoration(
-                border: Border.all(color: border),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<String>(
-                  isExpanded: true,
-                  isDense: true,
-                  value: _printer?.name,
-                  hint: const Text('Choose printer', style: TextStyle(fontSize: 12)),
-                  items: [
-                    for (final printer in _printers)
-                      DropdownMenuItem(
-                        value: printer.name,
-                        child: Text(
-                          printer.isDefault ? '${printer.name} (predeterminada)' : printer.name,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12),
-                        ),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                isExpanded: true,
+                isDense: true,
+                value: _printer?.name,
+                hint: const Text('Choose printer', style: TextStyle(fontSize: 13)),
+                items: [
+                  for (final printer in _printers)
+                    DropdownMenuItem(
+                      value: printer.name,
+                      child: Text(
+                        printer.isDefault ? '${printer.name} (predeterminada)' : printer.name,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 13),
                       ),
-                  ],
-                  onChanged: _printing
-                      ? null
-                      : (name) {
-                          if (name == null) return;
-                          setState(() => _printer = _printers.firstWhere((p) => p.name == name));
-                          PrinterHelper.savePrinterName(name);
-                        },
-                ),
+                    ),
+                ],
+                onChanged: _printing
+                    ? null
+                    : (name) {
+                        if (name == null) return;
+                        setState(() => _printer = _printers.firstWhere((p) => p.name == name));
+                        PrinterHelper.savePrinterName(name);
+                      },
               ),
             ),
           ),
@@ -223,7 +222,7 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
         const SizedBox(width: 6),
         Text(
           'Copies',
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: textPrimary),
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: textPrimary),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -234,9 +233,9 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
               selectedForegroundColor: Colors.black,
             ),
             segments: const [
-              ButtonSegment(value: 1, label: Text('1', style: TextStyle(fontSize: 12))),
-              ButtonSegment(value: 2, label: Text('2', style: TextStyle(fontSize: 12))),
-              ButtonSegment(value: 3, label: Text('3', style: TextStyle(fontSize: 12))),
+              ButtonSegment(value: 1, label: Text('1', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold))),
+              ButtonSegment(value: 2, label: Text('2', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold))),
+              ButtonSegment(value: 3, label: Text('3', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold))),
             ],
             selected: {_copies},
             onSelectionChanged: (set) => setState(() => _copies = set.first),
@@ -295,142 +294,134 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
     final border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
     final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
     final textMuted = isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted;
-    final primary = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
     final screenWidth = context.screenWidth;
     final isMobile = screenWidth < 800;
 
-    return Container(
-      width: isMobile ? double.infinity : 1050,
-      height: MediaQuery.of(context).size.height * 0.92,
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: border),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.35),
-            blurRadius: 28,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Header Bar
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-            decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: border)),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(7),
-                  decoration: BoxDecoration(
-                    color: primary.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Icon(Icons.print_outlined, color: primary, size: 20),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Row(
-                    children: [
-                      Text(
-                        'Invoice Print & Preview',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: textPrimary,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: Colors.deepPurpleAccent.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          'Invoice: ${widget.invoice.invoiceNumber}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.deepPurpleAccent,
+    return Material(
+      color: bg,
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildTopBar(isMobile: isMobile, border: border, textPrimary: textPrimary, textMuted: textMuted),
+            Expanded(
+              child: isMobile
+                  ? _buildMobileLayout(border, textPrimary, textMuted, isDark)
+                  : Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (_showOptions) ...[
+                          SizedBox(
+                            width: 300,
+                            child: _buildControlsPanel(border, textPrimary, textMuted, isDark),
                           ),
-                        ),
-                      ),
-                      if (widget.invoice.ticketNumber != null) ...[
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: Colors.amber.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            'Ticket: ${widget.invoice.ticketNumber}',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.amber,
-                            ),
-                          ),
-                        ),
+                          VerticalDivider(width: 1, thickness: 1, color: border),
+                        ],
+                        // The invoice, as large as the screen allows
+                        Expanded(child: _buildPreviewCanvas()),
                       ],
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: Colors.teal.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          CurrencyFormatter.format(
-                            widget.invoice.totalAmount,
-                            symbol: widget.settings.currencySymbol,
-                          ),
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.teal,
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Close, invoice number and total on the left; on computers also zoom,
+  /// options, printer, copies, share and print on the right.
+  Widget _buildTopBar({
+    required bool isMobile,
+    required Color border,
+    required Color textPrimary,
+    required Color textMuted,
+  }) {
+    Widget chip(String text, Color color) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.15),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Text(text, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: color)),
+        );
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: border))),
+      child: Row(
+        children: [
+          TextButton.icon(
+            onPressed: () => Navigator.pop(context),
+            icon: Icon(Icons.close, color: textPrimary),
+            label: Text('Close', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: textPrimary)),
+          ),
+          const SizedBox(width: 8),
+          // Takes the free space, so the print controls sit on the right
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  Text(
+                    'Invoice ${widget.invoice.invoiceNumber}',
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: textPrimary),
                   ),
-                ),
-                IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: Icon(Icons.close, color: textMuted, size: 20),
-                  tooltip: 'Close',
-                ),
-              ],
+                  if (widget.invoice.ticketNumber != null) ...[
+                    const SizedBox(width: 8),
+                    chip('Ticket: ${widget.invoice.ticketNumber}', Colors.amber.shade800),
+                  ],
+                  const SizedBox(width: 8),
+                  chip(
+                    CurrencyFormatter.format(widget.invoice.totalAmount, symbol: widget.settings.currencySymbol),
+                    Colors.teal,
+                  ),
+                ],
+              ),
             ),
           ),
-
-          // Main Body: Side Controls + PDF Preview Canvas
-          Expanded(
-            child: isMobile
-                ? _buildMobileLayout(border, textPrimary, textMuted, isDark)
-                : Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Side Controls Panel
-                      SizedBox(
-                        width: 290,
-                        child: _buildControlsPanel(border, textPrimary, textMuted, isDark),
-                      ),
-                      VerticalDivider(width: 1, thickness: 1, color: border),
-
-                      // Live Interactive PDF Preview
-                      Expanded(
-                        child: _buildPreviewCanvas(),
-                      ),
-                    ],
-                  ),
-          ),
+          if (!isMobile) ...[
+            const SizedBox(width: 12),
+            IconButton(
+              tooltip: 'Smaller',
+              onPressed: _zoom > 0.36 ? () => setState(() => _zoom -= 0.12) : null,
+              icon: const Icon(Icons.zoom_out),
+            ),
+            IconButton(
+              tooltip: 'Bigger',
+              onPressed: _zoom < 0.96 ? () => setState(() => _zoom += 0.12) : null,
+              icon: const Icon(Icons.zoom_in),
+            ),
+            const SizedBox(width: 6),
+            OutlinedButton.icon(
+              onPressed: () => setState(() => _showOptions = !_showOptions),
+              style: OutlinedButton.styleFrom(
+                backgroundColor: _showOptions ? AppColors.brandYellow.withValues(alpha: 0.35) : null,
+              ),
+              icon: Icon(Icons.tune, size: 18, color: textPrimary),
+              label: Text('Options', style: TextStyle(fontSize: 13, color: textPrimary)),
+            ),
+            if (_printers.isNotEmpty) ...[
+              const SizedBox(width: 12),
+              SizedBox(width: 230, child: _buildPrinterSelector(textPrimary, border)),
+            ],
+            const SizedBox(width: 12),
+            SizedBox(width: 220, child: _buildCopiesSelector(textPrimary)),
+            const SizedBox(width: 6),
+            IconButton(
+              tooltip: 'Share',
+              onPressed: _handleShare,
+              icon: Icon(Icons.share_outlined, color: textMuted),
+            ),
+            const SizedBox(width: 6),
+            AppButton.primary(
+              label: _printLabel,
+              icon: const Icon(Icons.print, size: 18),
+              fontSize: 14,
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+              isLoading: _printing,
+              onPressed: _printing ? null : _handlePrint,
+            ),
+          ],
         ],
       ),
     );
@@ -794,38 +785,6 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
               ),
             ),
           ),
-          const SizedBox(height: 12),
-
-          // Printer to print on (saved on this computer)
-          _buildPrinterSelector(textPrimary, border),
-
-          // Number of copies to print
-          _buildCopiesSelector(textPrimary),
-          const SizedBox(height: 10),
-
-          // Primary Actions: Share & Print
-          Row(
-            children: [
-              Expanded(
-                flex: 1,
-                child: AppButton.outline(
-                  label: 'Share',
-                  icon: const Icon(Icons.share_outlined, size: 16),
-                  onPressed: _handleShare,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                flex: 2,
-                child: AppButton.primary(
-                  label: _printLabel,
-                  icon: const Icon(Icons.print, size: 18),
-                  isLoading: _printing,
-                  onPressed: _printing ? null : _handlePrint,
-                ),
-              ),
-            ],
-          ),
           if (_printers.isNotEmpty)
             Align(
               alignment: Alignment.center,
@@ -858,6 +817,18 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
 
   Widget _buildPreviewCanvas() {
     final fileName = 'Invoice_${widget.invoice.ticketNumber ?? widget.invoice.invoiceNumber}.pdf';
+    return LayoutBuilder(
+      builder: (context, constraints) => _buildPdfPreview(
+        fileName,
+        // Thermal tickets are narrow paper: never wider than about 2.5x
+        maxPageWidth: _template == 'thermal'
+            ? (constraints.maxWidth * _zoom).clamp(200.0, 560.0)
+            : (constraints.maxWidth * _zoom).clamp(320.0, 2400.0),
+      ),
+    );
+  }
+
+  Widget _buildPdfPreview(String fileName, {required double maxPageWidth}) {
     return PdfPreview(
       key: ValueKey('$_fontSize-$_productFontSize-$_showDisclaimer-$_showLogo-$_template'),
       build: (PdfPageFormat format) async {
@@ -883,6 +854,8 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
           return pdf.save();
         }
       },
+      maxPageWidth: maxPageWidth,
+      useActions: false, // Print and Share are in the top bar
       allowPrinting: false, // use the Print button (direct print + copies)
       allowSharing: true,
       canChangePageFormat: false,

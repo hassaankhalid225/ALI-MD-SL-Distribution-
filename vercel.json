@@ -11,6 +11,6 @@
     }
   ],
   "rewrites": [
-    { "source": "/((?!assets/|canvaskit/|flutter.js|flutter_bootstrap.js|main.dart.js|favicon.png|manifest.json|version.json|icons/).*)", "destination": "/index.html" }
+    { "source": "/((?!assets/|canvaskit/|flutter.js|flutter_bootstrap.js|main.dart.js|favicon.png|manifest.json|version.json|build_id.txt|icons/).*)", "destination": "/index.html" }
   ]
 }

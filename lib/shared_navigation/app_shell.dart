@@ -5,6 +5,7 @@ import '../core/theme/app_colors.dart';
 import '../core/theme/app_typography.dart';
 import '../core/extensions/build_context_extensions.dart';
 import '../core/localization/app_localizations.dart';
+import '../core/update/update_banner.dart';
 import '../core/widgets/app_reload_button.dart';
 import '../features/settings/presentation/controllers/settings_controller.dart';
 import '../features/billing/presentation/controllers/invoice_history_controller.dart';
@@ -104,7 +105,12 @@ class AppShell extends ConsumerWidget {
             child: Divider(height: 1, color: border),
           ),
         ),
-        body: child,
+        body: Column(
+          children: [
+            const UpdateBanner(),
+            Expanded(child: child),
+          ],
+        ),
         bottomNavigationBar: NavigationBar(
           indicatorColor: const Color(0xFFF6CA38),
           selectedIndex: selectedIndex,
@@ -358,7 +364,8 @@ class AppShell extends ConsumerWidget {
             ),
           ),
 
-          // Main Page Content
+          // "New version" notice (web), then the page
+          const UpdateBanner(),
           Expanded(child: child),
         ],
       ),
