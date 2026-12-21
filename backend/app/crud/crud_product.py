@@ -7,7 +7,7 @@ def get_products(db: Session, category_id: Optional[int] = None, skip: int = 0, 
     query = db.query(Product)
     if category_id is not None:
         query = query.filter(Product.category_id == category_id)
-    return query.offset(skip).limit(limit).all()
+    return query.order_by(Product.id).offset(skip).limit(limit).all()
 
 def get_product_by_id(db: Session, product_id: int) -> Optional[Product]:
     return db.query(Product).filter(Product.id == product_id).first()

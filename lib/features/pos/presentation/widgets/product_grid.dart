@@ -40,10 +40,10 @@ class ProductGrid extends ConsumerWidget {
     return GridView.builder(
       padding: const EdgeInsets.all(8),
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 115,
-        childAspectRatio: 1.35,
-        crossAxisSpacing: 6,
-        mainAxisSpacing: 6,
+        maxCrossAxisExtent: 140,
+        childAspectRatio: 1.3,
+        crossAxisSpacing: 7,
+        mainAxisSpacing: 7,
       ),
       itemCount: products.length,
       itemBuilder: (context, index) {

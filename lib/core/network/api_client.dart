@@ -320,13 +320,14 @@ class ApiClient {
 
   // --- INVOICES ---
   Future<List<DBInvoice>> getInvoices({int? clientId, String? status, String? section}) async {
-    final query = <String, dynamic>{};
+    // The server sends 100 by default; numbering and history need all of them
+    final query = <String, dynamic>{'limit': '5000'};
     if (clientId != null) query['client_id'] = clientId.toString();
     if (status != null) query['status'] = status;
     if (section != null) query['section'] = section;
 
     final res = await _client
-        .get(_uri('/invoices/', query.isNotEmpty ? query : null), headers: _headers)
+        .get(_uri('/invoices/', query), headers: _headers)
         .timeout(const Duration(seconds: 15));
     if (res.statusCode == 200) {
       final list = json.decode(utf8.decode(res.bodyBytes)) as List<dynamic>;

@@ -1,0 +1,27 @@
+ALI MD SL - TPV en el navegador: imprimir sin la vista previa de Chrome
+=======================================================================
+
+En el navegador, al pulsar "Print Invoice" Chrome muestra siempre su propia
+ventana de impresion ("Imprimir", "1 hoja de papel"...). Para que la factura
+salga directamente por la impresora, sin esa ventana:
+
+1. Ponga la impresora (por ejemplo Brother HL-L3240CDW) como impresora
+   PREDETERMINADA de Windows:
+   Configuracion > Bluetooth y dispositivos > Impresoras y escaneres >
+   elija la impresora > "Establecer como predeterminada".
+   (Desactive "Permitir que Windows administre mi impresora predeterminada".)
+
+2. Haga doble clic en "Abrir TPV - imprimir sin dialogo.bat".
+   - Se abre el TPV en su propia ventana.
+   - Se crea en el Escritorio el acceso directo "ALI MD SL - TPV".
+     A partir de ahora abra el TPV siempre con ese acceso directo.
+
+3. En la ventana "Invoice Print & Preview" elija las copias (1, 2 o 3) y pulse
+   "Print Invoice": la factura se imprime directamente.
+
+Notas
+- Funciona con Google Chrome o, si no esta instalado, con Microsoft Edge.
+- Si Windows muestra "Windows protegio su PC", pulse "Mas informacion" y
+  "Ejecutar de todas formas".
+- Para volver a la impresion con vista previa, abra la pagina web normal
+  (https://ali-md-sl-distribution.vercel.app) en Chrome.

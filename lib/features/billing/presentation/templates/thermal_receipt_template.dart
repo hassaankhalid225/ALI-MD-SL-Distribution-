@@ -16,6 +16,7 @@ class ThermalReceiptTemplate {
     double? fontSize,
     bool? showDisclaimer,
     bool? showLogo,
+    int copies = 1,
   ]) async {
     final pdf = pw.Document();
     final base = fontSize ?? settings.invoiceFontSize;
@@ -37,178 +38,183 @@ class ThermalReceiptTemplate {
       marginAll: 4 * PdfPageFormat.mm,
     );
 
-    pdf.addPage(
-      pw.Page(
-        pageFormat: roll80,
-        build: (pw.Context context) {
-          final isSpanish = settings.languageCode == 'es';
+    // One page per copy: printing several copies is then a single print job
+    for (var copy = 0; copy < (copies < 1 ? 1 : copies); copy++) {
+      pdf.addPage(
+        pw.Page(
+          pageFormat: roll80,
+          build: (pw.Context context) {
+            final isSpanish = settings.languageCode == 'es';
 
-          return pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.center,
-            children: [
-              // Header
-              if (logo != null) ...[
-                pw.Image(logo, height: 40),
-                pw.SizedBox(height: 3),
-              ],
-              pw.Text(
-                settings.shopName,
-                style: pw.TextStyle(fontSize: base * 1.8, fontWeight: pw.FontWeight.bold),
-                textAlign: pw.TextAlign.center,
-              ),
-              if (settings.shopContact != null) ...[
-                pw.SizedBox(height: 2),
+            return pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.center,
+              children: [
+                // Header
+                if (logo != null) ...[
+                  pw.Image(logo, height: 40),
+                  pw.SizedBox(height: 3),
+                ],
                 pw.Text(
-                  settings.shopContact!,
-                  style: const pw.TextStyle(fontSize: 8),
+                  settings.shopName,
+                  style: pw.TextStyle(fontSize: base * 1.8, fontWeight: pw.FontWeight.bold),
                   textAlign: pw.TextAlign.center,
                 ),
-              ],
-              pw.SizedBox(height: 6),
-              pw.Text('----------------------------------------', style: const pw.TextStyle(fontSize: 8)),
-              pw.SizedBox(height: 6),
+                if (settings.shopContact != null) ...[
+                  pw.SizedBox(height: 2),
+                  pw.Text(
+                    settings.shopContact!,
+                    style: const pw.TextStyle(fontSize: 8),
+                    textAlign: pw.TextAlign.center,
+                  ),
+                ],
+                pw.SizedBox(height: 6),
+                pw.Text('----------------------------------------', style: const pw.TextStyle(fontSize: 8)),
+                pw.SizedBox(height: 6),
 
-              // Meta lines
-              pw.Align(
-                alignment: pw.Alignment.centerLeft,
-                child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
-                  children: [
-                    pw.Text(
-                      isSpanish ? 'Pedido: ${invoice.invoiceNumber}' : 'Order: ${invoice.invoiceNumber}',
-                      style: const pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
-                    ),
-                    if (invoice.ticketNumber != null)
-                      pw.Text(
-                        'Ticket: ${invoice.ticketNumber}',
-                        style: const pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
-                      ),
-                    pw.Text(
-                      '${isSpanish ? "Fecha: " : "Date: "}${DateFormatter.formatDateTime(invoice.issueDate)}',
-                      style: const pw.TextStyle(fontSize: 8),
-                    ),
-                    if (invoice.client != null)
-                      pw.Text(
-                        '${isSpanish ? "Cliente: " : "Customer: "}${invoice.client!.name} (${invoice.client!.phoneNumber})',
-                        style: const pw.TextStyle(fontSize: 8),
-                      ),
-                  ],
-                ),
-              ),
-              pw.SizedBox(height: 6),
-              pw.Text('----------------------------------------', style: const pw.TextStyle(fontSize: 8)),
-              pw.SizedBox(height: 6),
-
-              // Items list
-              ...invoice.items.map((item) {
-                return pw.Padding(
-                  padding: const pw.EdgeInsets.symmetric(vertical: 2),
+                // Meta lines
+                pw.Align(
+                  alignment: pw.Alignment.centerLeft,
                   child: pw.Column(
                     crossAxisAlignment: pw.CrossAxisAlignment.start,
                     children: [
-                      pw.Text(item.productName, style: const pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
-                      pw.Row(
-                        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                        children: [
-                          pw.Text(
-                            '${item.quantity} x ${CurrencyFormatter.format(item.unitPrice, symbol: settings.currencySymbol)}',
-                            style: const pw.TextStyle(fontSize: 8),
-                          ),
-                          pw.Text(
-                            CurrencyFormatter.format(item.totalPrice, symbol: settings.currencySymbol),
-                            style: const pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold),
-                          ),
-                        ],
+                      pw.Text(
+                        isSpanish ? 'Pedido: ${invoice.invoiceNumber}' : 'Order: ${invoice.invoiceNumber}',
+                        style: const pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
                       ),
+                      if (invoice.ticketNumber != null)
+                        pw.Text(
+                          'Ticket: ${invoice.ticketNumber}',
+                          style: const pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
+                        ),
+                      pw.Text(
+                        '${isSpanish ? "Fecha: " : "Date: "}${DateFormatter.formatDateTime(invoice.issueDate)}',
+                        style: const pw.TextStyle(fontSize: 8),
+                      ),
+                      if (invoice.client != null)
+                        pw.Text(
+                          '${isSpanish ? "Cliente: " : "Customer: "}${invoice.client!.name} (${invoice.client!.phoneNumber})',
+                          style: const pw.TextStyle(fontSize: 8),
+                        ),
                     ],
                   ),
-                );
-              }),
+                ),
+                pw.SizedBox(height: 6),
+                pw.Text('----------------------------------------', style: const pw.TextStyle(fontSize: 8)),
+                pw.SizedBox(height: 6),
 
-              pw.SizedBox(height: 6),
-              pw.Text('----------------------------------------', style: const pw.TextStyle(fontSize: 8)),
-              pw.SizedBox(height: 6),
+                // Items list
+                ...invoice.items.map((item) {
+                  return pw.Padding(
+                    padding: const pw.EdgeInsets.symmetric(vertical: 2),
+                    child: pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      children: [
+                        pw.Text(item.productName, style: const pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
+                        pw.Row(
+                          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                          children: [
+                            pw.Text(
+                              '${item.quantity} x ${CurrencyFormatter.format(item.unitPrice, symbol: settings.currencySymbol)}',
+                              style: const pw.TextStyle(fontSize: 8),
+                            ),
+                            pw.Text(
+                              CurrencyFormatter.format(item.totalPrice, symbol: settings.currencySymbol),
+                              style: const pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                }),
 
-              // Summary
-              pw.Column(
-                children: [
-                  _buildSummaryRow('Subtotal:', CurrencyFormatter.format(invoice.subtotal, symbol: settings.currencySymbol)),
-                  _buildSummaryRow(
-                    isSpanish ? 'Impuesto (${settings.taxRatePercent}%):' : 'Tax (${settings.taxRatePercent}%):',
-                    CurrencyFormatter.format(invoice.tax, symbol: settings.currencySymbol),
-                  ),
-                  if (invoice.discount > 0)
+                pw.SizedBox(height: 6),
+                pw.Text('----------------------------------------', style: const pw.TextStyle(fontSize: 8)),
+                pw.SizedBox(height: 6),
+
+                // Summary
+                pw.Column(
+                  children: [
+                    _buildSummaryRow('Subtotal:', CurrencyFormatter.format(invoice.subtotal, symbol: settings.currencySymbol)),
                     _buildSummaryRow(
-                      isSpanish ? 'Descuento:' : 'Discount:',
-                      '- ${CurrencyFormatter.format(invoice.discount, symbol: settings.currencySymbol)}',
+                      isSpanish ? 'Impuesto (${settings.taxRatePercent}%):' : 'Tax (${settings.taxRatePercent}%):',
+                      CurrencyFormatter.format(invoice.tax, symbol: settings.currencySymbol),
                     ),
-                  pw.SizedBox(height: 4),
-                  _buildSummaryRow(
-                    'TOTAL:',
-                    CurrencyFormatter.format(invoice.totalAmount, symbol: settings.currencySymbol),
-                    isBold: true,
-                  ),
-                  if (invoice.paidAmount > 0) ...[
-                    pw.SizedBox(height: 2),
-                    _buildSummaryRow(
-                      isSpanish ? 'PAGADO (${invoice.paymentMethod}):' : 'PAID (${invoice.paymentMethod}):',
-                      CurrencyFormatter.format(invoice.paidAmount, symbol: settings.currencySymbol),
-                    ),
-                  ],
-                  if (invoice.balanceDue > 0) ...[
-                    pw.SizedBox(height: 2),
-                    _buildSummaryRow(
-                      isSpanish ? 'PENDIENTE ACTUAL:' : 'CURRENT PENDING:',
-                      CurrencyFormatter.format(invoice.balanceDue, symbol: settings.currencySymbol),
-                      isBold: true,
-                    ),
-                  ],
-                  if (invoice.client != null && (invoice.previousBalance > 0 || invoice.totalOutstanding > 0)) ...[
+                    if (invoice.discount > 0)
+                      _buildSummaryRow(
+                        isSpanish ? 'Descuento:' : 'Discount:',
+                        '- ${CurrencyFormatter.format(invoice.discount, symbol: settings.currencySymbol)}',
+                      ),
                     pw.SizedBox(height: 4),
                     _buildSummaryRow(
-                      isSpanish ? 'SALDO ANTERIOR:' : 'PREVIOUS BALANCE:',
-                      CurrencyFormatter.format(invoice.previousBalance, symbol: settings.currencySymbol),
-                    ),
-                    _buildSummaryRow(
-                      isSpanish ? 'TOTAL PENDIENTE:' : 'TOTAL PENDING:',
-                      CurrencyFormatter.format(invoice.totalOutstanding, symbol: settings.currencySymbol),
+                      'TOTAL:',
+                      CurrencyFormatter.format(invoice.totalAmount, symbol: settings.currencySymbol),
                       isBold: true,
                     ),
+                    if (invoice.paidAmount > 0) ...[
+                      pw.SizedBox(height: 2),
+                      _buildSummaryRow(
+                        isSpanish ? 'PAGADO (${invoice.paymentMethod}):' : 'PAID (${invoice.paymentMethod}):',
+                        CurrencyFormatter.format(invoice.paidAmount, symbol: settings.currencySymbol),
+                      ),
+                    ],
+                    if (invoice.balanceDue > 0) ...[
+                      pw.SizedBox(height: 2),
+                      _buildSummaryRow(
+                        isSpanish ? 'PENDIENTE ACTUAL:' : 'CURRENT PENDING:',
+                        CurrencyFormatter.format(invoice.balanceDue, symbol: settings.currencySymbol),
+                        isBold: true,
+                      ),
+                    ],
+                    if (invoice.client != null && (invoice.previousBalance > 0 || invoice.totalOutstanding > 0)) ...[
+                      pw.SizedBox(height: 4),
+                      _buildSummaryRow(
+                        isSpanish ? 'SALDO ANTERIOR:' : 'PREVIOUS BALANCE:',
+                        CurrencyFormatter.format(invoice.previousBalance, symbol: settings.currencySymbol),
+                      ),
+                      _buildSummaryRow(
+                        isSpanish ? 'TOTAL PENDIENTE:' : 'TOTAL PENDING:',
+                        CurrencyFormatter.format(invoice.totalOutstanding, symbol: settings.currencySymbol),
+                        isBold: true,
+                      ),
+                    ],
                   ],
+                ),
+
+                pw.SizedBox(height: 10),
+                pw.Text('----------------------------------------', style: const pw.TextStyle(fontSize: 8)),
+                pw.SizedBox(height: 8),
+
+                // QR Code
+                pw.BarcodeWidget(
+                  data: invoice.invoiceNumber,
+                  barcode: pw.Barcode.qrCode(),
+                  width: 60,
+                  height: 60,
+                ),
+                if (displayDisclaimer) ...[
+                  pw.SizedBox(height: 6),
+                  pw.Text(
+                    isSpanish ? '¡Conserve este ticket como justificante de compra!' : 'Keep this receipt as proof of purchase!',
+                    style: pw.TextStyle(fontSize: base * 0.8),
+                    textAlign: pw.TextAlign.center,
+                  ),
                 ],
-              ),
-
-              pw.SizedBox(height: 10),
-              pw.Text('----------------------------------------', style: const pw.TextStyle(fontSize: 8)),
-              pw.SizedBox(height: 8),
-
-              // QR Code
-              pw.BarcodeWidget(
-                data: invoice.invoiceNumber,
-                barcode: pw.Barcode.qrCode(),
-                width: 60,
-                height: 60,
-              ),
-              if (displayDisclaimer) ...[
+                // Powered by (always printed)
                 pw.SizedBox(height: 6),
-                pw.Text(
-                  isSpanish ? '¡Conserve este ticket como justificante de compra!' : 'Keep this receipt as proof of purchase!',
-                  style: pw.TextStyle(fontSize: base * 0.8),
-                  textAlign: pw.TextAlign.center,
+                pw.Align(
+                  alignment: pw.Alignment.centerRight,
+                  child: pw.Text(
+                    poweredByText,
+                    style: pw.TextStyle(fontSize: (base * 0.6).clamp(5.0, 6.5), color: PdfColors.grey600),
+                  ),
                 ),
               ],
-              // Powered by (always printed)
-              pw.SizedBox(height: 6),
-              pw.Text(
-                poweredByText,
-                style: pw.TextStyle(fontSize: base * 0.75, color: PdfColors.grey700),
-                textAlign: pw.TextAlign.center,
-              ),
-            ],
-          );
-        },
-      ),
-    );
+            );
+          },
+        ),
+      );
+    }
 
     return pdf;
   }

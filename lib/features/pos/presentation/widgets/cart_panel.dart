@@ -6,7 +6,6 @@ import '../controllers/pos_controller.dart';
 import 'cart_item_row.dart';
 import 'client_selector_header.dart';
 import 'order_summary_card.dart';
-import 'pos_action_bar.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -130,52 +129,52 @@ class CartPanel extends ConsumerWidget {
               if (!isMobile)
                 Container(
                   color: const Color(0xFF334155),
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
                   child: Row(
                     children: [
                       const SizedBox(
-                        width: 22,
+                        width: CartColumns.index,
                         child: Text(
                           '#',
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white),
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white),
                         ),
                       ),
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
                           ref.tr('product'),
-                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.white),
+                          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Colors.white),
                         ),
                       ),
                       const SizedBox(width: 6),
                       SizedBox(
-                        width: 64,
+                        width: CartColumns.price,
                         child: Text(
                           ref.tr('price'),
                           textAlign: TextAlign.right,
-                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.white),
+                          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Colors.white),
                         ),
                       ),
                       const SizedBox(width: 4),
                       SizedBox(
-                        width: 42,
+                        width: CartColumns.qty,
                         child: Text(
                           ref.tr('qty'),
                           textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.white),
+                          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Colors.white),
                         ),
                       ),
                       const SizedBox(width: 4),
                       SizedBox(
-                        width: 66,
+                        width: CartColumns.total,
                         child: Text(
                           ref.tr('total'),
                           textAlign: TextAlign.right,
-                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.white),
+                          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Colors.white),
                         ),
                       ),
-                      const SizedBox(width: 23),
+                      const SizedBox(width: CartColumns.remove),
                     ],
                   ),
                 ),
@@ -238,13 +237,6 @@ class CartPanel extends ConsumerWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (!isMobile) ...[
-                  Divider(height: 1, color: border),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    child: QuickNumpad(),
-                  ),
-                ],
                 Divider(height: 1, color: border),
                 const Padding(
                   padding: EdgeInsets.only(left: 8, right: 8, top: 4, bottom: 8),

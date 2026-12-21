@@ -38,49 +38,29 @@ class LocalDatabaseService {
     try {
       dev.log('Connecting to live backend: ${_apiClient.baseUrl}...', name: 'DatabaseService');
 
-      // 1. Settings
-      try {
-        final serverSettings = await _apiClient.getSettings();
-        _settings = serverSettings;
-      } catch (e) {
-        dev.log('Notice loading settings from server: $e', name: 'DatabaseService');
-      }
-
-      // 2. Categories
-      try {
-        final serverCats = await _apiClient.getCategories();
-        _categories.clear();
-        _categories.addAll(serverCats);
-      } catch (e) {
-        dev.log('Notice loading categories: $e', name: 'DatabaseService');
-      }
-
-      // 3. Products
-      try {
-        final serverProds = await _apiClient.getProducts();
-        _products.clear();
-        _products.addAll(serverProds);
-      } catch (e) {
-        dev.log('Notice loading products: $e', name: 'DatabaseService');
-      }
-
-      // 4. Clients
-      try {
-        final serverClients = await _apiClient.getClients();
-        _clients.clear();
-        _clients.addAll(serverClients);
-      } catch (e) {
-        dev.log('Notice loading clients: $e', name: 'DatabaseService');
-      }
-
-      // 5. Invoices
-      try {
-        final serverInvoices = await _apiClient.getInvoices();
-        _invoices.clear();
-        _invoices.addAll(serverInvoices);
-      } catch (e) {
-        dev.log('Notice loading invoices: $e', name: 'DatabaseService');
-      }
+      // All five lists load at the same time instead of one after another
+      await Future.wait([
+        _apiClient.getSettings().then((v) => _settings = v).catchError((Object e) {
+          dev.log('Notice loading settings from server: $e', name: 'DatabaseService');
+          return _settings;
+        }),
+        _apiClient.getCategories().then(_setCategories).catchError((Object e) {
+          dev.log('Notice loading categories: $e', name: 'DatabaseService');
+        }),
+        _apiClient.getProducts().then(_setProducts).catchError((Object e) {
+          dev.log('Notice loading products: $e', name: 'DatabaseService');
+        }),
+        _apiClient.getClients().then(_setClients).catchError((Object e) {
+          dev.log('Notice loading clients: $e', name: 'DatabaseService');
+        }),
+        _apiClient.getInvoices().then((v) {
+          _invoices
+            ..clear()
+            ..addAll(v);
+        }).catchError((Object e) {
+          dev.log('Notice loading invoices: $e', name: 'DatabaseService');
+        }),
+      ]);
 
       dev.log(
         'Synced with live backend: ${_categories.length} categories, ${_products.length} products, ${_clients.length} clients, ${_invoices.length} invoices',
@@ -89,6 +69,29 @@ class LocalDatabaseService {
     } catch (e) {
       dev.log('Backend sync error: $e', name: 'DatabaseService');
     }
+  }
+
+  /// Lists are kept in id order (the order items were created), so the
+  /// product tiles stay in the same place whatever order the server returns.
+  void _setCategories(List<DBCategory> list) {
+    _categories
+      ..clear()
+      ..addAll(list)
+      ..sort((a, b) => a.id.compareTo(b.id));
+  }
+
+  void _setProducts(List<DBProduct> list) {
+    _products
+      ..clear()
+      ..addAll(list)
+      ..sort((a, b) => a.id.compareTo(b.id));
+  }
+
+  void _setClients(List<DBClient> list) {
+    _clients
+      ..clear()
+      ..addAll(list)
+      ..sort((a, b) => a.id.compareTo(b.id));
   }
 
   // --- CATEGORIES CRUD ---
@@ -687,14 +690,10 @@ class LocalDatabaseService {
   }
 
   void _refreshProductsAndClientsSilently() async {
-    try {
-      final freshProds = await _apiClient.getProducts();
-      _products.clear();
-      _products.addAll(freshProds);
-      final freshClients = await _apiClient.getClients();
-      _clients.clear();
-      _clients.addAll(freshClients);
-    } catch (_) {}
+    await Future.wait([
+      _apiClient.getProducts().then(_setProducts).catchError((Object _) {}),
+      _apiClient.getClients().then(_setClients).catchError((Object _) {}),
+    ]);
   }
 
   // --- SETTINGS CRUD ---

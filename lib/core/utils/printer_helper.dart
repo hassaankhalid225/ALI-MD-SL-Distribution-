@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -92,19 +93,25 @@ class PrinterHelper {
 
   /// Prints straight to [printer] (or the saved/default printer), without the
   /// Windows print dialog. Each copy is sent as its own print job. Falls back to
-  /// the system dialog only when no printer can be chosen (e.g. on the web).
+  /// the system dialog only when no printer can be chosen (e.g. on the web):
+  /// there [onLayoutAllCopies], a document holding every copy, is printed as
+  /// one job so the copies are not lost.
   /// Returns the printer used, or null when the system dialog was shown.
   static Future<Printer?> printPdf({
     required LayoutCallback onLayout,
     required String name,
     int copies = 1,
     Printer? printer,
+    LayoutCallback? onLayoutAllCopies,
   }) async {
     final count = copies < 1 ? 1 : copies;
     final target = printer ?? choosePrinter(await listPrinters(), await savedPrinterName());
 
     if (target == null) {
-      await Printing.layoutPdf(onLayout: onLayout, name: name);
+      await Printing.layoutPdf(
+        onLayout: count > 1 && onLayoutAllCopies != null ? onLayoutAllCopies : onLayout,
+        name: name,
+      );
       return null;
     }
 
@@ -193,30 +200,34 @@ class PrinterHelper {
       final effectiveDisclaimer = showDisclaimer ?? settings.showInvoiceDisclaimer;
       final effectiveShowLogo = showLogo ?? settings.showInvoiceLogo;
 
+      Future<Uint8List> build(PdfPageFormat format, int copies) async {
+        if (isThermal) {
+          final pdfDoc = await ThermalReceiptTemplate.build(
+            invoice,
+            settings,
+            effectiveFontSize,
+            effectiveDisclaimer,
+            effectiveShowLogo,
+            copies,
+          );
+          return pdfDoc.save();
+        }
+        final pdfDoc = await A4InvoiceTemplate.build(
+          invoice,
+          settings,
+          format,
+          effectiveFontSize,
+          effectiveDisclaimer,
+          settings.invoiceProductFontSize,
+          effectiveShowLogo,
+          copies,
+        );
+        return pdfDoc.save();
+      }
+
       await printPdf(
-        onLayout: (PdfPageFormat format) async {
-          if (isThermal) {
-            final pdfDoc = await ThermalReceiptTemplate.build(
-              invoice,
-              settings,
-              effectiveFontSize,
-              effectiveDisclaimer,
-              effectiveShowLogo,
-            );
-            return pdfDoc.save();
-          } else {
-            final pdfDoc = await A4InvoiceTemplate.build(
-              invoice,
-              settings,
-              format,
-              effectiveFontSize,
-              effectiveDisclaimer,
-              settings.invoiceProductFontSize,
-              effectiveShowLogo,
-            );
-            return pdfDoc.save();
-          }
-        },
+        onLayout: (format) => build(format, 1),
+        onLayoutAllCopies: (format) => build(format, lastCopies),
         name: 'Invoice_${invoice.invoiceNumber}${invoice.ticketNumber != null ? "_${invoice.ticketNumber}" : ""}',
         copies: lastCopies,
       );

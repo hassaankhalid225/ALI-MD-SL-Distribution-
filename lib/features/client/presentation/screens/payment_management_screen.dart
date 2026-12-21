@@ -12,10 +12,12 @@ import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/app_feedback.dart';
 import '../../../../core/widgets/no_internet_dialog.dart';
+import '../../../billing/presentation/controllers/invoice_history_controller.dart';
 import '../../../pos/presentation/widgets/client_history_dialog.dart';
 import '../../../settings/presentation/controllers/settings_controller.dart';
 import '../controllers/client_controller.dart';
 import '../../data/models/client_model.dart';
+import '../widgets/daily_sales_view.dart';
 
 class PaymentManagementScreen extends ConsumerStatefulWidget {
   const PaymentManagementScreen({super.key});
@@ -26,12 +28,13 @@ class PaymentManagementScreen extends ConsumerStatefulWidget {
 
 class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScreen> {
   String _searchQuery = '';
-  int _selectedTab = 0; // 0 = All Customers, 1 = Consolidated Pending Payments
+  int _selectedTab = 0; // 0 = All Customers, 1 = Consolidated Pending Payments, 2 = Daily Sales
 
   @override
   Widget build(BuildContext context) {
     final db = ref.watch(dbServiceProvider);
     ref.watch(clientListProvider); // Triggers re-render on data refresh
+    ref.watch(invoiceHistoryProvider); // and after sales are saved
     final settings = ref.watch(settingsProvider);
     final isDark = context.isDarkMode;
     final screenWidth = context.screenWidth;
@@ -51,6 +54,9 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
         : searchedClients;
 
     final totalOutstanding = allClients.fold(0.0, (sum, c) => sum + c.balance);
+    final todaySalesCount = invoicesOfDay(db.getInvoices(), DateTime.now())
+        .where((inv) => inv.status != 'pending')
+        .length;
     final totalDebtorsCount = debtClients.length;
 
     return Scaffold(
@@ -105,8 +111,9 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
             ],
             const SizedBox(height: 16),
 
-            // Navigation Tabs (All Accounts vs All Pending Payments)
-            Row(
+            // Navigation Tabs (All Accounts, All Pending Payments, Daily Sales)
+            Wrap(
+              runSpacing: 8,
               children: [
                 _buildTabButton(
                   title: 'All Customer Accounts',
@@ -130,11 +137,23 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
                   border: border,
                   isWarning: true,
                 ),
+                const SizedBox(width: 8),
+                _buildTabButton(
+                  title: 'Daily Sales',
+                  icon: Icons.today_outlined,
+                  badgeCount: todaySalesCount,
+                  isSelected: _selectedTab == 2,
+                  onTap: () => setState(() => _selectedTab = 2),
+                  isDark: isDark,
+                  primary: primary,
+                  border: border,
+                ),
               ],
             ),
             const SizedBox(height: 14),
 
-            // Spanish POS Summary Bar
+            // Spanish POS Summary Bar (the Daily Sales tab shows its own totals)
+            if (_selectedTab != 2)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
               decoration: BoxDecoration(
@@ -214,9 +233,11 @@ class _PaymentManagementScreenState extends ConsumerState<PaymentManagementScree
             Divider(height: 1, color: border),
             const SizedBox(height: 12),
 
-            // Client Payments List
+            // Client Payments List, or the day's sales
             Expanded(
-              child: filteredClients.isEmpty
+              child: _selectedTab == 2
+                  ? DailySalesView(searchQuery: _searchQuery)
+                  : filteredClients.isEmpty
                   ? const EmptyState(
                       title: 'No matching customers found',
                       message: 'All customer payments are up to date.',

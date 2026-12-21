@@ -8,6 +8,15 @@ import '../../../settings/presentation/controllers/settings_controller.dart';
 import '../../data/models/cart_item.dart';
 import '../controllers/pos_controller.dart';
 
+/// Column widths shared by the cart header and the cart rows (desktop).
+class CartColumns {
+  static const double index = 26;
+  static const double price = 78;
+  static const double qty = 50;
+  static const double total = 82;
+  static const double remove = 26;
+}
+
 class CartItemRow extends ConsumerWidget {
   final CartItem item;
   final int index;
@@ -159,7 +168,7 @@ class CartItemRow extends ConsumerWidget {
       },
       borderRadius: BorderRadius.circular(3),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
         decoration: BoxDecoration(
           color: Colors.white.withValues(alpha: 0.95),
           borderRadius: BorderRadius.circular(3),
@@ -170,7 +179,7 @@ class CartItemRow extends ConsumerWidget {
           textAlign: TextAlign.right,
           style: const TextStyle(
             color: Color(0xFF111827),
-            fontSize: 11.5,
+            fontSize: 14,
             fontWeight: FontWeight.w700,
             fontFamily: 'monospace',
           ),
@@ -198,7 +207,7 @@ class CartItemRow extends ConsumerWidget {
       },
       borderRadius: BorderRadius.circular(3),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
         decoration: BoxDecoration(
           color: Colors.white.withValues(alpha: 0.95),
           borderRadius: BorderRadius.circular(3),
@@ -209,7 +218,7 @@ class CartItemRow extends ConsumerWidget {
           textAlign: TextAlign.center,
           style: const TextStyle(
             color: Color(0xFF1E3A8A),
-            fontSize: 12,
+            fontSize: 15,
             fontWeight: FontWeight.w800,
             fontFamily: 'monospace',
           ),
@@ -225,18 +234,18 @@ class CartItemRow extends ConsumerWidget {
 
     Widget rowContent = Container(
       color: rowBg,
-      padding: const EdgeInsets.symmetric(vertical: 3.5, horizontal: 6),
+      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
       child: Row(
         children: [
           // Row index number (1, 2, 3...)
           SizedBox(
-            width: 22,
+            width: CartColumns.index,
             child: Row(
               children: [
                 if (isSelected)
                   Container(
                     width: 3,
-                    height: 14,
+                    height: 18,
                     decoration: BoxDecoration(
                       color: const Color(0xFF1E3A8A),
                       borderRadius: BorderRadius.circular(1.5),
@@ -247,7 +256,7 @@ class CartItemRow extends ConsumerWidget {
                     '${index + 1}',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 10.5,
+                      fontSize: 13,
                       fontWeight: FontWeight.w700,
                       color: isSelected ? const Color(0xFF1E3A8A) : const Color(0xFF78350F),
                     ),
@@ -266,31 +275,30 @@ class CartItemRow extends ConsumerWidget {
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: Color(0xFF0F172A),
-                fontSize: 12,
+                fontSize: 14.5,
                 fontWeight: FontWeight.w700,
-                letterSpacing: -0.1,
               ),
             ),
           ),
           const SizedBox(width: 6),
 
           // Price cell
-          SizedBox(width: 64, child: priceCell),
+          SizedBox(width: CartColumns.price, child: priceCell),
           const SizedBox(width: 4),
 
           // Qty cell
-          SizedBox(width: 42, child: qtyCell),
+          SizedBox(width: CartColumns.qty, child: qtyCell),
           const SizedBox(width: 4),
 
           // Subtotal
           SizedBox(
-            width: 66,
+            width: CartColumns.total,
             child: Text(
               CurrencyFormatter.format(item.subtotal, symbol: currency),
               textAlign: TextAlign.right,
               style: const TextStyle(
                 color: Color(0xFF0F172A),
-                fontSize: 12.5,
+                fontSize: 15,
                 fontWeight: FontWeight.w800,
                 fontFamily: 'monospace',
               ),
@@ -317,9 +325,9 @@ class CartItemRow extends ConsumerWidget {
               }
             },
             borderRadius: BorderRadius.circular(3),
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 2.0, vertical: 2.0),
-              child: Icon(Icons.close, size: 15, color: Color(0xFFDC2626)),
+            child: const SizedBox(
+              width: CartColumns.remove - 4,
+              child: Icon(Icons.close, size: 18, color: Color(0xFFDC2626)),
             ),
           ),
         ],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/database/isar_service.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../../../core/utils/printer_helper.dart';
@@ -34,9 +35,9 @@ class PendingSalesDialog extends ConsumerStatefulWidget {
       barrierDismissible: true,
       builder: (context) => const Dialog(
         backgroundColor: Colors.transparent,
-        insetPadding: EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+        insetPadding: EdgeInsets.symmetric(horizontal: 24, vertical: 20),
         child: SizedBox(
-          width: 760,
+          width: 1180,
           child: PendingSalesDialog(isDialog: true),
         ),
       ),
@@ -49,6 +50,9 @@ class PendingSalesDialog extends ConsumerStatefulWidget {
 
 class _PendingSalesDialogState extends ConsumerState<PendingSalesDialog> {
   String _searchQuery = '';
+
+  /// Sale shown in the detail panel of the table view
+  int? _selectedId;
 
   @override
   Widget build(BuildContext context) {
@@ -69,7 +73,9 @@ class _PendingSalesDialogState extends ConsumerState<PendingSalesDialog> {
           }).toList();
 
     return Container(
-      height: widget.isDialog ? 640 : MediaQuery.of(context).size.height * 0.85,
+      height: widget.isDialog
+          ? (MediaQuery.of(context).size.height - 40).clamp(420.0, 700.0)
+          : MediaQuery.of(context).size.height * 0.85,
       margin: EdgeInsets.only(top: widget.isDialog ? 0 : 20),
       decoration: BoxDecoration(
         color: Theme.of(context).scaffoldBackgroundColor,
@@ -127,9 +133,11 @@ class _PendingSalesDialogState extends ConsumerState<PendingSalesDialog> {
           ),
           const Divider(height: 1),
 
-          // Orders List
+          // Orders: table with a detail panel on desktop, cards on phones
           Expanded(
-            child: filtered.isEmpty
+            child: widget.isDialog && filtered.isNotEmpty
+                ? _buildTableView(filtered, settings.currencySymbol)
+                : filtered.isEmpty
                 ? Center(
                     child: Padding(
                       padding: const EdgeInsets.all(24.0),
@@ -261,6 +269,297 @@ class _PendingSalesDialogState extends ConsumerState<PendingSalesDialog> {
                       );
                     },
                   ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // --- Desktop: table of pending sales + detail of the selected one ---
+
+  static const _rowColor = Color(0xFFFEF3C7);
+  static const _rowAltColor = Color(0xFFFDE68A);
+  static const _selectedColor = Color(0xFF1E3A8A);
+  static const _headerColor = Color(0xFF334155);
+
+  Widget _buildTableView(List<DBInvoice> sales, String currency) {
+    final selected = sales.firstWhere((inv) => inv.id == _selectedId, orElse: () => sales.first);
+
+    return Column(
+      children: [
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(flex: 62, child: _buildSalesTable(sales, selected, currency)),
+                const SizedBox(width: 12),
+                Expanded(flex: 38, child: _buildSaleDetail(selected, currency)),
+              ],
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Text(
+                '${sales.length} pending · Total ${CurrencyFormatter.format(sales.fold<double>(0, (sum, inv) => sum + inv.totalAmount), symbol: currency)}',
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              ),
+              const Spacer(),
+              AppButton.destructive(
+                label: 'Cancel',
+                icon: const Icon(Icons.delete_outline, size: 18),
+                fontSize: 14,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                onPressed: () => _confirmDeletePendingInvoice(ref, selected, context),
+              ),
+              const SizedBox(width: 10),
+              AppButton.outline(
+                label: 'View / Print',
+                icon: const Icon(Icons.print_outlined, size: 18),
+                fontSize: 14,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                onPressed: () =>
+                    PrinterHelper.showPrintPreview(context, invoice: selected, settings: ref.read(settingsProvider)),
+              ),
+              const SizedBox(width: 10),
+              AppButton.primary(
+                label: 'Edit in POS',
+                icon: const Icon(Icons.edit_note_outlined, size: 20),
+                fontSize: 14,
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                onPressed: () => _loadInvoiceIntoCart(ref, selected, context),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSalesTable(List<DBInvoice> sales, DBInvoice selected, String currency) {
+    const headerStyle = TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Colors.white);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: _rowColor.withValues(alpha: 0.35),
+        border: Border.all(color: const Color(0xFFD97706).withValues(alpha: 0.6)),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          Container(
+            color: _headerColor,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: const Row(
+              children: [
+                SizedBox(width: 70, child: Text('Sale', style: headerStyle)),
+                SizedBox(width: 136, child: Text('Date', style: headerStyle)),
+                Expanded(child: Text('Customer', style: headerStyle)),
+                SizedBox(
+                  width: 56,
+                  child: Text('Items', textAlign: TextAlign.center, style: headerStyle),
+                ),
+                SizedBox(
+                  width: 96,
+                  child: Text('Total', textAlign: TextAlign.right, style: headerStyle),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListView.builder(
+              itemCount: sales.length,
+              itemBuilder: (context, index) {
+                final inv = sales[index];
+                final isSelected = inv.id == selected.id;
+                final textColor = isSelected ? Colors.white : const Color(0xFF0F172A);
+                final cellStyle = TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: textColor);
+                final itemCount = inv.items.fold<int>(0, (sum, item) => sum + item.quantity);
+
+                return Material(
+                  color: isSelected
+                      ? _selectedColor
+                      : (index.isEven ? _rowColor : _rowAltColor.withValues(alpha: 0.55)),
+                  child: InkWell(
+                    onTap: () => setState(() => _selectedId = inv.id),
+                    // Double click opens the sale for editing, like the old program
+                    onDoubleTap: () => _loadInvoiceIntoCart(ref, inv, context),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: 70,
+                            child: Text(inv.invoiceNumber, style: cellStyle.copyWith(fontWeight: FontWeight.w800)),
+                          ),
+                          SizedBox(
+                            width: 136,
+                            child: Text(DateFormatter.formatDateTime(inv.issueDate), style: cellStyle),
+                          ),
+                          Expanded(
+                            child: Text(
+                              inv.client?.name ?? 'General Customer',
+                              style: cellStyle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          SizedBox(
+                            width: 56,
+                            child: Text('$itemCount', textAlign: TextAlign.center, style: cellStyle),
+                          ),
+                          SizedBox(
+                            width: 96,
+                            child: Text(
+                              CurrencyFormatter.format(inv.totalAmount, symbol: currency),
+                              textAlign: TextAlign.right,
+                              style: cellStyle.copyWith(fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSaleDetail(DBInvoice inv, String currency) {
+    const headerStyle = TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Colors.white);
+    final address = inv.client?.fullAddress ?? '';
+
+    return Container(
+      decoration: BoxDecoration(
+        color: _rowColor.withValues(alpha: 0.35),
+        border: Border.all(color: const Color(0xFFD97706).withValues(alpha: 0.6)),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            color: _headerColor,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Text('Sale detail · ${inv.invoiceNumber}', style: headerStyle),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  inv.client?.name ?? 'General Customer',
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (address.trim().isNotEmpty)
+                  Text(
+                    address,
+                    style: TextStyle(fontSize: 12.5, color: Colors.grey[700]),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                Text(
+                  DateFormatter.formatDateTime(inv.issueDate),
+                  style: TextStyle(fontSize: 12.5, color: Colors.grey[700]),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            color: _rowAltColor.withValues(alpha: 0.8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            child: const Row(
+              children: [
+                Expanded(
+                  child: Text('Product', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                ),
+                SizedBox(
+                  width: 44,
+                  child: Text(
+                    'Qty',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                SizedBox(
+                  width: 84,
+                  child: Text(
+                    'Total',
+                    textAlign: TextAlign.right,
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListView.separated(
+              padding: EdgeInsets.zero,
+              itemCount: inv.items.length,
+              separatorBuilder: (_, __) => Divider(height: 1, color: const Color(0xFFD97706).withValues(alpha: 0.25)),
+              itemBuilder: (context, index) {
+                final item = inv.items[index];
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          item.productName,
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 44,
+                        child: Text(
+                          '${item.quantity}',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 84,
+                        child: Text(
+                          CurrencyFormatter.format(item.totalPrice, symbol: currency),
+                          textAlign: TextAlign.right,
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+          Container(
+            color: AppColors.posTotalBarDark,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              children: [
+                const Text(
+                  'TOTAL',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white),
+                ),
+                const Spacer(),
+                Text(
+                  CurrencyFormatter.format(inv.totalAmount, symbol: currency),
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white),
+                ),
+              ],
+            ),
           ),
         ],
       ),

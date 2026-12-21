@@ -88,7 +88,7 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
     });
   }
 
-  Future<Uint8List> _buildPdf(PdfPageFormat format) async {
+  Future<Uint8List> _buildPdf(PdfPageFormat format, [int copies = 1]) async {
     if (_template == 'thermal') {
       final pdfDoc = await ThermalReceiptTemplate.build(
         widget.invoice,
@@ -96,6 +96,7 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
         _fontSize,
         _showDisclaimer,
         _showLogo,
+        copies,
       );
       return pdfDoc.save();
     }
@@ -107,6 +108,7 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
       _showDisclaimer,
       _productFontSize,
       _showLogo,
+      copies,
     );
     return pdfDoc.save();
   }
@@ -122,6 +124,7 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
     try {
       final usedPrinter = await PrinterHelper.printPdf(
         onLayout: _buildPdf,
+        onLayoutAllCopies: (format) => _buildPdf(format, _copies),
         name: _jobName,
         copies: _copies,
         printer: _printer,

@@ -9,7 +9,6 @@ import '../../../settings/presentation/controllers/settings_controller.dart';
 import '../controllers/pos_controller.dart';
 
 import '../../../../core/widgets/app_feedback.dart';
-import '../../data/models/cart_item.dart';
 
 class ProductCard extends ConsumerStatefulWidget {
   final DBProduct product;
@@ -43,12 +42,12 @@ class _ProductCardState extends ConsumerState<ProductCard> with SingleTickerProv
     super.dispose();
   }
 
-  void _onTap() async {
-    await _animController.forward();
-    await _animController.reverse();
-
-    if (!mounted) return;
+  void _onTap() {
+    // Add straight away; the press animation plays on its own afterwards
     final res = ref.read(posControllerProvider.notifier).addProductToCart(widget.product);
+    _animController.forward().then((_) {
+      if (mounted) _animController.reverse();
+    });
 
     if (mounted && !res.success) {
       AppFeedback.showError(
@@ -62,7 +61,13 @@ class _ProductCardState extends ConsumerState<ProductCard> with SingleTickerProv
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
-    final posState = ref.watch(posControllerProvider);
+    // Only this product's quantity: the tile rebuilds when it changes, not on every cart change
+    final inCartQty = ref.watch(posControllerProvider.select((state) {
+      for (final item in state.cartItems) {
+        if (item.product.id == widget.product.id) return item.quantity;
+      }
+      return 0;
+    }));
     final isDark = context.isDarkMode;
     final cardBg = isDark ? AppColors.darkCard : AppColors.lightCard;
     final border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
@@ -71,13 +76,6 @@ class _ProductCardState extends ConsumerState<ProductCard> with SingleTickerProv
       widget.product.price,
       symbol: settings.currencySymbol,
     );
-
-    // Check if this product is already in the active ticket
-    final cartItem = posState.cartItems.cast<CartItem?>().firstWhere(
-      (item) => item?.product.id == widget.product.id,
-      orElse: () => null,
-    );
-    final inCartQty = cartItem?.quantity ?? 0;
 
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
@@ -98,7 +96,7 @@ class _ProductCardState extends ConsumerState<ProductCard> with SingleTickerProv
               onTap: _onTap,
               borderRadius: AppRadiiShadows.borderRadiusMd,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
                 decoration: BoxDecoration(
                   borderRadius: AppRadiiShadows.borderRadiusMd,
                   border: Border.all(
@@ -118,7 +116,7 @@ class _ProductCardState extends ConsumerState<ProductCard> with SingleTickerProv
                           widget.product.name,
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: 13.5,
                             fontWeight: inCartQty > 0 ? FontWeight.bold : FontWeight.w600,
                             color: isDark ? Colors.white : const Color(0xFF0F172A),
                             height: 1.2,
@@ -135,7 +133,7 @@ class _ProductCardState extends ConsumerState<ProductCard> with SingleTickerProv
                         Text(
                           formattedPrice,
                           style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: 13.5,
                             fontWeight: FontWeight.w700,
                             fontFamily: 'monospace',
                             color: isDark ? const Color(0xFF60A5FA) : const Color(0xFF1E3A8A),

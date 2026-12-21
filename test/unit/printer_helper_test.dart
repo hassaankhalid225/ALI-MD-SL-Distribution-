@@ -20,6 +20,7 @@ class FakePrintingPlatform extends PrintingPlatform {
   /// Printer URL of every job; null means the system print dialog was used.
   final List<String?> jobs = [];
   final List<bool> usedPrinterSettings = [];
+  final List<LayoutCallback> layouts = [];
 
   @override
   Future<PrintingInfo> info() async =>
@@ -42,6 +43,7 @@ class FakePrintingPlatform extends PrintingPlatform {
   ) {
     jobs.add(printer?.url);
     usedPrinterSettings.add(usePrinterSettings);
+    layouts.add(onLayout);
     if (neverFinish) return Completer<bool>().future;
     return Future.value(true);
   }
@@ -119,6 +121,20 @@ void main() {
 
       expect(used, isNull);
       expect(fake.jobs, [null]);
+    });
+
+    test('in the system dialog all copies go in one job (web)', () async {
+      final fake = FakePrintingPlatform(canList: false);
+      PrintingPlatform.instance = fake;
+      Future<Uint8List> allCopies(PdfPageFormat format) async => Uint8List(2);
+
+      await PrinterHelper.printPdf(onLayout: _layout, onLayoutAllCopies: allCopies, name: 'A-1', copies: 2);
+      expect(fake.jobs, [null]);
+      expect(await fake.layouts.single(PdfPageFormat.a4), hasLength(2));
+
+      // One copy: the normal document
+      await PrinterHelper.printPdf(onLayout: _layout, onLayoutAllCopies: allCopies, name: 'A-1');
+      expect(await fake.layouts.last(PdfPageFormat.a4), isEmpty);
     });
 
     test('reports an error naming the printer when it never answers', () async {

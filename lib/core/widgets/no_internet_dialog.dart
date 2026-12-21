@@ -47,7 +47,7 @@ class _NoInternetDialogState extends ConsumerState<NoInternetDialog> {
 
   Future<void> _handleRetry() async {
     setState(() => _isRetrying = true);
-    final online = await ref.read(networkMonitorProvider.notifier).checkConnection();
+    final online = await ref.read(networkMonitorProvider.notifier).checkConnection(force: true);
     setState(() => _isRetrying = false);
 
     if (!mounted) return;

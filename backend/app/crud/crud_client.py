@@ -5,7 +5,7 @@ from app.models.client import Client
 from app.schemas.client import ClientCreate, ClientUpdate
 
 def get_clients(db: Session, skip: int = 0, limit: int = 100) -> List[Client]:
-    return db.query(Client).offset(skip).limit(limit).all()
+    return db.query(Client).order_by(Client.id).offset(skip).limit(limit).all()
 
 def get_client_by_id(db: Session, client_id: int) -> Optional[Client]:
     return db.query(Client).filter(Client.id == client_id).first()

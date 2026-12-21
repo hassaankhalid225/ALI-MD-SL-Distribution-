@@ -1,4 +1,4 @@
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 from sqlalchemy import or_, func
 from typing import List, Optional
 from datetime import datetime, date
@@ -15,7 +15,8 @@ def get_invoices(
     skip: int = 0,
     limit: int = 100
 ) -> List[Invoice]:
-    query = db.query(Invoice)
+    # Items and customer are loaded in two extra queries instead of two per invoice
+    query = db.query(Invoice).options(selectinload(Invoice.items), selectinload(Invoice.client))
     if client_id is not None:
         query = query.filter(Invoice.client_id == client_id)
     if status is not None:
