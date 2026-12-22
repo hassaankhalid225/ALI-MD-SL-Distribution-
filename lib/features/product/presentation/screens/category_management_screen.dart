@@ -13,6 +13,7 @@ import '../../../../core/extensions/build_context_extensions.dart';
 import '../../data/models/category_model.dart';
 import '../controllers/category_controller.dart';
 import '../controllers/product_controller.dart';
+import '../widgets/sort_order_dialogs.dart';
 
 class CategoryManagementScreen extends ConsumerWidget {
   const CategoryManagementScreen({super.key});
@@ -43,6 +44,12 @@ class CategoryManagementScreen extends ConsumerWidget {
                 children: [
                   const AppReloadButton(),
                   const SizedBox(width: 8),
+                  AppButton.outline(
+                    label: 'Ordenar',
+                    icon: const Icon(Icons.swap_vert, size: 16),
+                    onPressed: () => showCategoryOrderDialog(context, ref),
+                  ),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: AppButton.primary(
                       label: 'Add Category',
@@ -68,6 +75,12 @@ class CategoryManagementScreen extends ConsumerWidget {
                   Row(
                     children: [
                       const AppReloadButton(),
+                      const SizedBox(width: 10),
+                      AppButton.outline(
+                        label: 'Ordenar categorías',
+                        icon: const Icon(Icons.swap_vert, size: 16),
+                        onPressed: () => showCategoryOrderDialog(context, ref),
+                      ),
                       const SizedBox(width: 10),
                       AppButton.primary(
                         label: 'Add Category',

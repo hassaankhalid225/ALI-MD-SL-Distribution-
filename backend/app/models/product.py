@@ -15,5 +15,7 @@ class Product(Base):
     quantity = Column(Integer, nullable=False, default=0)
     previous_quantity = Column(Integer, nullable=False, default=0)
     new_quantity = Column(Integer, nullable=False, default=0)
+    # Place among the products of its category (lowest first; equal values keep creation order)
+    sort_order = Column(Integer, nullable=False, default=0, server_default="0")
 
     category = relationship("Category", back_populates="products")

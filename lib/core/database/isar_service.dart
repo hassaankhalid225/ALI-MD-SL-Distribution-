@@ -71,13 +71,19 @@ class LocalDatabaseService {
     }
   }
 
-  /// Lists are kept in id order (the order items were created), so the
-  /// product tiles stay in the same place whatever order the server returns.
+  /// Categories and products are shown in the order saved by the shop
+  /// (sortOrder) and, where none was saved, in the order they were created
+  /// (id), so the tiles stay in the same place whatever order the server returns.
+  static int _categoryOrder(DBCategory a, DBCategory b) {
+    final bySort = a.sortOrder.compareTo(b.sortOrder);
+    return bySort != 0 ? bySort : a.id.compareTo(b.id);
+  }
+
   void _setCategories(List<DBCategory> list) {
     _categories
       ..clear()
       ..addAll(list)
-      ..sort((a, b) => a.id.compareTo(b.id));
+      ..sort(_categoryOrder);
   }
 
   void _setProducts(List<DBProduct> list) {
@@ -108,7 +114,9 @@ class LocalDatabaseService {
   Future<DBCategory> addCategory(String name, {String? description}) async {
     if (_inMemoryOnly) {
       final newId = _categories.isEmpty ? 1 : (_categories.map((c) => c.id).reduce((a, b) => a > b ? a : b) + 1);
-      final cat = DBCategory(id: newId, name: name.trim(), description: description?.trim());
+      // A new category goes after the others, as on the server
+      final last = _categories.fold<int>(0, (m, c) => c.sortOrder > m ? c.sortOrder : m);
+      final cat = DBCategory(id: newId, name: name.trim(), description: description?.trim(), sortOrder: last + 1);
       _categories.add(cat);
       return cat;
     }
@@ -159,11 +167,53 @@ class LocalDatabaseService {
   }
 
   // --- PRODUCTS CRUD ---
-  List<DBProduct> getProducts() => List.unmodifiable(_products);
+  /// Products as the POS shows them: category by category in the order of
+  /// the category bar, and inside each category in its saved order.
+  List<DBProduct> getProducts() {
+    final categoryPlace = {for (var i = 0; i < _categories.length; i++) _categories[i].id: i};
+    int place(DBProduct p) {
+      final categoryId = p.category?.id;
+      if (categoryId == null) return 1 << 30; // no category: at the end
+      return categoryPlace[categoryId] ?? (1 << 29);
+    }
+
+    final sorted = List<DBProduct>.of(_products)
+      ..sort((a, b) {
+        var c = place(a).compareTo(place(b));
+        if (c != 0) return c;
+        c = a.sortOrder.compareTo(b.sortOrder);
+        return c != 0 ? c : a.id.compareTo(b.id);
+      });
+    return List.unmodifiable(sorted);
+  }
 
   List<DBProduct> getProductsByCategory(int? categoryId) {
     if (categoryId == null) return getProducts();
-    return _products.where((p) => p.category?.id == categoryId).toList();
+    return getProducts().where((p) => p.category?.id == categoryId).toList();
+  }
+
+  /// Saves the order of the categories in the POS bar (ids, first to last).
+  Future<void> saveCategoryOrder(List<int> ids) async {
+    if (!_inMemoryOnly) await _apiClient.saveCategoryOrder(ids);
+    final listed = ids.toSet();
+    final ordered = [
+      for (final id in ids) ..._categories.where((c) => c.id == id),
+      ..._categories.where((c) => !listed.contains(c.id)),
+    ];
+    for (var i = 0; i < ordered.length; i++) {
+      ordered[i].sortOrder = i + 1;
+    }
+    _categories.sort(_categoryOrder);
+  }
+
+  /// Saves the order of the products of a category (ids, first to last).
+  Future<void> saveProductOrder(List<int> ids) async {
+    if (!_inMemoryOnly) await _apiClient.saveProductOrder(ids);
+    for (var i = 0; i < ids.length; i++) {
+      for (final p in _products.where((p) => p.id == ids[i])) {
+        p.sortOrder = i + 1;
+      }
+    }
   }
 
   Future<DBProduct> addProduct({
@@ -188,6 +238,11 @@ class LocalDatabaseService {
         quantity: quantity,
         previousQuantity: quantity,
         newQuantity: quantity,
+        // A new product goes after the others of its category, as on the server
+        sortOrder: _products
+                .where((other) => other.category?.id == category?.id)
+                .fold<int>(0, (m, other) => other.sortOrder > m ? other.sortOrder : m) +
+            1,
       );
       _products.add(p);
       return p;

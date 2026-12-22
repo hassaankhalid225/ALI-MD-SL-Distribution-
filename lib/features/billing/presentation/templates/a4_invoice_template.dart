@@ -83,11 +83,13 @@ class A4InvoiceTemplate {
         pw.Page(
           pageTheme: pw.PageTheme(
             pageFormat: resolvedPageFormat,
-            margin: pw.EdgeInsets.only(
+            // Narrow bottom margin: the signature lines sit at the very end of the
+            // sheet (about 5 mm from the edge, inside what printers can print)
+            margin: const pw.EdgeInsets.only(
               left: 24,
               right: 24,
               top: 12,
-              bottom: resolvedPageFormat.marginBottom + 6,
+              bottom: 14,
             ),
             // Small, in the bottom-right corner of the page, even when the invoice is long
             buildForeground: (pw.Context context) => pw.Align(
@@ -158,35 +160,8 @@ class A4InvoiceTemplate {
                                 isSpanish ? 'Detalles del Pedido:' : 'Invoice Details:',
                                 style: pw.TextStyle(fontSize: szHeader, fontWeight: pw.FontWeight.bold),
                               ),
+                              // The order and ticket numbers stay in the program only (shop's request)
                               pw.SizedBox(height: 2),
-                              pw.Row(
-                                children: [
-                                  pw.Text(
-                                    isSpanish ? 'Nº Pedido: ' : 'Invoice No: ',
-                                    style: pw.TextStyle(fontSize: szBody, fontWeight: pw.FontWeight.bold),
-                                  ),
-                                  pw.Text(
-                                    invoice.invoiceNumber,
-                                    style: pw.TextStyle(fontSize: szBody, fontWeight: pw.FontWeight.bold),
-                                  ),
-                                ],
-                              ),
-                              if (invoice.ticketNumber != null) ...[
-                                pw.SizedBox(height: 1),
-                                pw.Row(
-                                  children: [
-                                    pw.Text(
-                                      isSpanish ? 'Nº Ticket: ' : 'Ticket No: ',
-                                      style: pw.TextStyle(fontSize: szBody, fontWeight: pw.FontWeight.bold),
-                                    ),
-                                    pw.Text(
-                                      invoice.ticketNumber!,
-                                      style: pw.TextStyle(fontSize: szBody, fontWeight: pw.FontWeight.bold),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                              pw.SizedBox(height: 1),
                               pw.Text(
                                 '${isSpanish ? "Fecha: " : "Date: "}${DateFormatter.formatDateTime(invoice.issueDate)}',
                                 style: pw.TextStyle(fontSize: szBody),
@@ -210,7 +185,7 @@ class A4InvoiceTemplate {
                               pw.Text(isSpanish ? 'Cliente:' : 'Customer:', style: pw.TextStyle(fontSize: szHeader, fontWeight: pw.FontWeight.bold)),
                               pw.SizedBox(height: 1),
                               if (customer != null) ...[
-                                pw.Text(customer.name, style: pw.TextStyle(fontSize: szBody, fontWeight: pw.FontWeight.bold)),
+                                pw.Text(customer.name, style: pw.TextStyle(fontSize: szBody)),
                                 if (customer.phoneNumber.isNotEmpty)
                                   pw.Text(customer.phoneNumber, style: pw.TextStyle(fontSize: szBody)),
                                 if (customer.streetName.isNotEmpty || customer.streetNumber.isNotEmpty)

@@ -11,6 +11,8 @@ class DBProduct {
   int quantity;
   int previousQuantity;
   int newQuantity;
+  /// Place among the products of its category: lowest first, equal values in creation order
+  int sortOrder;
 
   DBProduct({
     required this.id,
@@ -23,6 +25,7 @@ class DBProduct {
     this.quantity = 0,
     this.previousQuantity = 0,
     this.newQuantity = 0,
+    this.sortOrder = 0,
   });
 
   Map<String, dynamic> toJson() => {
@@ -36,6 +39,7 @@ class DBProduct {
         'quantity': quantity,
         'previousQuantity': previousQuantity,
         'newQuantity': newQuantity,
+        'sortOrder': sortOrder,
       };
 
   Map<String, dynamic> toBackendJson() => {
@@ -59,5 +63,6 @@ class DBProduct {
         quantity: ((json['quantity']) as num?)?.toInt() ?? 0,
         previousQuantity: ((json['previous_quantity'] ?? json['previousQuantity']) as num?)?.toInt() ?? 0,
         newQuantity: ((json['new_quantity'] ?? json['newQuantity']) as num?)?.toInt() ?? 0,
+        sortOrder: ((json['sort_order'] ?? json['sortOrder']) as num?)?.toInt() ?? 0,
       );
 }

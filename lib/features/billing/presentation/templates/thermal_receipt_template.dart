@@ -77,15 +77,7 @@ class ThermalReceiptTemplate {
                   child: pw.Column(
                     crossAxisAlignment: pw.CrossAxisAlignment.start,
                     children: [
-                      pw.Text(
-                        isSpanish ? 'Pedido: ${invoice.invoiceNumber}' : 'Order: ${invoice.invoiceNumber}',
-                        style: const pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
-                      ),
-                      if (invoice.ticketNumber != null)
-                        pw.Text(
-                          'Ticket: ${invoice.ticketNumber}',
-                          style: const pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
-                        ),
+                      // The order and ticket numbers stay in the program only (shop's request)
                       pw.Text(
                         '${isSpanish ? "Fecha: " : "Date: "}${DateFormatter.formatDateTime(invoice.issueDate)}',
                         style: const pw.TextStyle(fontSize: 8),

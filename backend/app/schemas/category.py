@@ -1,5 +1,5 @@
 from pydantic import BaseModel, ConfigDict
-from typing import Optional
+from typing import List, Optional
 
 class CategoryBase(BaseModel):
     name: str
@@ -14,5 +14,11 @@ class CategoryUpdate(BaseModel):
 
 class CategoryResponse(CategoryBase):
     id: int
+    sort_order: int = 0
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class OrderUpdate(BaseModel):
+    """Ids in the order they are to be shown."""
+    ids: List[int]

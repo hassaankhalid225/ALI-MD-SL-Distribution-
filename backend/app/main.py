@@ -168,8 +168,25 @@ def allow_duplicate_client_phones():
         except Exception as ex:
             print(f"Index migration note ({stmt}): {ex}", flush=True)
 
+def add_sort_order_columns():
+    """Existing databases get the sort_order column of categories and products (0 = creation order)."""
+    try:
+        inspector = inspect(engine)
+        for table in ("categories", "products"):
+            if table not in inspector.get_table_names():
+                continue
+            columns = [c["name"] for c in inspector.get_columns(table)]
+            if "sort_order" not in columns:
+                with engine.connect() as conn:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0"))
+                    conn.commit()
+                print(f"Added {table}.sort_order", flush=True)
+    except Exception as ex:
+        print(f"Column migration note (sort_order): {ex}", flush=True)
+
 init_database()
 allow_duplicate_client_phones()
+add_sort_order_columns()
 
 # Ensure uvicorn and app loggers remain at INFO level
 import logging

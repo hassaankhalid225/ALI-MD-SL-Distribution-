@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from app.core.database import get_db
+from app.schemas.category import OrderUpdate
 from app.schemas.product import ProductCreate, ProductUpdate, ProductResponse
 from app.crud import crud_product
 
@@ -15,6 +16,12 @@ def read_products(
     db: Session = Depends(get_db)
 ):
     return crud_product.get_products(db, category_id=category_id, skip=skip, limit=limit)
+
+# Declared before "/{product_id}" so that "order" is not read as an id
+@router.put("/order", response_model=List[ProductResponse])
+def set_product_order(order: OrderUpdate, db: Session = Depends(get_db)):
+    """Saves the order of products (usually those of one category), first to last."""
+    return crud_product.set_product_order(db, ids=order.ids)
 
 @router.get("/{product_id}", response_model=ProductResponse)
 def read_product(product_id: int, db: Session = Depends(get_db)):

@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from typing import List
 from app.core.database import get_db
-from app.schemas.category import CategoryCreate, CategoryUpdate, CategoryResponse
+from app.schemas.category import CategoryCreate, CategoryUpdate, CategoryResponse, OrderUpdate
 from app.crud import crud_category
 
 router = APIRouter()
@@ -10,6 +10,12 @@ router = APIRouter()
 @router.get("/", response_model=List[CategoryResponse])
 def read_categories(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
     return crud_category.get_categories(db, skip=skip, limit=limit)
+
+# Declared before "/{category_id}" so that "order" is not read as an id
+@router.put("/order", response_model=List[CategoryResponse])
+def set_category_order(order: OrderUpdate, db: Session = Depends(get_db)):
+    """Saves the order of the categories in the POS bar (ids, first to last)."""
+    return crud_category.set_category_order(db, ids=order.ids)
 
 @router.get("/{category_id}", response_model=CategoryResponse)
 def read_category(category_id: int, db: Session = Depends(get_db)):

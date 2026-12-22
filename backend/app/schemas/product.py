@@ -27,6 +27,7 @@ class ProductResponse(ProductBase):
     id: int
     previous_quantity: int
     new_quantity: int
+    sort_order: int = 0
     category: Optional[CategoryResponse] = None
 
     model_config = ConfigDict(from_attributes=True)

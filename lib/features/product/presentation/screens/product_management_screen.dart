@@ -16,6 +16,7 @@ import '../../data/models/category_model.dart';
 import '../../data/models/product_model.dart';
 import '../controllers/category_controller.dart';
 import '../controllers/product_controller.dart';
+import '../widgets/sort_order_dialogs.dart';
 
 class ProductManagementScreen extends ConsumerStatefulWidget {
   const ProductManagementScreen({super.key});
@@ -155,6 +156,8 @@ class _ProductManagementScreenState extends ConsumerState<ProductManagementScree
                 children: [
                   const AppReloadButton(),
                   const SizedBox(width: 8),
+                  const SortOrderMenuButton(),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: AppButton.primary(
                       label: 'Add Product',
@@ -180,6 +183,8 @@ class _ProductManagementScreenState extends ConsumerState<ProductManagementScree
                   Row(
                     children: [
                       const AppReloadButton(),
+                      const SizedBox(width: 10),
+                      const SortOrderMenuButton(),
                       const SizedBox(width: 10),
                       AppButton.primary(
                         label: 'Add Product',

@@ -6,6 +6,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/extensions/build_context_extensions.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../product/presentation/controllers/category_controller.dart';
+import '../../../product/presentation/widgets/sort_order_dialogs.dart';
 
 class CategoryBar extends ConsumerWidget {
   const CategoryBar({super.key});
@@ -42,6 +43,8 @@ class CategoryBar extends ConsumerWidget {
               },
             );
           }),
+          // The shop sets the order of the categories and products itself
+          const SortOrderMenuButton(compact: true),
         ],
       ),
     );

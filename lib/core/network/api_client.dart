@@ -122,6 +122,24 @@ class ApiClient {
     }
   }
 
+  /// Saves the order of the categories in the POS bar (ids, first to last).
+  Future<void> saveCategoryOrder(List<int> ids) => _saveOrder('/categories/order', ids);
+
+  /// Saves the order of the products of a category (ids, first to last).
+  Future<void> saveProductOrder(List<int> ids) => _saveOrder('/products/order', ids);
+
+  Future<void> _saveOrder(String path, List<int> ids) async {
+    final res = await _client
+        .put(_uri(path), headers: _headers, body: json.encode({'ids': ids}))
+        .timeout(const Duration(seconds: 15));
+    if (res.statusCode == 200) return;
+    // An older server reads "order" as an id and refuses it
+    if (res.statusCode == 404 || res.statusCode == 405 || res.statusCode == 422) {
+      throw Exception('El servidor no tiene todavía esta función: hay que actualizar (desplegar) el servidor.');
+    }
+    throw Exception('No se pudo guardar el orden (status: ${res.statusCode}): ${res.body}');
+  }
+
   // --- PRODUCTS ---
   Future<List<DBProduct>> getProducts({int? categoryId}) async {
     final query = <String, String>{
