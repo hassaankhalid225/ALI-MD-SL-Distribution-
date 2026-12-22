@@ -9,6 +9,7 @@ import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/extensions/build_context_extensions.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../controllers/settings_controller.dart';
+import '../widgets/direct_print_card.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -516,6 +517,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ],
                     ),
                   ),
+                  const SizedBox(height: 12),
+                  // Browser only: print without Chrome's own print window
+                  const DirectPrintCard(),
                   const SizedBox(height: 16),
 
                   // Billing Section / Serie (A to Z)

@@ -85,10 +85,11 @@ class A4InvoiceTemplate {
             pageFormat: resolvedPageFormat,
             // Narrow bottom margin: the signature lines sit at the very end of the
             // sheet (about 5 mm from the edge, inside what printers can print)
+            // Logo at the very top of the sheet (shop's request)
             margin: const pw.EdgeInsets.only(
               left: 24,
               right: 24,
-              top: 12,
+              top: 4,
               bottom: 14,
             ),
             // Small, in the bottom-right corner of the page, even when the invoice is long
@@ -111,7 +112,7 @@ class A4InvoiceTemplate {
                 // ====== 1. TOP HEADER & LOGO ======
                 if (logo != null)
                   pw.Center(
-                    child: pw.Image(logo, height: 90),
+                    child: pw.Image(logo, height: 78),
                   )
                 else ...[
                   pw.Center(
@@ -128,7 +129,7 @@ class A4InvoiceTemplate {
                       ),
                     ),
                 ],
-                pw.SizedBox(height: 3),
+                pw.SizedBox(height: 2),
 
                 // Full-width horizontal dividing line starting directly beneath the logo
                 pw.Container(
@@ -136,23 +137,24 @@ class A4InvoiceTemplate {
                   height: 0.8,
                   color: PdfColors.black,
                 ),
-                pw.SizedBox(height: 4),
+                pw.SizedBox(height: 3),
 
                 // ====== 2. INVOICE META & CUSTOMER DETAILS BOX ======
-                pw.Container(
-                  width: double.infinity,
-                  decoration: pw.BoxDecoration(
-                    border: pw.Border.all(color: PdfColors.black, width: 0.5),
-                  ),
-                  child: pw.Row(
-                    crossAxisAlignment: pw.CrossAxisAlignment.start,
-                    children: [
-                      pw.Expanded(
-                        child: pw.Container(
-                          padding: const pw.EdgeInsets.all(5),
-                          decoration: const pw.BoxDecoration(
-                            border: pw.Border(right: pw.BorderSide(color: PdfColors.black, width: 0.5)),
-                          ),
+                // A table: both halves are as tall as the taller one, the middle line
+                // runs from top to bottom, and the box grows with the text (bigger
+                // fonts or long addresses are never cut by the bottom line).
+                pw.Table(
+                  border: pw.TableBorder.all(color: PdfColors.black, width: 0.5),
+                  columnWidths: const {
+                    0: pw.FlexColumnWidth(1),
+                    1: pw.FlexColumnWidth(1),
+                  },
+                  children: [
+                    pw.TableRow(
+                      verticalAlignment: pw.TableCellVerticalAlignment.top,
+                      children: [
+                        pw.Padding(
+                          padding: const pw.EdgeInsets.fromLTRB(6, 5, 6, 8),
                           child: pw.Column(
                             crossAxisAlignment: pw.CrossAxisAlignment.start,
                             children: [
@@ -162,46 +164,36 @@ class A4InvoiceTemplate {
                               ),
                               // The order and ticket numbers stay in the program only (shop's request)
                               pw.SizedBox(height: 2),
-                              pw.Text(
-                                '${isSpanish ? "Fecha: " : "Date: "}${DateFormatter.formatDateTime(invoice.issueDate)}',
-                                style: pw.TextStyle(fontSize: szBody),
-                              ),
-                              if (settings.shopNif != null && settings.shopNif!.isNotEmpty)
-                                pw.Text(settings.shopNif!, style: pw.TextStyle(fontSize: szBody)),
-                              if (settings.shopAddress != null && settings.shopAddress!.isNotEmpty)
-                                pw.Text(settings.shopAddress!, style: pw.TextStyle(fontSize: szBody)),
-                              if (settings.shopContact != null && settings.shopContact!.isNotEmpty)
-                                pw.Text(settings.shopContact!, style: pw.TextStyle(fontSize: szBody)),
+                              _metaLine('${isSpanish ? "Fecha: " : "Date: "}${DateFormatter.formatDateTime(invoice.issueDate)}', szBody),
+                              if (settings.shopNif != null && settings.shopNif!.isNotEmpty) _metaLine(settings.shopNif!, szBody),
+                              if (settings.shopAddress != null && settings.shopAddress!.isNotEmpty) _metaLine(settings.shopAddress!, szBody),
+                              if (settings.shopContact != null && settings.shopContact!.isNotEmpty) _metaLine(settings.shopContact!, szBody),
                             ],
                           ),
                         ),
-                      ),
-                      pw.Expanded(
-                        child: pw.Container(
-                          padding: const pw.EdgeInsets.all(5),
+                        pw.Padding(
+                          padding: const pw.EdgeInsets.fromLTRB(6, 5, 6, 8),
                           child: pw.Column(
                             crossAxisAlignment: pw.CrossAxisAlignment.start,
                             children: [
                               pw.Text(isSpanish ? 'Cliente:' : 'Customer:', style: pw.TextStyle(fontSize: szHeader, fontWeight: pw.FontWeight.bold)),
-                              pw.SizedBox(height: 1),
+                              pw.SizedBox(height: 2),
                               if (customer != null) ...[
-                                pw.Text(customer.name, style: pw.TextStyle(fontSize: szBody)),
-                                if (customer.phoneNumber.isNotEmpty)
-                                  pw.Text(customer.phoneNumber, style: pw.TextStyle(fontSize: szBody)),
+                                _metaLine(customer.name, szBody),
+                                if (customer.phoneNumber.isNotEmpty) _metaLine(customer.phoneNumber, szBody),
                                 if (customer.streetName.isNotEmpty || customer.streetNumber.isNotEmpty)
-                                  pw.Text('${customer.streetName} ${customer.streetNumber}'.trim(), style: pw.TextStyle(fontSize: szBody)),
+                                  _metaLine('${customer.streetName} ${customer.streetNumber}'.trim(), szBody),
                                 if (customer.postalCode.isNotEmpty || customer.city.isNotEmpty)
-                                  pw.Text('${customer.postalCode} ${customer.city}'.trim(), style: pw.TextStyle(fontSize: szBody)),
-                                if (customer.province.isNotEmpty)
-                                  pw.Text(customer.province, style: pw.TextStyle(fontSize: szBody)),
+                                  _metaLine('${customer.postalCode} ${customer.city}'.trim(), szBody),
+                                if (customer.province.isNotEmpty) _metaLine(customer.province, szBody),
                               ] else
-                                pw.Text(isSpanish ? 'Cliente Ocasional' : 'Walk-in Customer', style: pw.TextStyle(fontSize: szBody)),
+                                _metaLine(isSpanish ? 'Cliente Ocasional' : 'Walk-in Customer', szBody),
                             ],
                           ),
                         ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
+                  ],
                 ),
                 pw.SizedBox(height: 6),
 
@@ -435,6 +427,14 @@ class A4InvoiceTemplate {
     }
 
     return pdf;
+  }
+
+  /// One line of the order or client details, with a little room between lines.
+  static pw.Widget _metaLine(String text, double fontSize) {
+    return pw.Padding(
+      padding: const pw.EdgeInsets.only(top: 1.2),
+      child: pw.Text(text, style: pw.TextStyle(fontSize: fontSize, lineSpacing: 1.5)),
+    );
   }
 
   static pw.Widget _buildHeaderCell(String text, {pw.Alignment align = pw.Alignment.centerLeft, double fontSize = 9.5}) {

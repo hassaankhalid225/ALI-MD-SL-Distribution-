@@ -6,11 +6,30 @@
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "Cache-Control", "value": "no-cache" }
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/impresion-directa.bat",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/octet-stream"
+        },
+        {
+          "key": "Content-Disposition",
+          "value": "attachment; filename=\"ALI-MD-SL-impresion-directa.bat\""
+        }
       ]
     }
   ],
   "rewrites": [
-    { "source": "/((?!assets/|canvaskit/|flutter.js|flutter_bootstrap.js|main.dart.js|favicon.png|manifest.json|version.json|build_id.txt|icons/).*)", "destination": "/index.html" }
+    {
+      "source": "/((?!assets/|canvaskit/|flutter.js|flutter_bootstrap.js|main.dart.js|favicon.png|manifest.json|version.json|build_id.txt|impresion-directa.bat|icons/).*)",
+      "destination": "/index.html"
+    }
   ]
 }
