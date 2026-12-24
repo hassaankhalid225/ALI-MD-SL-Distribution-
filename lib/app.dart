@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/no_snack_bar_messenger.dart';
 import 'features/settings/presentation/controllers/settings_controller.dart';
 
 class AliPosApp extends ConsumerWidget {
@@ -32,6 +33,8 @@ class AliPosApp extends ConsumerWidget {
       darkTheme: AppTheme.darkTheme(),
       themeMode: themeMode,
       routerConfig: router,
+      // No pop-ups at the bottom of the screen (shop's request)
+      builder: (context, child) => NoSnackBarMessenger(child: child ?? const SizedBox.shrink()),
     );
   }
 }

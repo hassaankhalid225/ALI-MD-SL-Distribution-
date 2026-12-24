@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_feedback.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../client/data/models/client_model.dart';
 import '../../../settings/presentation/controllers/settings_controller.dart';
@@ -105,20 +106,13 @@ class _PaymentCollectionDialogState extends ConsumerState<PaymentCollectionDialo
   void _confirm() {
     final entered = double.tryParse(_amountController.text.trim());
     if (entered == null || entered < 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a valid amount'), backgroundColor: Colors.orange),
-      );
+      AppFeedback.showWarning(context, 'Introduzca un importe válido.');
       return;
     }
 
     // If order is underpaid, customer must be assigned to track the debt!
     if (entered < widget.orderTotal && _client == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please assign a customer to record the remaining pending balance.'),
-          backgroundColor: Colors.redAccent,
-        ),
-      );
+      AppFeedback.showWarning(context, 'Asigne un cliente para guardar el importe que queda pendiente.');
       return;
     }
 

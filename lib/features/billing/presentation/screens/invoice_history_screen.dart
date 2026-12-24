@@ -1083,12 +1083,7 @@ class FinalizeOrderSheetState extends ConsumerState<FinalizeOrderSheet> {
                           .toList();
 
                       if (revisedItems.isEmpty) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('You must keep at least one item on the order'),
-                            backgroundColor: Colors.orange,
-                          ),
-                        );
+                        AppFeedback.showWarning(context, 'El pedido debe tener al menos un producto.');
                         return;
                       }
 

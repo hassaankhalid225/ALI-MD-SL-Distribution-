@@ -85,11 +85,12 @@ class A4InvoiceTemplate {
             pageFormat: resolvedPageFormat,
             // Narrow bottom margin: the signature lines sit at the very end of the
             // sheet (about 5 mm from the edge, inside what printers can print)
-            // Logo at the very top of the sheet (shop's request)
+            // The logo starts just below the strip at the top edge of the sheet
+            // that printers cannot print on (about 5 mm), so it is never cut
             margin: const pw.EdgeInsets.only(
               left: 24,
               right: 24,
-              top: 4,
+              top: 18,
               bottom: 14,
             ),
             // Small, in the bottom-right corner of the page, even when the invoice is long
@@ -129,7 +130,7 @@ class A4InvoiceTemplate {
                       ),
                     ),
                 ],
-                pw.SizedBox(height: 2),
+                pw.SizedBox(height: 4),
 
                 // Full-width horizontal dividing line starting directly beneath the logo
                 pw.Container(
@@ -204,9 +205,10 @@ class A4InvoiceTemplate {
                     border: pw.Border.all(color: PdfColors.black, width: 0.5),
                   ),
                   child: pw.Table(
+                    // Quantity first, product second (shop's request)
                     columnWidths: {
-                      0: const pw.FlexColumnWidth(4),
-                      1: const pw.FlexColumnWidth(1.2),
+                      0: const pw.FlexColumnWidth(1.2),
+                      1: const pw.FlexColumnWidth(4),
                       2: const pw.FlexColumnWidth(1.2),
                       3: const pw.FlexColumnWidth(1),
                       4: const pw.FlexColumnWidth(1.2),
@@ -216,8 +218,8 @@ class A4InvoiceTemplate {
                       pw.TableRow(
                         decoration: const pw.BoxDecoration(color: PdfColors.grey200),
                         children: [
-                          _buildHeaderCell(isSpanish ? 'Producto:' : 'Product:', fontSize: szTableColHeader),
                           _buildHeaderCell(isSpanish ? 'Cantidad:' : 'Quantity:', align: pw.Alignment.center, fontSize: szTableColHeader),
+                          _buildHeaderCell(isSpanish ? 'Producto:' : 'Product:', fontSize: szTableColHeader),
                           _buildHeaderCell(isSpanish ? 'Precio:' : 'Price:', align: pw.Alignment.centerRight, fontSize: szTableColHeader),
                           _buildHeaderCell(isSpanish ? 'Dto.:' : 'Disc.:', align: pw.Alignment.center, fontSize: szTableColHeader),
                           _buildHeaderCell('Total:', align: pw.Alignment.centerRight, fontSize: szTableColHeader),
@@ -226,8 +228,8 @@ class A4InvoiceTemplate {
                       ...invoice.items.map((item) {
                         return pw.TableRow(
                           children: [
-                            _buildCell(item.productName, fontSize: szTableProductName, isBold: false),
                             _buildCell('${item.quantity}', align: pw.Alignment.center, fontSize: szTableProductMeta, isBold: false),
+                            _buildCell(item.productName, fontSize: szTableProductName, isBold: false),
                             _buildCell(CurrencyFormatter.format(item.unitPrice, symbol: settings.currencySymbol), align: pw.Alignment.centerRight, fontSize: szTableProductMeta, isBold: false),
                             _buildCell(item.discount > 0 ? CurrencyFormatter.format(item.discount, symbol: settings.currencySymbol) : '-', align: pw.Alignment.center, fontSize: szTableProductMeta, isBold: false),
                             _buildCell(CurrencyFormatter.format(item.totalPrice, symbol: settings.currencySymbol), align: pw.Alignment.centerRight, fontSize: szTableProductMeta, isBold: false),
