@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/database/isar_service.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -54,6 +55,101 @@ class _PendingSalesDialogState extends ConsumerState<PendingSalesDialog> {
   /// Sale shown in the detail panel of the table view
   int? _selectedId;
 
+  /// Holds the keyboard while the window is open, so the arrow keys move the
+  /// selected sale (also while typing in the search box)
+  final FocusNode _keysNode = FocusNode(debugLabel: 'Pending sales keys');
+  final ScrollController _tableScroll = ScrollController();
+
+  /// Height of one row of the table
+  static const double _rowHeight = 44;
+
+  /// Sales currently listed (after the search), for the keyboard
+  List<DBInvoice> _listed = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_keepKeyboard);
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeListener(_keepKeyboard);
+    _keysNode.dispose();
+    _tableScroll.dispose();
+    super.dispose();
+  }
+
+  /// Clicking an empty part of the window leaves the keyboard with nobody:
+  /// give it back to the table so the arrow keys keep working.
+  void _keepKeyboard() {
+    if (!mounted || !widget.isDialog) return;
+    final primary = FocusManager.instance.primaryFocus;
+    if (primary != null && primary == _keysNode.enclosingScope && (ModalRoute.of(context)?.isCurrent ?? false)) {
+      _keysNode.requestFocus();
+    }
+  }
+
+  int get _selectedIndex {
+    final index = _listed.indexWhere((inv) => inv.id == _selectedId);
+    return index == -1 ? 0 : index;
+  }
+
+  void _select(int index) {
+    if (_listed.isEmpty) return;
+    final target = index.clamp(0, _listed.length - 1);
+    setState(() => _selectedId = _listed[target].id);
+    _scrollToRow(target);
+  }
+
+  /// Scrolls the table just enough to show the row
+  void _scrollToRow(int index) {
+    if (!_tableScroll.hasClients) return;
+    final position = _tableScroll.position;
+    final top = index * _rowHeight;
+    final bottom = top + _rowHeight;
+    double? offset;
+    if (top < position.pixels) {
+      offset = top;
+    } else if (bottom > position.pixels + position.viewportDimension) {
+      offset = bottom - position.viewportDimension;
+    }
+    if (offset != null) {
+      _tableScroll.jumpTo(offset.clamp(position.minScrollExtent, position.maxScrollExtent));
+    }
+  }
+
+  /// ↑ ↓ move the selection, PageUp/PageDown by a page, Home/End to the
+  /// first and last sale (outside the search box), Enter opens it in the POS.
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (!widget.isDialog || _listed.isEmpty) return KeyEventResult.ignored;
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    final page = _tableScroll.hasClients
+        ? (_tableScroll.position.viewportDimension / _rowHeight).floor().clamp(1, 1000)
+        : 10;
+    final typing = FocusManager.instance.primaryFocus != _keysNode;
+
+    if (key == LogicalKeyboardKey.arrowDown) {
+      _select(_selectedIndex + 1);
+    } else if (key == LogicalKeyboardKey.arrowUp) {
+      _select(_selectedIndex - 1);
+    } else if (key == LogicalKeyboardKey.pageDown) {
+      _select(_selectedIndex + page);
+    } else if (key == LogicalKeyboardKey.pageUp) {
+      _select(_selectedIndex - page);
+    } else if (key == LogicalKeyboardKey.home && !typing) {
+      _select(0);
+    } else if (key == LogicalKeyboardKey.end && !typing) {
+      _select(_listed.length - 1);
+    } else if ((key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter) && event is KeyDownEvent) {
+      _loadInvoiceIntoCart(ref, _listed[_selectedIndex], context);
+    } else {
+      return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.watch(invoiceHistoryProvider);
@@ -71,206 +167,212 @@ class _PendingSalesDialogState extends ConsumerState<PendingSalesDialog> {
             final matchPhone = inv.client?.phoneNumber.contains(q) ?? false;
             return matchNum || matchClient || matchAddress || matchPhone;
           }).toList();
+    _listed = filtered;
 
-    return Container(
-      height: widget.isDialog
-          ? (MediaQuery.of(context).size.height - 40).clamp(420.0, 700.0)
-          : MediaQuery.of(context).size.height * 0.85,
-      margin: EdgeInsets.only(top: widget.isDialog ? 0 : 20),
-      decoration: BoxDecoration(
-        color: Theme.of(context).scaffoldBackgroundColor,
-        borderRadius: widget.isDialog
-            ? BorderRadius.circular(16)
-            : const BorderRadius.vertical(top: Radius.circular(16)),
-        border: widget.isDialog
-            ? Border.all(color: Theme.of(context).dividerColor, width: 1.0)
-            : null,
-      ),
-      child: Column(
-        children: [
-          // Header Info
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Row(
-              children: [
-                const CircleAvatar(
-                  backgroundColor: Colors.amber,
-                  child: Icon(Icons.history_outlined, color: Colors.white),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Pending Sales',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                      ),
-                      Text(
-                        'Select a pending order to load to ticket or finalize',
-                        style: TextStyle(fontSize: 12, color: Colors.grey[600]),
-                      ),
-                    ],
+    return Focus(
+      focusNode: _keysNode,
+      autofocus: true,
+      onKeyEvent: _onKey,
+      child: Container(
+        height: widget.isDialog
+            ? (MediaQuery.of(context).size.height - 40).clamp(420.0, 700.0)
+            : MediaQuery.of(context).size.height * 0.85,
+        margin: EdgeInsets.only(top: widget.isDialog ? 0 : 20),
+        decoration: BoxDecoration(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          borderRadius: widget.isDialog
+              ? BorderRadius.circular(16)
+              : const BorderRadius.vertical(top: Radius.circular(16)),
+          border: widget.isDialog
+              ? Border.all(color: Theme.of(context).dividerColor, width: 1.0)
+              : null,
+        ),
+        child: Column(
+          children: [
+            // Header Info
+            Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Row(
+                children: [
+                  const CircleAvatar(
+                    backgroundColor: Colors.amber,
+                    child: Icon(Icons.history_outlined, color: Colors.white),
                   ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: () => Navigator.pop(context),
-                ),
-              ],
-            ),
-          ),
-          const Divider(height: 1),
-
-          // Search Bar
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            child: AppTextField(
-              hintText: 'Search pending sales by customer, restaurant, or invoice...',
-              prefixIcon: const Icon(Icons.search, size: 16),
-              onChanged: (val) => setState(() => _searchQuery = val),
-            ),
-          ),
-          const Divider(height: 1),
-
-          // Orders: table with a detail panel on desktop, cards on phones
-          Expanded(
-            child: widget.isDialog && filtered.isNotEmpty
-                ? _buildTableView(filtered, settings.currencySymbol)
-                : filtered.isEmpty
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24.0),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.inbox_outlined, size: 48, color: Colors.grey[400]),
-                          const SizedBox(height: 12),
-                          Text(
-                            _searchQuery.isEmpty ? 'No pending sales at this moment' : 'No matching pending sales found',
-                            style: TextStyle(color: Colors.grey[600], fontSize: 13),
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                      ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Pending Sales',
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        ),
+                        Text(
+                          'Select a pending order to load to ticket or finalize',
+                          style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                        ),
+                      ],
                     ),
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: filtered.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 12),
-                    itemBuilder: (context, index) {
-                      final inv = filtered[index];
-
-                      return Card(
-                        elevation: 1,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          side: BorderSide(color: Colors.amber.withValues(alpha: 0.5)),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(12.0),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Text(
-                                    inv.invoiceNumber,
-                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  const AppBadge(
-                                    label: 'PENDING',
-                                    variant: AppBadgeVariant.warning,
-                                  ),
-                                  const Spacer(),
-                                  Text(
-                                    CurrencyFormatter.format(inv.totalAmount, symbol: settings.currencySymbol),
-                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.blueAccent),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 4),
-                              Row(
-                                children: [
-                                  const Icon(Icons.store, size: 14, color: Colors.grey),
-                                  const SizedBox(width: 4),
-                                  Expanded(
-                                    child: Text(
-                                      '${inv.client?.name ?? "General Customer"} \u00b7 ${inv.client?.fullAddress ?? ""}',
-                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey[800]),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                  Text(
-                                    DateFormatter.formatDateTime(inv.issueDate),
-                                    style: TextStyle(fontSize: 11, color: Colors.grey[600]),
-                                  ),
-                                ],
-                              ),
-                              const Divider(height: 16),
-                              ...inv.items.map((item) {
-                                return Padding(
-                                  padding: const EdgeInsets.symmetric(vertical: 2.0),
-                                  child: Row(
-                                    children: [
-                                      Text('${item.quantity}x ', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                                      Expanded(child: Text(item.productName, style: const TextStyle(fontSize: 12))),
-                                      Text(
-                                        CurrencyFormatter.format(item.totalPrice, symbol: settings.currencySymbol),
-                                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              }),
-                              const SizedBox(height: 12),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.end,
-                                children: [
-                                  AppButton.destructive(
-                                    label: 'Cancel',
-                                    icon: const Icon(Icons.delete_outline, size: 14),
-                                    fontSize: 12,
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                    onPressed: () => _confirmDeletePendingInvoice(ref, inv, context),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  AppButton.outline(
-                                    label: 'View / Print',
-                                    icon: const Icon(Icons.print_outlined, size: 14),
-                                    fontSize: 12,
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                    onPressed: () {
-                                      PrinterHelper.showPrintPreview(
-                                        context,
-                                        invoice: inv,
-                                        settings: settings,
-                                      );
-                                    },
-                                  ),
-                                  const SizedBox(width: 8),
-                                  AppButton.primary(
-                                    label: 'Edit in POS',
-                                    icon: const Icon(Icons.edit_note_outlined, size: 16),
-                                    fontSize: 12,
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                    onPressed: () {
-                                      _loadInvoiceIntoCart(ref, inv, context);
-                                    },
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
                   ),
-          ),
-        ],
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+
+            // Search Bar
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              child: AppTextField(
+                hintText: 'Search pending sales by customer, restaurant, or invoice...',
+                prefixIcon: const Icon(Icons.search, size: 16),
+                onChanged: (val) => setState(() => _searchQuery = val),
+              ),
+            ),
+            const Divider(height: 1),
+
+            // Orders: table with a detail panel on desktop, cards on phones
+            Expanded(
+              child: widget.isDialog && filtered.isNotEmpty
+                  ? _buildTableView(filtered, settings.currencySymbol)
+                  : filtered.isEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24.0),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.inbox_outlined, size: 48, color: Colors.grey[400]),
+                            const SizedBox(height: 12),
+                            Text(
+                              _searchQuery.isEmpty ? 'No pending sales at this moment' : 'No matching pending sales found',
+                              style: TextStyle(color: Colors.grey[600], fontSize: 13),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : ListView.separated(
+                      padding: const EdgeInsets.all(16),
+                      itemCount: filtered.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 12),
+                      itemBuilder: (context, index) {
+                        final inv = filtered[index];
+
+                        return Card(
+                          elevation: 1,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            side: BorderSide(color: Colors.amber.withValues(alpha: 0.5)),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(12.0),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Text(
+                                      inv.invoiceNumber,
+                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    const AppBadge(
+                                      label: 'PENDING',
+                                      variant: AppBadgeVariant.warning,
+                                    ),
+                                    const Spacer(),
+                                    Text(
+                                      CurrencyFormatter.format(inv.totalAmount, symbol: settings.currencySymbol),
+                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.blueAccent),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Row(
+                                  children: [
+                                    const Icon(Icons.store, size: 14, color: Colors.grey),
+                                    const SizedBox(width: 4),
+                                    Expanded(
+                                      child: Text(
+                                        '${inv.client?.name ?? "General Customer"} \u00b7 ${inv.client?.fullAddress ?? ""}',
+                                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey[800]),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    Text(
+                                      DateFormatter.formatDateTime(inv.issueDate),
+                                      style: TextStyle(fontSize: 11, color: Colors.grey[600]),
+                                    ),
+                                  ],
+                                ),
+                                const Divider(height: 16),
+                                ...inv.items.map((item) {
+                                  return Padding(
+                                    padding: const EdgeInsets.symmetric(vertical: 2.0),
+                                    child: Row(
+                                      children: [
+                                        Text('${item.quantity}x ', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                        Expanded(child: Text(item.productName, style: const TextStyle(fontSize: 12))),
+                                        Text(
+                                          CurrencyFormatter.format(item.totalPrice, symbol: settings.currencySymbol),
+                                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }),
+                                const SizedBox(height: 12),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.end,
+                                  children: [
+                                    AppButton.destructive(
+                                      label: 'Cancel',
+                                      icon: const Icon(Icons.delete_outline, size: 14),
+                                      fontSize: 12,
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                      onPressed: () => _confirmDeletePendingInvoice(ref, inv, context),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    AppButton.outline(
+                                      label: 'View / Print',
+                                      icon: const Icon(Icons.print_outlined, size: 14),
+                                      fontSize: 12,
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                      onPressed: () {
+                                        PrinterHelper.showPrintPreview(
+                                          context,
+                                          invoice: inv,
+                                          settings: settings,
+                                        );
+                                      },
+                                    ),
+                                    const SizedBox(width: 8),
+                                    AppButton.primary(
+                                      label: 'Edit in POS',
+                                      icon: const Icon(Icons.edit_note_outlined, size: 16),
+                                      fontSize: 12,
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                      onPressed: () {
+                                        _loadInvoiceIntoCart(ref, inv, context);
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -373,6 +475,8 @@ class _PendingSalesDialogState extends ConsumerState<PendingSalesDialog> {
           ),
           Expanded(
             child: ListView.builder(
+              controller: _tableScroll,
+              itemExtent: _rowHeight,
               itemCount: sales.length,
               itemBuilder: (context, index) {
                 final inv = sales[index];
@@ -386,11 +490,14 @@ class _PendingSalesDialogState extends ConsumerState<PendingSalesDialog> {
                       ? _selectedColor
                       : (index.isEven ? _rowColor : _rowAltColor.withValues(alpha: 0.55)),
                   child: InkWell(
-                    onTap: () => setState(() => _selectedId = inv.id),
+                    onTap: () {
+                      setState(() => _selectedId = inv.id);
+                      _keysNode.requestFocus();
+                    },
                     // Double click opens the sale for editing, like the old program
                     onDoubleTap: () => _loadInvoiceIntoCart(ref, inv, context),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: Row(
                         children: [
                           SizedBox(
