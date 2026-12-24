@@ -44,6 +44,47 @@ class DBInvoice {
     this.paymentMethod = 'Cash',
   }) : issueDate = issueDate ?? DateTime.now();
 
+  /// The number at the end of a code such as "A-12" or "T-0012" (null if none).
+  static int? _trailingNumber(String? code) {
+    if (code == null) return null;
+    final match = RegExp(r'(\d+)\s*$').firstMatch(code);
+    return match == null ? null : int.tryParse(match.group(1)!);
+  }
+
+  /// Order number within its section: 12 for "A-12".
+  int get orderSequence => _trailingNumber(invoiceNumber) ?? sectionSequence;
+
+  /// Ticket number as a number: 12 for "T-0012"; null while the order is pending.
+  int? get ticketSequence => _trailingNumber(ticketNumber);
+
+  String get _sectionLetter {
+    final fromField = section.trim().toUpperCase();
+    if (fromField.isNotEmpty) return fromField;
+    final dash = invoiceNumber.indexOf('-');
+    return dash > 0 ? invoiceNumber.substring(0, dash).toUpperCase() : '';
+  }
+
+  /// Newest order first: by section (B, the next year, before A), then by order
+  /// number, so the list follows the numbers even when a computer's clock is wrong.
+  static int newestOrderFirst(DBInvoice a, DBInvoice b) {
+    final bySection = b._sectionLetter.compareTo(a._sectionLetter);
+    if (bySection != 0) return bySection;
+    final byNumber = b.orderSequence.compareTo(a.orderSequence);
+    if (byNumber != 0) return byNumber;
+    return b.issueDate.compareTo(a.issueDate);
+  }
+
+  /// Newest ticket first (the last ticket number at the top); orders without a
+  /// ticket go after them, newest order first.
+  static int newestTicketFirst(DBInvoice a, DBInvoice b) {
+    final ta = a.ticketSequence;
+    final tb = b.ticketSequence;
+    if (ta != null && tb != null && ta != tb) return tb.compareTo(ta);
+    if (ta != null && tb == null) return -1;
+    if (ta == null && tb != null) return 1;
+    return newestOrderFirst(a, b);
+  }
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'invoiceNumber': invoiceNumber,

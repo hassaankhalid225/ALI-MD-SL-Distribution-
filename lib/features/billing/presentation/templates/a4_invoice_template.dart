@@ -205,9 +205,10 @@ class A4InvoiceTemplate {
                     border: pw.Border.all(color: PdfColors.black, width: 0.5),
                   ),
                   child: pw.Table(
-                    // Quantity first, product second (shop's request)
+                    // Quantity first, product second, and the quantity column only as
+                    // wide as its heading (shop's request)
                     columnWidths: {
-                      0: const pw.FlexColumnWidth(1.2),
+                      0: const pw.IntrinsicColumnWidth(),
                       1: const pw.FlexColumnWidth(4),
                       2: const pw.FlexColumnWidth(1.2),
                       3: const pw.FlexColumnWidth(1),

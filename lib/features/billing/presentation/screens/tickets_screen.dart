@@ -40,7 +40,9 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
     final textMuted = isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted;
 
     final allInvoices = db.getInvoices();
-    final allTickets = allInvoices.where((inv) => inv.ticketNumber != null).toList().reversed.toList();
+    // The last ticket number at the top
+    final allTickets = allInvoices.where((inv) => inv.ticketNumber != null).toList()
+      ..sort(DBInvoice.newestTicketFirst);
 
     final filteredTickets = _searchQuery.trim().isEmpty
         ? allTickets

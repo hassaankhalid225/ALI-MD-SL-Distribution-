@@ -1,3 +1,4 @@
+import re
 from sqlalchemy.orm import Session, selectinload
 from sqlalchemy import or_, func
 from typing import List, Optional
@@ -69,9 +70,34 @@ def get_next_daily_sequence(db: Session, target_date: Optional[date] = None) -> 
     ).count()
     return count + 1
 
+def _ticket_sequence(ticket_number: Optional[str]) -> Optional[int]:
+    """12 for "T-0012"; None when there is no number at the end."""
+    match = re.search(r"(\d+)\s*$", ticket_number or "")
+    return int(match.group(1)) if match else None
+
 def get_next_ticket_sequence(db: Session) -> int:
-    count = db.query(Invoice).filter(Invoice.ticket_number.isnot(None)).count()
-    return count + 1
+    """One more than the highest ticket number given so far."""
+    rows = db.query(Invoice.ticket_number).filter(Invoice.ticket_number.isnot(None)).all()
+    numbers = [n for n in (_ticket_sequence(r[0]) for r in rows) if n is not None]
+    return max(numbers, default=0) + 1
+
+def _ensure_unique_ticket(db: Session, invoice: Invoice) -> None:
+    """A completed order gets a ticket number that no other order has.
+
+    Each computer picks the next number from the orders it has loaded, so two
+    computers finishing orders at the same time could pick the same one: the
+    second one then gets the next free number instead.
+    """
+    if invoice.status != "completed":
+        return
+    if invoice.ticket_number:
+        taken = db.query(Invoice.id).filter(
+            Invoice.ticket_number == invoice.ticket_number,
+            Invoice.id != invoice.id,
+        ).first()
+        if not taken:
+            return
+    invoice.ticket_number = f"T-{get_next_ticket_sequence(db):04d}"
 
 def get_next_section_sequence(db: Session, section: str) -> int:
     clean = section.strip().upper() if section else "A"
@@ -139,6 +165,8 @@ def create_invoice(db: Session, invoice_in: InvoiceCreate) -> Invoice:
         client_id=invoice_in.client_id
     )
     db.add(db_invoice)
+    db.flush()
+    _ensure_unique_ticket(db, db_invoice)
     db.commit()
     db.refresh(db_invoice)
 
@@ -193,6 +221,7 @@ def update_invoice(db: Session, invoice_id: int, invoice_in: InvoiceUpdate) -> O
         setattr(db_obj, field, value)
 
     if not was_completed and db_obj.status == "completed":
+        _ensure_unique_ticket(db, db_obj)
         deduct_stock_for_invoice(db, db_obj)
         update_client_balance_for_invoice(db, db_obj)
 

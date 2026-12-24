@@ -505,20 +505,19 @@ class LocalDatabaseService {
   }
 
   // --- INVOICES CRUD ---
+  /// All orders, the last order number at the top
   List<DBInvoice> getInvoices() {
     final list = List<DBInvoice>.from(_invoices);
-    list.sort((a, b) => b.issueDate.compareTo(a.issueDate));
+    list.sort(DBInvoice.newestOrderFirst);
     return list;
   }
 
   List<DBInvoice> getPendingInvoices() {
-    return _invoices.where((inv) => inv.status == 'pending').toList()
-      ..sort((a, b) => b.issueDate.compareTo(a.issueDate));
+    return _invoices.where((inv) => inv.status == 'pending').toList()..sort(DBInvoice.newestOrderFirst);
   }
 
   List<DBInvoice> getInvoicesForClient(int clientId) {
-    return _invoices.where((inv) => inv.client?.id == clientId).toList()
-      ..sort((a, b) => b.issueDate.compareTo(a.issueDate));
+    return _invoices.where((inv) => inv.client?.id == clientId).toList()..sort(DBInvoice.newestOrderFirst);
   }
 
   List<DBInvoice> searchInvoices(String query) {
@@ -581,19 +580,25 @@ class LocalDatabaseService {
     }).length;
   }
 
-  /// Returns all invoices belonging to a specific section, sorted by newest first
+  /// Returns all invoices belonging to a specific section, the last order number first
   List<DBInvoice> getInvoicesForSection(String section) {
     final cleanSection = section.trim().toUpperCase().isEmpty ? 'A' : section.trim().toUpperCase();
     return _invoices.where((inv) {
       return inv.section.toUpperCase() == cleanSection ||
           inv.invoiceNumber.toUpperCase().startsWith('$cleanSection-');
     }).toList()
-      ..sort((a, b) => b.issueDate.compareTo(a.issueDate));
+      ..sort(DBInvoice.newestOrderFirst);
   }
 
+  /// The next ticket number: one more than the highest given so far, so a
+  /// number is never given twice, even after a ticket was deleted.
   int getNextTicketSequence() {
-    final completed = _invoices.where((inv) => inv.ticketNumber != null).length;
-    return completed + 1;
+    var highest = 0;
+    for (final inv in _invoices) {
+      final seq = inv.ticketSequence;
+      if (seq != null && seq > highest) highest = seq;
+    }
+    return highest + 1;
   }
 
   void deductStockForInvoice(DBInvoice invoice) {

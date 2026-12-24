@@ -579,7 +579,8 @@ class PosController extends StateNotifier<PosCheckoutState> {
       pendingInvoice.totalOutstanding = newCustomerBalance;
       pendingInvoice.paymentMethod = paymentMethod;
 
-      await db.updateInvoice(pendingInvoice);
+      // As saved by the server (which makes sure no ticket number is used twice)
+      final savedInvoice = await db.updateInvoice(pendingInvoice);
       if (clientToUse != null) {
         // Show the new balance right away (the server already saved it)
         clientToUse.balance = newCustomerBalance;
@@ -589,7 +590,7 @@ class PosController extends StateNotifier<PosCheckoutState> {
       if (context != null && context.mounted) {
         await PrinterHelper.showPrintPreview(
           context,
-          invoice: pendingInvoice,
+          invoice: savedInvoice,
           settings: settings,
         );
       }

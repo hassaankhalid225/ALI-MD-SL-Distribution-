@@ -70,10 +70,9 @@ class DailySalesSummary {
   }
 }
 
-/// Invoices issued on [day], newest first.
+/// Invoices issued on [day], the last order number first.
 List<DBInvoice> invoicesOfDay(Iterable<DBInvoice> invoices, DateTime day) {
-  return invoices.where((inv) => DateUtils.isSameDay(inv.issueDate, day)).toList()
-    ..sort((a, b) => b.issueDate.compareTo(a.issueDate));
+  return invoices.where((inv) => DateUtils.isSameDay(inv.issueDate, day)).toList()..sort(DBInvoice.newestOrderFirst);
 }
 
 /// "Daily Sales" tab of the payments screen: one day's invoices with totals.
