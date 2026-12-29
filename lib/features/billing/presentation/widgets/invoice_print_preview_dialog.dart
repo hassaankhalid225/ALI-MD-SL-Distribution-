@@ -21,21 +21,28 @@ class InvoicePrintPreviewDialog extends ConsumerStatefulWidget {
   final AppSettings settings;
   final String? preferredTemplate;
 
+  /// Shows "Editar pedido", which closes the preview so the order can be
+  /// changed in the POS (a forgotten product or a wrong price)
+  final bool allowEdit;
+
   const InvoicePrintPreviewDialog({
     super.key,
     required this.invoice,
     required this.settings,
     this.preferredTemplate,
+    this.allowEdit = false,
   });
 
-  static Future<void> show(
+  /// True when the cashier pressed "Editar pedido".
+  static Future<bool> show(
     BuildContext context, {
     required DBInvoice invoice,
     required AppSettings settings,
     String? preferredTemplate,
-  }) {
+    bool allowEdit = false,
+  }) async {
     // Full screen, like the old program's print preview
-    return showDialog(
+    final result = await showDialog<String>(
       context: context,
       barrierDismissible: true,
       useSafeArea: false,
@@ -44,10 +51,14 @@ class InvoicePrintPreviewDialog extends ConsumerStatefulWidget {
           invoice: invoice,
           settings: settings,
           preferredTemplate: preferredTemplate,
+          allowEdit: allowEdit,
         ),
       ),
     );
+    return result == editResult;
   }
+
+  static const editResult = 'edit';
 
   @override
   ConsumerState<InvoicePrintPreviewDialog> createState() => _InvoicePrintPreviewDialogState();
@@ -359,6 +370,19 @@ class _InvoicePrintPreviewDialogState extends ConsumerState<InvoicePrintPreviewD
             icon: Icon(Icons.close, color: textPrimary),
             label: Text('Close', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: textPrimary)),
           ),
+          if (widget.allowEdit) ...[
+            const SizedBox(width: 6),
+            OutlinedButton.icon(
+              onPressed: _printing ? null : () => Navigator.pop(context, InvoicePrintPreviewDialog.editResult),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFF1E3A8A),
+                side: const BorderSide(color: Color(0xFF1E3A8A), width: 1.4),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              ),
+              icon: const Icon(Icons.edit_note, size: 20),
+              label: const Text('Editar pedido', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+            ),
+          ],
           const SizedBox(width: 8),
           // Takes the free space, so the print controls sit on the right
           Expanded(

@@ -146,13 +146,18 @@ class PrinterHelper {
     await Printing.layoutPdf(onLayout: onLayout, name: name);
   }
 
-  static Future<void> showPrintPreview(
+  /// Shows the invoice before printing (or prints it straight away when the
+  /// preview is turned off). With [allowEdit] the preview has an "Editar pedido"
+  /// button: returns true when it was pressed, so the caller opens the order
+  /// in the POS.
+  static Future<bool> showPrintPreview(
     BuildContext context, {
     required DBInvoice invoice,
     required AppSettings settings,
     String? preferredTemplate,
     bool forcePreview = false,
     bool? showLogo,
+    bool allowEdit = false,
   }) async {
     try {
       final resolvedTemplate = preferredTemplate ?? settings.defaultTemplate;
@@ -168,19 +173,21 @@ class PrinterHelper {
           showLogo: showLogo ?? settings.showInvoiceLogo,
           context: context,
         );
-        return;
+        return false;
       }
 
-      await InvoicePrintPreviewDialog.show(
+      return await InvoicePrintPreviewDialog.show(
         context,
         invoice: invoice,
         settings: settings,
         preferredTemplate: resolvedTemplate,
+        allowEdit: allowEdit,
       );
     } catch (e) {
       if (context.mounted) {
         AppFeedback.showError(context, 'Error al generar vista previa o imprimir: $e');
       }
+      return false;
     }
   }
 

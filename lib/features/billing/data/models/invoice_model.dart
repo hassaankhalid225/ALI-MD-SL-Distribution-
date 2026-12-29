@@ -44,6 +44,16 @@ class DBInvoice {
     this.paymentMethod = 'Cash',
   }) : issueDate = issueDate ?? DateTime.now();
 
+  /// The products in the order they were added to the sale: the server gives
+  /// each line an increasing id, but may send the lines in any order.
+  static List<DBInvoiceItem> _itemsInOrderAdded(List<dynamic> lines) {
+    final maps = lines.cast<Map<String, dynamic>>().toList();
+    if (maps.every((line) => line['id'] is num)) {
+      maps.sort((a, b) => (a['id'] as num).compareTo(b['id'] as num));
+    }
+    return maps.map(DBInvoiceItem.fromJson).toList();
+  }
+
   /// The number at the end of a code such as "A-12" or "T-0012" (null if none).
   static int? _trailingNumber(String? code) {
     if (code == null) return null;
@@ -146,9 +156,7 @@ class DBInvoice {
         status: json['status'] as String? ?? 'completed',
         ticketNumber: (json['ticket_number'] ?? json['ticketNumber']) as String?,
         client: json['client'] != null ? DBClient.fromJson(json['client'] as Map<String, dynamic>) : null,
-        items: (json['items'] as List? ?? [])
-            .map((e) => DBInvoiceItem.fromJson(e as Map<String, dynamic>))
-            .toList(),
+        items: _itemsInOrderAdded(json['items'] as List? ?? []),
         paidAmount: ((json['paid_amount'] ?? json['paidAmount']) as num?)?.toDouble() ?? 0.0,
         balanceDue: ((json['balance_due'] ?? json['balanceDue']) as num?)?.toDouble() ?? 0.0,
         previousBalance: ((json['previous_balance'] ?? json['previousBalance']) as num?)?.toDouble() ?? 0.0,

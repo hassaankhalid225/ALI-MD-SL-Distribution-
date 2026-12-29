@@ -412,12 +412,14 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
                             AppButton.outline(
                               label: 'Reprint',
                               icon: const Icon(Icons.print_outlined, size: 16),
-                              onPressed: () {
-                                PrinterHelper.showPrintPreview(
+                              onPressed: () async {
+                                final edit = await PrinterHelper.showPrintPreview(
                                   context,
                                   invoice: invoice,
                                   settings: settings,
+                                  allowEdit: invoice.status == 'pending',
                                 );
+                                if (edit && context.mounted) _finalizeOrder(context, ref, invoice);
                               },
                             ),
                             const SizedBox(width: 8),
@@ -570,12 +572,14 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
                     AppButton.outline(
                       label: 'Reprint',
                       icon: const Icon(Icons.print_outlined, size: 16),
-                      onPressed: () {
-                        PrinterHelper.showPrintPreview(
+                      onPressed: () async {
+                        final edit = await PrinterHelper.showPrintPreview(
                           context,
                           invoice: invoice,
                           settings: settings,
+                          allowEdit: invoice.status == 'pending',
                         );
+                        if (edit && context.mounted) _finalizeOrder(context, ref, invoice);
                       },
                     ),
                     const SizedBox(width: 8),

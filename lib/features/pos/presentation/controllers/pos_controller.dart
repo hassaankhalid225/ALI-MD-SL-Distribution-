@@ -256,6 +256,16 @@ class PosController extends StateNotifier<PosCheckoutState> {
     );
   }
 
+  /// "Editar pedido" in the preview of a just saved order: the order stays in
+  /// the POS, now as the pending order being edited, so a forgotten product or
+  /// a wrong price can be fixed and the order saved again.
+  void _reopenForEditing(DBInvoice saved, LocalDatabaseService db) {
+    loadPendingInvoice(saved, db);
+    ref.read(productCatalogProvider.notifier).loadProducts();
+    ref.read(invoiceHistoryProvider.notifier).loadInvoices();
+    ref.read(clientListProvider.notifier).loadClients();
+  }
+
   void cancelEditingPendingInvoice() {
     clearCart();
   }
@@ -404,12 +414,17 @@ class PosController extends StateNotifier<PosCheckoutState> {
         }
 
         if (context.mounted) {
-          await PrinterHelper.showPrintPreview(
+          final editAgain = await PrinterHelper.showPrintPreview(
             context,
             invoice: updatedInvoice,
             settings: settings,
             preferredTemplate: templateStyle,
+            allowEdit: markPending,
           );
+          if (editAgain) {
+            _reopenForEditing(updatedInvoice, db);
+            return updatedInvoice;
+          }
 
           if (context.mounted) {
             if (!markPending) {
@@ -474,12 +489,17 @@ class PosController extends StateNotifier<PosCheckoutState> {
       }
 
       if (context.mounted) {
-        await PrinterHelper.showPrintPreview(
+        final editAgain = await PrinterHelper.showPrintPreview(
           context,
           invoice: savedInvoice,
           settings: settings,
           preferredTemplate: templateStyle,
+          allowEdit: markPending,
         );
+        if (editAgain) {
+          _reopenForEditing(savedInvoice, db);
+          return savedInvoice;
+        }
 
         if (context.mounted) {
           if (markPending) {

@@ -344,12 +344,14 @@ class _PendingSalesDialogState extends ConsumerState<PendingSalesDialog> {
                                       icon: const Icon(Icons.print_outlined, size: 14),
                                       fontSize: 12,
                                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                      onPressed: () {
-                                        PrinterHelper.showPrintPreview(
+                                      onPressed: () async {
+                                        final edit = await PrinterHelper.showPrintPreview(
                                           context,
                                           invoice: inv,
                                           settings: settings,
+                                          allowEdit: true,
                                         );
+                                        if (edit && context.mounted) _loadInvoiceIntoCart(ref, inv, context);
                                       },
                                     ),
                                     const SizedBox(width: 8),
@@ -424,8 +426,15 @@ class _PendingSalesDialogState extends ConsumerState<PendingSalesDialog> {
                 icon: const Icon(Icons.print_outlined, size: 18),
                 fontSize: 14,
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                onPressed: () =>
-                    PrinterHelper.showPrintPreview(context, invoice: selected, settings: ref.read(settingsProvider)),
+                onPressed: () async {
+                  final edit = await PrinterHelper.showPrintPreview(
+                    context,
+                    invoice: selected,
+                    settings: ref.read(settingsProvider),
+                    allowEdit: true,
+                  );
+                  if (edit && context.mounted) _loadInvoiceIntoCart(ref, selected, context);
+                },
               ),
               const SizedBox(width: 10),
               AppButton.primary(

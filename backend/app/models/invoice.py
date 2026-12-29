@@ -26,7 +26,11 @@ class Invoice(Base):
     client_id = Column(Integer, ForeignKey("clients.id", ondelete="SET NULL"), nullable=True)
 
     client = relationship("Client", back_populates="invoices")
-    items = relationship("InvoiceItem", back_populates="invoice", cascade="all, delete-orphan")
+    # In the order the products were added to the sale (PostgreSQL returns rows
+    # in any order unless asked)
+    items = relationship(
+        "InvoiceItem", back_populates="invoice", cascade="all, delete-orphan", order_by="InvoiceItem.id"
+    )
 
 class InvoiceItem(Base):
     __tablename__ = "invoice_items"
