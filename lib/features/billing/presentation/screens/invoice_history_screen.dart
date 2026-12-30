@@ -31,6 +31,13 @@ class InvoiceHistoryScreen extends ConsumerStatefulWidget {
 class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
   bool _showPendingOnly = false;
   String? _selectedSection; // null = all sections
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -97,6 +104,7 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
               ),
               const SizedBox(height: 12),
               AppTextField(
+                controller: _search,
                 hintText: 'Search by number, customer, phone...',
                 prefixIcon: const Icon(Icons.search, size: 16),
                 onChanged: (val) {
@@ -122,6 +130,7 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
                       SizedBox(
                         width: 300,
                         child: AppTextField(
+                          controller: _search,
                           hintText: 'Search by number, ticket, customer, phone...',
                           prefixIcon: const Icon(Icons.search, size: 16),
                           onChanged: (val) {

@@ -39,9 +39,11 @@ final pendingInvoicesCountProvider = Provider<int>((ref) {
   return invoices.where((i) => i.status == 'pending').length;
 });
 
-final invoiceSearchQueryProvider = StateProvider<String>((ref) => '');
+// Cleared when the orders screen closes: a search left over from before hid
+// orders (pending ones too) while the search box looked empty.
+final invoiceSearchQueryProvider = StateProvider.autoDispose<String>((ref) => '');
 
-final filteredInvoiceHistoryProvider = Provider<List<DBInvoice>>((ref) {
+final filteredInvoiceHistoryProvider = Provider.autoDispose<List<DBInvoice>>((ref) {
   final query = ref.watch(invoiceSearchQueryProvider).trim().toLowerCase();
   final allInvoices = ref.watch(invoiceHistoryProvider);
   if (query.isEmpty) return allInvoices;
