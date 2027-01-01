@@ -28,8 +28,17 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      # Date and commit of this build: in the installer's name and in Ajustes
+      - name: Build label
+        shell: pwsh
+        run: |
+          $madrid = [System.TimeZoneInfo]::ConvertTimeBySystemTimeZoneId((Get-Date), 'Romance Standard Time')
+          "BUILD_DATE=$($madrid.ToString('yyyy-MM-dd'))" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "BUILD_SHA=$($env:GITHUB_SHA.Substring(0, 7))" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
       - name: Build Windows application (release)
-        run: flutter build windows --release
+        shell: pwsh
+        run: flutter build windows --release "--dart-define=APP_VERSION=$($env:BUILD_DATE)_$($env:BUILD_SHA)"
 
       - name: Bundle Visual C++ runtime
         shell: pwsh
@@ -47,14 +56,14 @@ jobs:
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress }
-          & $iscc installer.iss
+          & $iscc "/DBuildDate=$env:BUILD_DATE" installer.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Prepare client packages
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path "dist\client", "dist\portable\Ali POS" | Out-Null
-          Copy-Item "dist\AliPOS_Setup.exe" -Destination "dist\client\"
+          Copy-Item "dist\AliPOS_Setup_$($env:BUILD_DATE).exe" -Destination "dist\client\"
           Copy-Item "packaging\windows\LEEME - Instrucciones.txt" -Destination "dist\client\"
           Copy-Item "build\windows\x64\runner\Release\*" -Destination "dist\portable\Ali POS\" -Recurse -Force
           Copy-Item "packaging\windows\LEEME - Portable.txt" -Destination "dist\portable\"
@@ -63,13 +72,13 @@ jobs:
       - name: Upload installer (send this to the client)
         uses: actions/upload-artifact@v4
         with:
-          name: AliPOS_Instalador_Windows
+          name: AliPOS_Instalador_Windows_${{ env.BUILD_DATE }}
           path: dist/client/
           if-no-files-found: error
 
       - name: Upload portable package
         uses: actions/upload-artifact@v4
         with:
-          name: AliPOS_Portable_Windows
+          name: AliPOS_Portable_Windows_${{ env.BUILD_DATE }}
           path: dist/portable/
           if-no-files-found: error

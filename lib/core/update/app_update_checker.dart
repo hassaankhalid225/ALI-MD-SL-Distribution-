@@ -8,6 +8,16 @@ import 'package:http/http.dart' as http;
 /// build_id.txt next to the app; other builds leave it empty.
 const appBuildId = String.fromEnvironment('BUILD_ID');
 
+/// Date and commit of this build, e.g. "2027-01-01_a473ea1" (set by the
+/// Windows build). Shown in Ajustes, so it is easy to see which version runs.
+const appVersionLabel = String.fromEnvironment('APP_VERSION');
+
+String get appVersionText {
+  if (appVersionLabel.isNotEmpty) return appVersionLabel.replaceAll('_', ' · ');
+  if (appBuildId.isNotEmpty) return appBuildId.length > 7 ? appBuildId.substring(0, 7) : appBuildId;
+  return 'desarrollo';
+}
+
 /// In the browser a tab can stay open for days and keep running an old
 /// version. This checks now and then whether a newer version was published;
 /// the state turns true when one is available.

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/update/app_update_checker.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/database/isar_service.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -608,6 +609,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     label: ref.tr('save_settings'),
                     icon: const Icon(Icons.save_outlined, size: 16),
                     onPressed: _saveSettings,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Versión del programa: $appVersionText',
+                    style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor),
                   ),
                 ],
               ),

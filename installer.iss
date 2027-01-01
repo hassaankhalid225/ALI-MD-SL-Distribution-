@@ -2,7 +2,11 @@
 ; Generates a standalone single Setup installer
 
 #define MyAppName "Ali POS"
-#define MyAppVersion "1.0.0"
+; The build passes the date: ISCC /DBuildDate=2027-01-01 installer.iss
+#ifndef BuildDate
+  #define BuildDate "local"
+#endif
+#define MyAppVersion "1.0 (" + BuildDate + ")"
 #define MyAppPublisher "Ali MD SL"
 #define MyAppExeName "ali_pos_app.exe"
 #define SourceDir "build\windows\x64\runner\Release"
@@ -15,13 +19,15 @@ AppPublisher={#MyAppPublisher}
 DefaultDirName={autopf}\{#MyAppName}
 DisableProgramGroupPage=yes
 OutputDir=dist
-OutputBaseFilename=AliPOS_Setup
+OutputBaseFilename=AliPOS_Setup_{#BuildDate}
 Compression=lzma
 SolidCompression=yes
 WizardStyle=modern
 SetupIconFile=windows\runner\resources\app_icon.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 ArchitecturesInstallIn64BitMode=x64
+; An open old version is closed, so all its files are replaced
+CloseApplications=force
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
