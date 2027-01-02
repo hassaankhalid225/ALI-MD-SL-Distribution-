@@ -8,3 +8,5 @@ httpx>=0.25.0
 psycopg2-binary>=2.9.9
 psycopg[binary]>=3.1.18
 alembic>=1.13.0
+# Time zone data for the shop's year (Europe/Madrid) on images without it
+tzdata>=2024.1

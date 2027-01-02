@@ -58,7 +58,8 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
     // Metrics
     final totalTicketsCount = allTickets.length;
     final todayStr = DateTime.now().toIso8601String().substring(0, 10);
-    final todayTickets = allTickets.where((t) => t.issueDate.toIso8601String().substring(0, 10) == todayStr).toList();
+    final todayTickets =
+        allTickets.where((t) => (t.ticketDate ?? t.issueDate).toIso8601String().substring(0, 10) == todayStr).toList();
     final totalRevenue = allTickets.fold(0.0, (sum, t) => sum + t.totalAmount);
 
     return Scaffold(
@@ -318,9 +319,9 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                                           child: Column(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              const Text(
-                                                'TICKET',
-                                                style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Color(0xFF78350F)),
+                                              Text(
+                                                'TICKET ${ticket.ticketYear}',
+                                                style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Color(0xFF78350F)),
                                               ),
                                               Text(
                                                 ticket.ticketNumber ?? '---',

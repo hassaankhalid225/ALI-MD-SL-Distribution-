@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session, selectinload
 from sqlalchemy import or_, func
 from typing import List, Optional
 from datetime import datetime, date
+from zoneinfo import ZoneInfo
 from app.models.invoice import Invoice, InvoiceItem
 from app.models.product import Product
 from app.models.client import Client
@@ -75,29 +76,50 @@ def _ticket_sequence(ticket_number: Optional[str]) -> Optional[int]:
     match = re.search(r"(\d+)\s*$", ticket_number or "")
     return int(match.group(1)) if match else None
 
-def get_next_ticket_sequence(db: Session) -> int:
-    """One more than the highest ticket number given so far."""
-    rows = db.query(Invoice.ticket_number).filter(Invoice.ticket_number.isnot(None)).all()
-    numbers = [n for n in (_ticket_sequence(r[0]) for r in rows) if n is not None]
-    return max(numbers, default=0) + 1
+SHOP_TIMEZONE = ZoneInfo("Europe/Madrid")
 
-def _ensure_unique_ticket(db: Session, invoice: Invoice) -> None:
-    """A completed order gets a ticket number that no other order has.
 
-    Each computer picks the next number from the orders it has loaded, so two
-    computers finishing orders at the same time could pick the same one: the
-    second one then gets the next free number instead.
+def shop_now() -> datetime:
+    """The time in the shop (Madrid), without time zone like issue_date."""
+    return datetime.now(SHOP_TIMEZONE).replace(tzinfo=None)
+
+
+def ticket_year(ticket_date: Optional[datetime], issue_date: Optional[datetime]) -> Optional[int]:
+    """The year a ticket counts in: the day it was given (older tickets have
+    no ticket_date, then the order's date)."""
+    when = ticket_date or issue_date
+    return when.year if when else None
+
+
+def get_next_ticket_sequence(db: Session, year: Optional[int] = None, exclude_id: Optional[int] = None) -> int:
+    """One more than the highest ticket number given in [year] (this year by
+    default): tickets start again at T-0001 every year."""
+    year = year or shop_now().year
+    query = db.query(Invoice.ticket_number, Invoice.ticket_date, Invoice.issue_date).filter(
+        Invoice.ticket_number.isnot(None)
+    )
+    if exclude_id is not None:
+        query = query.filter(Invoice.id != exclude_id)
+    numbers = [
+        _ticket_sequence(number)
+        for number, given, issued in query.all()
+        if ticket_year(given, issued) == year
+    ]
+    return max([n for n in numbers if n is not None], default=0) + 1
+
+
+def _assign_ticket(db: Session, invoice: Invoice) -> None:
+    """A finalized order gets the next ticket number of this year.
+
+    The server gives the number, not the computer that finalizes: two
+    computers finishing orders at the same time, or an older version of the
+    program, would otherwise give the same number or continue last year's.
     """
     if invoice.status != "completed":
         return
-    if invoice.ticket_number:
-        taken = db.query(Invoice.id).filter(
-            Invoice.ticket_number == invoice.ticket_number,
-            Invoice.id != invoice.id,
-        ).first()
-        if not taken:
-            return
-    invoice.ticket_number = f"T-{get_next_ticket_sequence(db):04d}"
+    now = shop_now()
+    invoice.ticket_date = now
+    invoice.ticket_number = f"T-{get_next_ticket_sequence(db, now.year, exclude_id=invoice.id):04d}"
 
 def get_next_section_sequence(db: Session, section: str) -> int:
     clean = section.strip().upper() if section else "A"
@@ -161,12 +183,12 @@ def create_invoice(db: Session, invoice_in: InvoiceCreate) -> Invoice:
         payment_method=invoice_in.payment_method,
         template_style=invoice_in.template_style,
         status=invoice_in.status,
-        ticket_number=invoice_in.ticket_number.strip() if invoice_in.ticket_number else None,
+        ticket_number=None,  # given below when the order is finalized
         client_id=invoice_in.client_id
     )
     db.add(db_invoice)
     db.flush()
-    _ensure_unique_ticket(db, db_invoice)
+    _assign_ticket(db, db_invoice)
     db.commit()
     db.refresh(db_invoice)
 
@@ -199,6 +221,8 @@ def update_invoice(db: Session, invoice_id: int, invoice_in: InvoiceUpdate) -> O
 
     was_completed = (db_obj.status == "completed")
     update_data = invoice_in.model_dump(exclude_unset=True)
+    # The ticket number is given by the server when the order is finalized
+    update_data.pop("ticket_number", None)
 
     # Replace line items (edited pending order). Done before the completion step below,
     # so stock is deducted for the final list of products.
@@ -221,7 +245,7 @@ def update_invoice(db: Session, invoice_id: int, invoice_in: InvoiceUpdate) -> O
         setattr(db_obj, field, value)
 
     if not was_completed and db_obj.status == "completed":
-        _ensure_unique_ticket(db, db_obj)
+        _assign_ticket(db, db_obj)
         deduct_stock_for_invoice(db, db_obj)
         update_client_balance_for_invoice(db, db_obj)
 

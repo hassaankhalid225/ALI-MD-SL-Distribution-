@@ -63,6 +63,7 @@ class InvoiceUpdate(BaseModel):
 class InvoiceResponse(InvoiceBase):
     id: int
     issue_date: datetime
+    ticket_date: Optional[datetime] = None
     client: Optional[ClientResponse] = None
     items: List[InvoiceItemResponse] = []
 

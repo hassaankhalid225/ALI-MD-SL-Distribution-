@@ -184,9 +184,64 @@ def add_sort_order_columns():
     except Exception as ex:
         print(f"Column migration note (sort_order): {ex}", flush=True)
 
+def add_ticket_dates():
+    """Tickets start again at T-0001 every year, counted by the day the ticket
+    was given (invoices.ticket_date).
+
+    Runs once, when an existing database gets the column: every ticket given
+    so far gets its year, and the tickets of each later year are numbered
+    again from T-0001, in the order they were given. Tickets were given one
+    after the other, so once a ticket belongs to an order of a new year, all
+    the following tickets were given in that year too (also those of older
+    orders finalized then). The first year keeps its numbers.
+    """
+    from datetime import datetime
+    from app.core.database import SessionLocal
+    from app.crud.crud_invoice import _ticket_sequence
+    from app.models.invoice import Invoice
+
+    inspector = inspect(engine)
+    if "invoices" not in inspector.get_table_names():
+        return
+    if "ticket_date" in [c["name"] for c in inspector.get_columns("invoices")]:
+        return
+
+    db = SessionLocal()
+    try:
+        # Column and numbers in one transaction: if anything fails, nothing is
+        # kept and it runs again at the next start
+        db.execute(text("ALTER TABLE invoices ADD COLUMN ticket_date TIMESTAMP"))
+        tickets = [
+            inv
+            for inv in db.query(Invoice).filter(Invoice.ticket_number.isnot(None)).all()
+            if _ticket_sequence(inv.ticket_number) is not None and inv.issue_date is not None
+        ]
+        tickets.sort(key=lambda inv: (_ticket_sequence(inv.ticket_number), inv.id))
+        first_year = None
+        year = None
+        counters = {}
+        for inv in tickets:
+            year = inv.issue_date.year if year is None else max(year, inv.issue_date.year)
+            if first_year is None:
+                first_year = year
+            inv.ticket_date = inv.issue_date if inv.issue_date.year == year else datetime(year, 1, 1)
+            if year != first_year:
+                counters[year] = counters.get(year, 0) + 1
+                new_number = f"T-{counters[year]:04d}"
+                print(f"Ticket {inv.ticket_number} ({inv.invoice_number}) -> {new_number} of {year}", flush=True)
+                inv.ticket_number = new_number
+        db.commit()
+        print(f"Ticket dates added to {len(tickets)} tickets; renumbered per year: {counters}", flush=True)
+    except Exception as ex:
+        db.rollback()
+        print(f"Ticket date migration note: {ex}", flush=True)
+    finally:
+        db.close()
+
 init_database()
 allow_duplicate_client_phones()
 add_sort_order_columns()
+add_ticket_dates()
 
 # Ensure uvicorn and app loggers remain at INFO level
 import logging

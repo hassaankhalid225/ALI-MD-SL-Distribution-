@@ -14,6 +14,9 @@ class DBInvoice {
   String templateStyle; // "classic" or "thermal"
   String status; // "pending" or "completed"
   String? ticketNumber; // Final ticket number when order is completed
+  /// When the ticket was given (the order was finalized). Tickets start again
+  /// at T-0001 every year of this date; the server sets it.
+  DateTime? ticketDate;
   DBClient? client;
   List<DBInvoiceItem> items;
   double paidAmount;
@@ -35,6 +38,7 @@ class DBInvoice {
     this.templateStyle = 'classic',
     this.status = 'pending',
     this.ticketNumber,
+    this.ticketDate,
     this.client,
     required this.items,
     this.paidAmount = 0.0,
@@ -84,11 +88,16 @@ class DBInvoice {
     return b.issueDate.compareTo(a.issueDate);
   }
 
-  /// Newest ticket first (the last ticket number at the top); orders without a
-  /// ticket go after them, newest order first.
+  /// The year the ticket counts in: the day it was given (older tickets have
+  /// no ticket date, then the order's date).
+  int get ticketYear => (ticketDate ?? issueDate).year;
+
+  /// Newest ticket first: this year's tickets, the last number at the top, then
+  /// last year's; orders without a ticket go after them, newest order first.
   static int newestTicketFirst(DBInvoice a, DBInvoice b) {
     final ta = a.ticketSequence;
     final tb = b.ticketSequence;
+    if (ta != null && tb != null && a.ticketYear != b.ticketYear) return b.ticketYear.compareTo(a.ticketYear);
     if (ta != null && tb != null && ta != tb) return tb.compareTo(ta);
     if (ta != null && tb == null) return -1;
     if (ta == null && tb != null) return 1;
@@ -108,6 +117,7 @@ class DBInvoice {
         'templateStyle': templateStyle,
         'status': status,
         'ticketNumber': ticketNumber,
+        'ticketDate': ticketDate?.toIso8601String(),
         'client': client?.toJson(),
         'items': items.map((e) => e.toJson()).toList(),
         'paidAmount': paidAmount,
@@ -155,6 +165,7 @@ class DBInvoice {
         templateStyle: (json['template_style'] ?? json['templateStyle']) as String? ?? 'classic',
         status: json['status'] as String? ?? 'completed',
         ticketNumber: (json['ticket_number'] ?? json['ticketNumber']) as String?,
+        ticketDate: DateTime.tryParse((json['ticket_date'] ?? json['ticketDate'] ?? '').toString()),
         client: json['client'] != null ? DBClient.fromJson(json['client'] as Map<String, dynamic>) : null,
         items: _itemsInOrderAdded(json['items'] as List? ?? []),
         paidAmount: ((json['paid_amount'] ?? json['paidAmount']) as num?)?.toDouble() ?? 0.0,

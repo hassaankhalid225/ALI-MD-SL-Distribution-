@@ -23,6 +23,9 @@ class Invoice(Base):
     template_style = Column(String(50), nullable=False, default="classic")
     status = Column(String(50), nullable=False, default="pending")
     ticket_number = Column(String(100), nullable=True, index=True)
+    # When the ticket was given (the order was finalized), in shop time. Ticket
+    # numbers start again at T-0001 every year of this date.
+    ticket_date = Column(DateTime, nullable=True)
     client_id = Column(Integer, ForeignKey("clients.id", ondelete="SET NULL"), nullable=True)
 
     client = relationship("Client", back_populates="invoices")

@@ -592,9 +592,14 @@ class LocalDatabaseService {
 
   /// The next ticket number: one more than the highest given so far, so a
   /// number is never given twice, even after a ticket was deleted.
+  /// Tickets start again at T-0001 every year: one more than this year's
+  /// highest ticket. (The server gives the final number when the order is
+  /// saved; this is shown before, e.g. as "Próximo Ticket".)
   int getNextTicketSequence() {
+    final year = DateTime.now().year;
     var highest = 0;
     for (final inv in _invoices) {
+      if (inv.ticketYear != year) continue;
       final seq = inv.ticketSequence;
       if (seq != null && seq > highest) highest = seq;
     }

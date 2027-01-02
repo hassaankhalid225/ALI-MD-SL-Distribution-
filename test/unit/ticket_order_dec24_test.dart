@@ -7,6 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+// Tickets start again every year: this year's dates, so the next-ticket test
+// counts them
+final _y = DateTime.now().year;
+
 Map<String, dynamic> _invoice(int id, String number, String? ticket, String date) => {
       'id': id,
       'invoice_number': number,
@@ -28,12 +32,12 @@ MockClient _server() {
     if (request.url.path.endsWith('/invoices/')) {
       return http.Response(
         json.encode([
-          _invoice(1, 'A-1', 'T-0002', '2026-12-23T08:00:00'),
-          _invoice(2, 'A-2', 'T-0001', '2026-12-23T08:05:00'),
-          _invoice(3, 'A-3', 'T-0005', '2026-09-26T08:54:00'), // wrong clock
-          _invoice(4, 'A-4', 'T-0004', '2026-12-24T07:30:00'),
-          _invoice(5, 'A-5', null, '2026-12-24T09:00:00'),
-          _invoice(6, 'A-6', 'T-0010', '2026-12-24T09:30:00'),
+          _invoice(1, 'A-1', 'T-0002', '$_y-12-23T08:00:00'),
+          _invoice(2, 'A-2', 'T-0001', '$_y-12-23T08:05:00'),
+          _invoice(3, 'A-3', 'T-0005', '$_y-09-26T08:54:00'), // wrong clock
+          _invoice(4, 'A-4', 'T-0004', '$_y-12-24T07:30:00'),
+          _invoice(5, 'A-5', null, '$_y-12-24T09:00:00'),
+          _invoice(6, 'A-6', 'T-0010', '$_y-12-24T09:30:00'),
         ]),
         200,
       );

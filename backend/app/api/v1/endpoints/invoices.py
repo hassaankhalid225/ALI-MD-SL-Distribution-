@@ -29,7 +29,7 @@ def read_invoices_for_section(section: str, db: Session = Depends(get_db)):
 @router.get("/sequence/next-ticket")
 def get_next_ticket_number(db: Session = Depends(get_db)):
     seq = crud_invoice.get_next_ticket_sequence(db)
-    return {"next_ticket_sequence": seq, "formatted_ticket_number": f"TICK-{seq:04d}"}
+    return {"next_ticket_sequence": seq, "formatted_ticket_number": f"T-{seq:04d}"}
 
 @router.get("/sequence/next-daily")
 def get_next_daily_sequence(db: Session = Depends(get_db)):
